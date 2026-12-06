@@ -1,0 +1,41 @@
+{
+  "name": "agy-guise",
+  "version": "0.1.0",
+  "description": "Lightweight, Windows-stable Obsidian-inspired appearance skin, standalone pixel mascot, and zero-conflict antigravity-pulse skinner for Antigravity (AGY).",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/demgkp1/antigravity-guise",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/demgkp1/antigravity-guise.git"
+  },
+  "bugs": {
+    "url": "https://github.com/demgkp1/antigravity-guise/issues"
+  },
+  "files": [
+    "package.json",
+    "plugin.json",
+    "LICENSE",
+    "README.md",
+    "assets",
+    "bin",
+    "sidecars",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "agy-guise": "./bin/agy-guise.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/agy-guise.mjs watch",
+    "once": "node ./bin/agy-guise.mjs once",
+    "remove": "node ./bin/agy-guise.mjs remove",
+    "status": "node ./bin/agy-guise.mjs status",
+    "install-plugin": "node ./bin/agy-guise.mjs install-plugin",
+    "uninstall-plugin": "node ./bin/agy-guise.mjs uninstall-plugin",
+    "pack-release": "node ./scripts/pack-release.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

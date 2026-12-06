@@ -1,0 +1,7 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "AGY Guise Daemon",
+  "description": "Applies lightweight Obsidian-inspired styling, pixel mascot, and Pulse skinning via local CDP."
+}

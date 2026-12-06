@@ -1,0 +1,725 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { CdpClient } from '../cdp/client.mjs';
+import {
+  fetchVersion,
+  getDevToolsActivePortPath,
+  listEligibleTargets,
+  readDevToolsActivePort,
+  watchDevToolsPort,
+} from '../cdp/discovery.mjs';
+import {
+  getConfigPath,
+  getDefaultConfigDir,
+  readConfig,
+  resetConfig,
+  sanitizeConfig,
+  watchConfig,
+  writeConfig,
+} from '../config/store.mjs';
+import {
+  BINDING_NAME,
+  TEARDOWN_EXPRESSION,
+  buildInjectionBundle,
+  loadBrowserSources,
+  serializeBootstrapJson,
+} from './builder.mjs';
+
+const DEFER_RETRY_DELAY_MS = 400;
+const DEFER_MAX_RETRIES = 5;
+const TARGET_POLL_INTERVAL_MS = 4000;
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+}
+
+function resolveOptions(options = {}) {
+  const configDir = options.configDir
+    ? path.resolve(options.configDir)
+    : options.configPath
+      ? path.dirname(path.resolve(options.configPath))
+      : getDefaultConfigDir();
+  const configPath = options.configPath ? path.resolve(options.configPath) : getConfigPath(configDir);
+  const pidPath = path.join(configDir, '.daemon.pid');
+  const scriptsPath = path.join(configDir, '.scripts.json');
+  return {
+    configDir,
+    configPath,
+    pidPath,
+    scriptsPath,
+    portFilePath: options.portFilePath,
+    rootDir: options.rootDir,
+    handleSignals: options.handleSignals !== false,
+    logger: options.logger || null,
+  };
+}
+
+function logMessage(logger, level, message, extra) {
+  if (!logger || typeof logger[level] !== 'function') return;
+  try {
+    logger[level](message, extra);
+  } catch {}
+}
+
+function readJsonFileSafe(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeJsonFileSafe(filePath, data) {
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  } catch {}
+}
+
+function removeFileSafe(filePath) {
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  } catch {}
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === 'EPERM';
+  }
+}
+
+function buildUpdateConfigExpression(config) {
+  const json = serializeBootstrapJson(sanitizeConfig(config));
+  return `(function() {
+  if (typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.updateConfig === 'function') {
+    window.__agyGuise.updateConfig(${json});
+    return true;
+  }
+  return false;
+})();`;
+}
+
+async function registerPersistentScript(client, expression, previousIdentifier = null) {
+  if (previousIdentifier) {
+    await client
+      .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: previousIdentifier })
+      .catch(() => {});
+  }
+  try {
+    const res = await client.send('Page.addScriptToEvaluateOnNewDocument', { source: expression });
+    return res?.identifier || null;
+  } catch {
+    return null;
+  }
+}
+
+async function evaluateWithDeferRetry(client, expression, isAborted = () => false) {
+  let attempt = 0;
+  while (true) {
+    if (isAborted() || !client.connected) {
+      return { status: 'aborted' };
+    }
+
+    const res = await client.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+    });
+
+    if (res?.exceptionDetails) {
+      const desc =
+        res.exceptionDetails.exception?.description ||
+        res.exceptionDetails.text ||
+        'Runtime.evaluate exception';
+      return { status: 'error', error: desc };
+    }
+
+    const value = res?.result?.value;
+    const status = value && typeof value === 'object' ? value.status : undefined;
+
+    if (status === 'defer' && attempt < DEFER_MAX_RETRIES) {
+      attempt += 1;
+      await sleep(DEFER_RETRY_DELAY_MS);
+      continue;
+    }
+
+    return {
+      status: status || 'injected',
+      value,
+      retries: attempt,
+    };
+  }
+}
+
+async function attachAndInjectTarget(client, bundle, options = {}) {
+  await client.send('Page.enable');
+  await client.send('Runtime.enable');
+
+  // Binding may not be supported on every target; do not block injection
+  await client.send('Runtime.addBinding', { name: BINDING_NAME }).catch(() => {});
+
+  const identifier = await registerPersistentScript(
+    client,
+    bundle.expression,
+    options.previousIdentifier || null,
+  );
+
+  const evalOutcome = await evaluateWithDeferRetry(
+    client,
+    bundle.expression,
+    options.isAborted || (() => false),
+  );
+
+  return {
+    identifier,
+    ...evalOutcome,
+  };
+}
+
+export async function runOnce(options = {}) {
+  const opts = resolveOptions(options);
+  const portInfo = readDevToolsActivePort(opts.portFilePath);
+  if (!portInfo) {
+    return {
+      ok: false,
+      reason: 'no-port',
+      port: null,
+      injected: 0,
+      skipped: 0,
+      failed: 0,
+      total: 0,
+      results: [],
+    };
+  }
+
+  const config = readConfig(opts.configPath);
+  const sources = loadBrowserSources(opts.rootDir);
+  const bundle = buildInjectionBundle(config, { sources });
+  const targets = await listEligibleTargets(portInfo.port);
+  const persistedScripts = readJsonFileSafe(opts.scriptsPath) || {};
+
+  let injected = 0;
+  let skipped = 0;
+  let failed = 0;
+  const results = [];
+
+  for (const target of targets) {
+    const client = new CdpClient(target.webSocketDebuggerUrl);
+    try {
+      await client.connect();
+      const outcome = await attachAndInjectTarget(client, bundle, {
+        previousIdentifier: persistedScripts[target.id] || null,
+      });
+
+      if (outcome.identifier) {
+        persistedScripts[target.id] = outcome.identifier;
+      }
+
+      if (outcome.status === 'skipped-non-host') {
+        skipped += 1;
+      } else if (outcome.status === 'error' || outcome.status === 'aborted') {
+        failed += 1;
+      } else {
+        injected += 1;
+      }
+      results.push({ id: target.id, title: target.title, url: target.url, ...outcome });
+    } catch (err) {
+      failed += 1;
+      results.push({
+        id: target.id,
+        title: target.title,
+        url: target.url,
+        status: 'error',
+        error: err?.message || String(err),
+      });
+    } finally {
+      client.close();
+    }
+  }
+
+  writeJsonFileSafe(opts.scriptsPath, persistedScripts);
+
+  return {
+    ok: true,
+    port: portInfo.port,
+    codeHash: bundle.codeHash,
+    injected,
+    skipped,
+    failed,
+    total: targets.length,
+    results,
+  };
+}
+
+export async function removeAll(options = {}) {
+  const opts = resolveOptions(options);
+  const portInfo = readDevToolsActivePort(opts.portFilePath);
+  if (!portInfo) {
+    return {
+      ok: false,
+      reason: 'no-port',
+      port: null,
+      removed: 0,
+      failed: 0,
+      total: 0,
+    };
+  }
+
+  const targets = await listEligibleTargets(portInfo.port);
+  const persistedScripts = {
+    ...(readJsonFileSafe(opts.scriptsPath) || {}),
+    ...(options.scriptIdentifiers && typeof options.scriptIdentifiers === 'object'
+      ? options.scriptIdentifiers
+      : {}),
+  };
+
+  let removed = 0;
+  let failed = 0;
+
+  for (const target of targets) {
+    const client = new CdpClient(target.webSocketDebuggerUrl);
+    try {
+      await client.connect();
+      await client.send('Page.enable').catch(() => {});
+      await client.send('Runtime.enable').catch(() => {});
+
+      const knownId = persistedScripts[target.id];
+      if (knownId) {
+        await client
+          .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: knownId })
+          .catch(() => {});
+      }
+
+      const evalRes = await client.send('Runtime.evaluate', {
+        expression: TEARDOWN_EXPRESSION,
+        returnByValue: true,
+      });
+
+      if (evalRes?.exceptionDetails) {
+        failed += 1;
+      } else {
+        removed += 1;
+      }
+    } catch {
+      failed += 1;
+    } finally {
+      client.close();
+    }
+  }
+
+  removeFileSafe(opts.scriptsPath);
+
+  return {
+    ok: true,
+    port: portInfo.port,
+    removed,
+    failed,
+    total: targets.length,
+  };
+}
+
+export async function getStatus(options = {}) {
+  const opts = resolveOptions(options);
+  const config = readConfig(opts.configPath);
+  const pidInfo = readJsonFileSafe(opts.pidPath);
+  const pid = Number.isInteger(pidInfo?.pid) ? pidInfo.pid : null;
+  const daemonRunning = pid ? isProcessAlive(pid) : false;
+
+  const portInfo = readDevToolsActivePort(opts.portFilePath);
+  const version = portInfo ? await fetchVersion(portInfo.port) : null;
+  const targets = portInfo ? await listEligibleTargets(portInfo.port) : [];
+
+  return {
+    configPath: opts.configPath,
+    config,
+    daemon: {
+      running: daemonRunning,
+      pid: daemonRunning ? pid : null,
+      startedAt: daemonRunning ? pidInfo?.startedAt ?? null : null,
+      pidFile: opts.pidPath,
+    },
+    cdp: {
+      portFile: portInfo?.filePath ?? getDevToolsActivePortPath(),
+      port: portInfo?.port ?? null,
+      wsPath: portInfo?.wsPath ?? null,
+      reachable: Boolean(version),
+      browser: version?.Browser ?? null,
+      eligibleTargets: targets.map((t) => ({
+        id: t.id,
+        title: t.title || '',
+        url: t.url || '',
+      })),
+    },
+  };
+}
+
+export async function startDaemon(options = {}) {
+  const opts = resolveOptions(options);
+  let stopped = false;
+
+  let currentConfig = readConfig(opts.configPath);
+  let lastConfigSerialized = JSON.stringify(currentConfig);
+  const sources = loadBrowserSources(opts.rootDir);
+  let currentBundle = buildInjectionBundle(currentConfig, { sources });
+
+  let currentPortInfo = readDevToolsActivePort(opts.portFilePath);
+  let browserClient = null;
+  let browserConnecting = false;
+
+  /** @type {Map<string, { target: object, client: CdpClient, scriptIdentifier: string | null }>} */
+  const sessions = new Map();
+  const attachingTargets = new Set();
+  const ignoredTargets = new Set();
+  const persistedScripts = readJsonFileSafe(opts.scriptsPath) || {};
+
+  let reconcileTimer = null;
+  let reconciling = false;
+  let reconcileQueued = false;
+
+  const persistScriptsMap = () => {
+    const mapObj = { ...persistedScripts };
+    for (const [id, session] of sessions.entries()) {
+      if (session.scriptIdentifier) {
+        mapObj[id] = session.scriptIdentifier;
+      }
+    }
+    writeJsonFileSafe(opts.scriptsPath, mapObj);
+  };
+
+  const closeTargetSession = (targetId) => {
+    const session = sessions.get(targetId);
+    if (!session) return;
+    sessions.delete(targetId);
+    try {
+      session.client.close();
+    } catch {}
+  };
+
+  const closeAllSessions = () => {
+    for (const targetId of [...sessions.keys()]) {
+      closeTargetSession(targetId);
+    }
+    if (browserClient) {
+      try {
+        browserClient.close();
+      } catch {}
+      browserClient = null;
+    }
+  };
+
+  const broadcastConfigUpdate = async (nextConfig) => {
+    const serialized = JSON.stringify(nextConfig);
+    if (serialized === lastConfigSerialized) return;
+    lastConfigSerialized = serialized;
+    currentConfig = nextConfig;
+    currentBundle = buildInjectionBundle(currentConfig, { sources });
+
+    const updateExpr = buildUpdateConfigExpression(currentConfig);
+    const activeSessions = [...sessions.entries()];
+
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected) return;
+        try {
+          session.scriptIdentifier = await registerPersistentScript(
+            session.client,
+            currentBundle.expression,
+            session.scriptIdentifier,
+          );
+          if (session.scriptIdentifier) {
+            persistedScripts[targetId] = session.scriptIdentifier;
+          }
+
+          const res = await session.client.send('Runtime.evaluate', {
+            expression: updateExpr,
+            returnByValue: true,
+          });
+          if (res?.result?.value !== true) {
+            await evaluateWithDeferRetry(
+              session.client,
+              currentBundle.expression,
+              () => stopped,
+            );
+          }
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to update config on target ${targetId}`, err);
+        }
+      }),
+    );
+
+    persistScriptsMap();
+  };
+
+  const handleBindingCalled = async (params) => {
+    if (!params || params.name !== BINDING_NAME) return;
+    let payload;
+    try {
+      payload = JSON.parse(params.payload);
+    } catch {
+      return;
+    }
+    if (!payload || typeof payload !== 'object') return;
+
+    try {
+      if (payload.type === 'patchConfig' && payload.patch && typeof payload.patch === 'object') {
+        const nextConfig = writeConfig(payload.patch, opts.configPath);
+        await broadcastConfigUpdate(nextConfig);
+      } else if (payload.type === 'resetConfig') {
+        const nextConfig = resetConfig(opts.configPath);
+        await broadcastConfigUpdate(nextConfig);
+      }
+    } catch (err) {
+      logMessage(opts.logger, 'error', 'Failed to handle binding call', err);
+    }
+  };
+
+  const attachTarget = async (target) => {
+    if (stopped) return;
+    if (sessions.has(target.id) || attachingTargets.has(target.id) || ignoredTargets.has(target.id)) {
+      return;
+    }
+
+    attachingTargets.add(target.id);
+    const client = new CdpClient(target.webSocketDebuggerUrl);
+
+    const onClose = () => {
+      sessions.delete(target.id);
+    };
+    const onBinding = (params) => {
+      handleBindingCalled(params);
+    };
+
+    client.on('close', onClose);
+    client.on('error', () => {});
+    client.on('Runtime.bindingCalled', onBinding);
+
+    try {
+      await client.connect();
+      if (stopped) {
+        client.close();
+        return;
+      }
+
+      const session = {
+        target,
+        client,
+        scriptIdentifier: persistedScripts[target.id] || null,
+      };
+      sessions.set(target.id, session);
+
+      const outcome = await attachAndInjectTarget(client, currentBundle, {
+        previousIdentifier: session.scriptIdentifier,
+        isAborted: () => stopped,
+      });
+
+      if (outcome.identifier) {
+        session.scriptIdentifier = outcome.identifier;
+        persistedScripts[target.id] = outcome.identifier;
+        persistScriptsMap();
+      }
+
+      if (outcome.status === 'skipped-non-host') {
+        ignoredTargets.add(target.id);
+        closeTargetSession(target.id);
+      }
+    } catch (err) {
+      closeTargetSession(target.id);
+      try {
+        client.close();
+      } catch {}
+      logMessage(opts.logger, 'warn', `Failed to attach target ${target.id}`, err);
+    } finally {
+      attachingTargets.delete(target.id);
+    }
+  };
+
+  const ensureBrowserWs = async () => {
+    if (stopped || !currentPortInfo || browserClient?.connected || browserConnecting) {
+      return;
+    }
+
+    browserConnecting = true;
+    try {
+      let wsUrl = currentPortInfo.wsPath
+        ? `ws://127.0.0.1:${currentPortInfo.port}${currentPortInfo.wsPath}`
+        : null;
+
+      if (!wsUrl) {
+        const version = await fetchVersion(currentPortInfo.port);
+        wsUrl = version?.webSocketDebuggerUrl || null;
+      }
+
+      if (!wsUrl || stopped) return;
+
+      const client = new CdpClient(wsUrl);
+      client.on('error', () => {});
+      client.on('close', () => {
+        if (browserClient === client) {
+          browserClient = null;
+        }
+      });
+      client.on('Target.targetCreated', () => {
+        scheduleReconcile();
+      });
+      client.on('Target.targetInfoChanged', () => {
+        scheduleReconcile();
+      });
+      client.on('Target.targetDestroyed', (params) => {
+        if (params?.targetId) {
+          ignoredTargets.delete(params.targetId);
+          closeTargetSession(params.targetId);
+        }
+      });
+
+      await client.connect();
+      if (stopped) {
+        client.close();
+        return;
+      }
+
+      browserClient = client;
+      await client.send('Target.setDiscoverTargets', { discover: true }).catch(() => {});
+    } catch {
+      // CDP may not be ready yet; fallback poll will retry
+    } finally {
+      browserConnecting = false;
+    }
+  };
+
+  const reconcileTargets = async () => {
+    if (stopped) return;
+    if (reconciling) {
+      reconcileQueued = true;
+      return;
+    }
+
+    reconciling = true;
+    try {
+      if (!currentPortInfo) {
+        currentPortInfo = readDevToolsActivePort(opts.portFilePath);
+      }
+      if (!currentPortInfo) return;
+
+      await ensureBrowserWs();
+
+      const eligible = await listEligibleTargets(currentPortInfo.port);
+      const eligibleIds = new Set(eligible.map((t) => t.id));
+
+      for (const targetId of [...sessions.keys()]) {
+        if (!eligibleIds.has(targetId)) {
+          closeTargetSession(targetId);
+        }
+      }
+
+      for (const target of eligible) {
+        if (!sessions.has(target.id) && !ignoredTargets.has(target.id)) {
+          await attachTarget(target);
+        }
+      }
+    } finally {
+      reconciling = false;
+      if (reconcileQueued && !stopped) {
+        reconcileQueued = false;
+        scheduleReconcile();
+      }
+    }
+  };
+
+  const scheduleReconcile = () => {
+    if (stopped) return;
+    if (reconcileTimer) clearTimeout(reconcileTimer);
+    reconcileTimer = setTimeout(() => {
+      reconcileTimer = null;
+      reconcileTargets().catch(() => {});
+    }, 150);
+    if (typeof reconcileTimer.unref === 'function') reconcileTimer.unref();
+  };
+
+  // Persist PID file
+  writeJsonFileSafe(opts.pidPath, {
+    pid: process.pid,
+    startedAt: new Date().toISOString(),
+    script: process.argv[1] || 'agy-guise',
+  });
+
+  const portWatcher = watchDevToolsPort((nextPortInfo) => {
+    if (stopped) return;
+    currentPortInfo = nextPortInfo;
+    ignoredTargets.clear();
+    closeAllSessions();
+    if (nextPortInfo) {
+      scheduleReconcile();
+    }
+  }, opts.portFilePath);
+
+  const configWatcher = watchConfig((nextConfig) => {
+    if (stopped) return;
+    broadcastConfigUpdate(nextConfig).catch(() => {});
+  }, opts.configPath);
+
+  const pollTimer = setInterval(() => {
+    reconcileTargets().catch(() => {});
+  }, TARGET_POLL_INTERVAL_MS);
+  if (typeof pollTimer.unref === 'function') pollTimer.unref();
+
+  let stopPromise = null;
+  const stop = async () => {
+    if (stopPromise) return stopPromise;
+    stopPromise = (async () => {
+      stopped = true;
+      if (reconcileTimer) clearTimeout(reconcileTimer);
+      clearInterval(pollTimer);
+      portWatcher.close();
+      configWatcher.close();
+      closeAllSessions();
+
+      const existingPid = readJsonFileSafe(opts.pidPath);
+      if (!existingPid || existingPid.pid === process.pid) {
+        removeFileSafe(opts.pidPath);
+      }
+
+      if (opts.handleSignals) {
+        process.off('SIGINT', onSignal);
+        process.off('SIGTERM', onSignal);
+      }
+    })();
+    return stopPromise;
+  };
+
+  const onSignal = () => {
+    stop().finally(() => {
+      process.exit(0);
+    });
+  };
+
+  if (opts.handleSignals) {
+    process.on('SIGINT', onSignal);
+    process.on('SIGTERM', onSignal);
+  }
+
+  // Initial reconcile
+  await reconcileTargets();
+
+  return {
+    stop,
+    reconcile: reconcileTargets,
+    getState() {
+      return {
+        stopped,
+        port: currentPortInfo?.port ?? null,
+        connectedTargets: [...sessions.keys()],
+        ignoredTargets: [...ignoredTargets],
+        config: currentConfig,
+      };
+    },
+  };
+}

@@ -1,0 +1,417 @@
+/* ==========================================================================
+   agy-guise — Design Tokens (Obsidian Prism Fidelity)
+   Themes: obsidian (default) | warm | light
+   Accents: cobalt (default) | iris | amber | mono
+   Corners: sharp | balanced (default) | soft
+   ========================================================================== */
+
+html[data-agy-guise="1"],
+html[data-agy-guise="1"] > body {
+  color-scheme: dark;
+
+  /* Typography */
+  --guise-font-sans: "Segoe UI Variable", "Inter", "Microsoft YaHei UI", system-ui, sans-serif !important;
+  --guise-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace !important;
+  --font-sans: var(--guise-font-sans) !important;
+  --font-mono: var(--guise-font-mono) !important;
+
+  /* Default Corners: balanced */
+  --guise-r-sm: 8px;
+  --guise-r-md: 12px;
+  --guise-r-lg: 18px;
+
+  /* Default Theme: obsidian */
+  --guise-tonal-0: #08090C;
+  --guise-tonal-1: #0D0F14;
+  --guise-tonal-2: #13161E;
+  --guise-tonal-3: #1A1E29;
+  --guise-tonal-4: #202534;
+
+  --body-background: #0B0B0E !important;
+  --shell: #0B0B0E !important;
+  --shell-canvas: #08090C !important;
+  --background: #0B0B0E !important;
+  --content: #0E0E11 !important;
+  --sidebar: #09090B !important;
+  --sidebar-muted: #FFFFFF0B !important;
+  --sidebar-secondary: #FFFFFF12 !important;
+  --card: #141418 !important;
+  --card-border: #DAE4FF11 !important;
+  --border: #DAE4FF0D !important;
+  --muted: #1C1C22 !important;
+  --secondary: #1C1C22 !important;
+  --popover: rgba(23, 24, 30, 0.94) !important;
+  --popover-foreground: #F2F2F5 !important;
+  --foreground: #F2F2F5 !important;
+  --secondary-foreground: #C4C4CE !important;
+  --muted-foreground: #8A8A98 !important;
+  --placeholder: #626270 !important;
+  --scrim: #09090BBD !important;
+  --error: #F87171 !important;
+  --warning: #FBBF24 !important;
+  --success: #34D399 !important;
+
+  /* Optical Surface Tokens (Obsidian default) */
+  --guise-cg: #14151AF7;
+  --guise-pill-bg: #1C1D24C7;
+  --guise-bubble: #FFFFFF0D;
+  --guise-popover-bg: rgba(23, 24, 30, 0.94);
+  --guise-menu-bg: rgba(13, 14, 18, 0.94);
+  --guise-menu-bd: #DCE6FF1B;
+  --guise-sp: inset 0 1px 0 #FFFFFF18;
+  --guise-sh: linear-gradient(172deg, #FFFFFF0C, #A0B9F504 36%, #0A0B1033);
+  --guise-cx: 0 1px 2px #00000070, 0 8px 20px -6px #0000007A, 0 20px 44px -14px #0000009E;
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #0E0F12;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 20px 46px -14px rgba(0, 0, 0, 0.72);
+  --guise-scrollbar-thumb: rgba(218, 228, 255, 0.16);
+  --guise-scrollbar-thumb-hover: rgba(218, 228, 255, 0.28);
+
+  /* Default Accent: cobalt + 4-color prism spectrum */
+  --primary: #3B82F6 !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #60A5FA !important;
+  --color-primary: var(--primary) !important;
+  --guise-prism: #FFFFFFF0, #4285F4 24%, #9B72CB 50%, #EA4335 75%, #FBBC04 92%, transparent;
+  --guise-prism-c1: #4285F4;
+  --guise-prism-c2: #9B72CB;
+  --guise-prism-c3: #EA4335;
+  --guise-prism-c4: #FBBC04;
+
+  /* Host / VS Code / Onyx variable alignment */
+  --vscode-editor-background: var(--background) !important;
+  --vscode-editorGutter-background: var(--background) !important;
+  --vscode-sideBar-background: var(--sidebar) !important;
+  --vscode-titleBar-activeBackground: var(--sidebar) !important;
+  --vscode-panel-background: var(--content) !important;
+  --vscode-button-background: var(--primary) !important;
+  --vscode-button-foreground: var(--primary-foreground) !important;
+  --vscode-textLink-foreground: var(--link) !important;
+  --onyx-frame: var(--sidebar) !important;
+  --onyx-well: var(--shell-canvas) !important;
+  --onyx-raised: var(--card) !important;
+  --onyx-selected: var(--secondary) !important;
+  --onyx-key: var(--card-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Font Variants: default | system | serif | mono
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"][data-guise-font="system"],
+html[data-agy-guise="1"][data-guise-font="system"] > body {
+  --guise-font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  --font-sans: var(--guise-font-sans) !important;
+}
+
+html[data-agy-guise="1"][data-guise-font="serif"],
+html[data-agy-guise="1"][data-guise-font="serif"] > body {
+  --guise-font-sans: "Newsreader", "Georgia", "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei UI", serif !important;
+  --font-sans: var(--guise-font-sans) !important;
+}
+
+html[data-agy-guise="1"][data-guise-font="mono"],
+html[data-agy-guise="1"][data-guise-font="mono"] > body {
+  --guise-font-sans: var(--guise-font-mono) !important;
+  --font-sans: var(--guise-font-sans) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Theme Variants: obsidian | warm | light
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"][data-guise-theme="obsidian"],
+html[data-agy-guise="1"][data-guise-theme="obsidian"] > body {
+  color-scheme: dark;
+
+  --guise-tonal-0: #08090C;
+  --guise-tonal-1: #0D0F14;
+  --guise-tonal-2: #13161E;
+  --guise-tonal-3: #1A1E29;
+  --guise-tonal-4: #202534;
+
+  --body-background: #0B0B0E !important;
+  --shell: #0B0B0E !important;
+  --shell-canvas: #08090C !important;
+  --background: #0B0B0E !important;
+  --content: #0E0E11 !important;
+  --sidebar: #09090B !important;
+  --sidebar-muted: #FFFFFF0B !important;
+  --sidebar-secondary: #FFFFFF12 !important;
+  --card: #141418 !important;
+  --card-border: #DAE4FF11 !important;
+  --border: #DAE4FF0D !important;
+  --muted: #1C1C22 !important;
+  --secondary: #1C1C22 !important;
+  --popover: rgba(23, 24, 30, 0.94) !important;
+  --popover-foreground: #F2F2F5 !important;
+  --foreground: #F2F2F5 !important;
+  --secondary-foreground: #C4C4CE !important;
+  --muted-foreground: #8A8A98 !important;
+  --placeholder: #626270 !important;
+  --scrim: #09090BBD !important;
+  --error: #F87171 !important;
+  --warning: #FBBF24 !important;
+  --success: #34D399 !important;
+
+  --guise-cg: #14151AF7;
+  --guise-pill-bg: #1C1D24C7;
+  --guise-bubble: #FFFFFF0D;
+  --guise-popover-bg: rgba(23, 24, 30, 0.94);
+  --guise-menu-bg: rgba(13, 14, 18, 0.94);
+  --guise-menu-bd: #DCE6FF1B;
+  --guise-sp: inset 0 1px 0 #FFFFFF18;
+  --guise-sh: linear-gradient(172deg, #FFFFFF0C, #A0B9F504 36%, #0A0B1033);
+  --guise-cx: 0 1px 2px #00000070, 0 8px 20px -6px #0000007A, 0 20px 44px -14px #0000009E;
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #0E0F12;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 20px 46px -14px rgba(0, 0, 0, 0.72);
+  --guise-scrollbar-thumb: rgba(218, 228, 255, 0.16);
+  --guise-scrollbar-thumb-hover: rgba(218, 228, 255, 0.28);
+}
+
+html[data-agy-guise="1"][data-guise-theme="warm"],
+html[data-agy-guise="1"][data-guise-theme="warm"] > body {
+  color-scheme: dark;
+
+  --guise-tonal-0: #0E0D0C;
+  --guise-tonal-1: #141312;
+  --guise-tonal-2: #1B1917;
+  --guise-tonal-3: #23201D;
+  --guise-tonal-4: #2B2723;
+
+  --body-background: #141413 !important;
+  --shell: #141413 !important;
+  --shell-canvas: #0E0D0C !important;
+  --background: #141413 !important;
+  --content: #141413 !important;
+  --sidebar: #10100F !important;
+  --sidebar-muted: #F5F0E60B !important;
+  --sidebar-secondary: #F5F0E612 !important;
+  --card: #1B1A18 !important;
+  --card-border: #F5F0E614 !important;
+  --border: #F5F0E60E !important;
+  --muted: #22201D !important;
+  --secondary: #22201D !important;
+  --popover: rgba(25, 24, 22, 0.94) !important;
+  --popover-foreground: #F2EFE9 !important;
+  --foreground: #F2EFE9 !important;
+  --secondary-foreground: #CEC8BC !important;
+  --muted-foreground: #A39E93 !important;
+  --placeholder: #6E6A61 !important;
+  --primary: #D97757 !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #E59377 !important;
+  --scrim: #10100FBD !important;
+  --error: #F87171 !important;
+  --warning: #FBBF24 !important;
+  --success: #4ADE80 !important;
+
+  --guise-cg: #1C1B19F7;
+  --guise-pill-bg: #262421C7;
+  --guise-bubble: #F5F0E60E;
+  --guise-popover-bg: rgba(25, 24, 22, 0.94);
+  --guise-menu-bg: rgba(24, 22, 20, 0.95);
+  --guise-menu-bd: #F5F0E61E;
+  --guise-sp: inset 0 1px 0 #F5F0E618;
+  --guise-sh: linear-gradient(172deg, #F5F0E60E, #E5937705 36%, #0E0D0C33);
+  --guise-cx: 0 1px 2px #00000074, 0 8px 20px -6px #0000007E, 0 20px 44px -14px #000000A2;
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #100F0E;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 20px 46px -14px rgba(0, 0, 0, 0.74);
+  --guise-scrollbar-thumb: rgba(245, 240, 230, 0.16);
+  --guise-scrollbar-thumb-hover: rgba(245, 240, 230, 0.28);
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"],
+html[data-agy-guise="1"][data-guise-theme="light"] > body {
+  color-scheme: light;
+
+  --guise-tonal-0: #E6EDF7;
+  --guise-tonal-1: #F4F7FB;
+  --guise-tonal-2: #FFFFFF;
+  --guise-tonal-3: #EDF3FB;
+  --guise-tonal-4: #FFFFFF;
+
+  --body-background: #F4F7FB !important;
+  --shell: #F4F7FB !important;
+  --shell-canvas: #E6EDF7 !important;
+  --background: #F4F7FB !important;
+  --content: #F4F7FB !important;
+  --sidebar: #E8EEF6 !important;
+  --sidebar-muted: #0F172A0A !important;
+  --sidebar-secondary: #0F172A12 !important;
+  --card: #FFFFFF !important;
+  --card-border: #0F172A24 !important;
+  --border: #0F172A18 !important;
+  --muted: #E9EFF8 !important;
+  --secondary: #E9EFF8 !important;
+  --popover: rgba(255, 255, 255, 0.96) !important;
+  --popover-foreground: #0F172A !important;
+  --foreground: #0F172A !important;
+  --secondary-foreground: #334155 !important;
+  --muted-foreground: #4B5B73 !important;
+  --placeholder: #596880 !important;
+  --primary: #2563EB !important;
+  --primary-foreground: #FFFFFF !important;
+  --link: #1D4ED8 !important;
+  --scrim: rgba(15, 23, 42, 0.28) !important;
+  --error: #DC2626 !important;
+  --warning: #D97706 !important;
+  --success: #059669 !important;
+
+  --guise-cg: #FFFFFFF7;
+  --guise-pill-bg: #E2E9F5CC;
+  --guise-bubble: #EAF1FB;
+  --guise-popover-bg: rgba(255, 255, 255, 0.96);
+  --guise-menu-bg: rgba(252, 253, 254, 0.975);
+  --guise-menu-bd: #0F172A1F;
+  --guise-sp: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --guise-sh: linear-gradient(172deg, rgba(255, 255, 255, 0.92), rgba(244, 247, 251, 0.45) 42%, rgba(226, 232, 240, 0.24));
+  --guise-cx: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 20px -6px rgba(15, 23, 42, 0.11), 0 20px 44px -14px rgba(15, 23, 42, 0.14);
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #F8FAFC;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 20px 46px -14px rgba(15, 23, 42, 0.18);
+  --guise-scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --guise-scrollbar-thumb-hover: rgba(15, 23, 42, 0.32);
+}
+
+/* --------------------------------------------------------------------------
+   Accent Variants: cobalt | iris | amber | mono (Dark + Light)
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"][data-guise-accent="cobalt"],
+html[data-agy-guise="1"][data-guise-accent="cobalt"] > body {
+  --primary: #3B82F6 !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #60A5FA !important;
+  --guise-prism: #FFFFFFF0, #4285F4 24%, #9B72CB 50%, #EA4335 75%, #FBBC04 92%, transparent;
+  --guise-prism-c1: #4285F4;
+  --guise-prism-c2: #9B72CB;
+  --guise-prism-c3: #EA4335;
+  --guise-prism-c4: #FBBC04;
+}
+
+html[data-agy-guise="1"][data-guise-theme="warm"][data-guise-accent="cobalt"],
+html[data-agy-guise="1"][data-guise-theme="warm"][data-guise-accent="cobalt"] > body {
+  --primary: #D97757 !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #E59377 !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="cobalt"],
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="cobalt"] > body {
+  --primary: #2563EB !important;
+  --primary-foreground: #FFFFFF !important;
+  --link: #1D4ED8 !important;
+  --guise-prism: #FFFFFFF0, #4285F4 24%, #9B72CB 50%, #EA4335 75%, #FBBC04 92%, transparent;
+  --guise-prism-c1: #4285F4;
+  --guise-prism-c2: #9B72CB;
+  --guise-prism-c3: #EA4335;
+  --guise-prism-c4: #FBBC04;
+}
+
+html[data-agy-guise="1"][data-guise-accent="iris"],
+html[data-agy-guise="1"][data-guise-accent="iris"] > body {
+  --primary: #8B5CF6 !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #A78BFA !important;
+  --guise-prism: #FFFFFFF0, #8B5CF6 26%, #A78BFA 52%, #C084FC 76%, #DDD6FE 92%, transparent;
+  --guise-prism-c1: #8B5CF6;
+  --guise-prism-c2: #A78BFA;
+  --guise-prism-c3: #C084FC;
+  --guise-prism-c4: #DDD6FE;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="iris"],
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="iris"] > body {
+  --primary: #7C3AED !important;
+  --primary-foreground: #FFFFFF !important;
+  --link: #6D28D9 !important;
+  --guise-prism: #FFFFFFF0, #8B5CF6 26%, #A78BFA 52%, #C084FC 76%, #DDD6FE 92%, transparent;
+  --guise-prism-c1: #7C3AED;
+  --guise-prism-c2: #8B5CF6;
+  --guise-prism-c3: #A855F7;
+  --guise-prism-c4: #C4B5FD;
+}
+
+html[data-agy-guise="1"][data-guise-accent="amber"],
+html[data-agy-guise="1"][data-guise-accent="amber"] > body {
+  --primary: #F59E0B !important;
+  --primary-foreground: #0B0B0E !important;
+  --link: #FBBF24 !important;
+  --guise-prism: #FFFFFFF0, #F59E0B 26%, #FBBF24 52%, #EA580C 76%, #FDE68A 92%, transparent;
+  --guise-prism-c1: #F59E0B;
+  --guise-prism-c2: #FBBF24;
+  --guise-prism-c3: #EA580C;
+  --guise-prism-c4: #FDE68A;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="amber"],
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="amber"] > body {
+  --primary: #D97706 !important;
+  --primary-foreground: #FFFFFF !important;
+  --link: #B45309 !important;
+  --guise-prism: #FFFFFFF0, #F59E0B 26%, #FBBF24 52%, #EA580C 76%, #FDE68A 92%, transparent;
+  --guise-prism-c1: #D97706;
+  --guise-prism-c2: #F59E0B;
+  --guise-prism-c3: #EA580C;
+  --guise-prism-c4: #FCD34D;
+}
+
+html[data-agy-guise="1"][data-guise-accent="mono"],
+html[data-agy-guise="1"][data-guise-accent="mono"] > body {
+  --primary: #E2E8F0 !important;
+  --primary-foreground: #0B0B0E !important;
+  --link: #CBD5E1 !important;
+  --guise-prism: #FFFFFFF2, #E2E8F0 28%, #94A3B8 58%, #CBD5E1 82%, transparent;
+  --guise-prism-c1: #E2E8F0;
+  --guise-prism-c2: #94A3B8;
+  --guise-prism-c3: #CBD5E1;
+  --guise-prism-c4: #F8FAFC;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="mono"],
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-accent="mono"] > body {
+  --primary: #1E293B !important;
+  --primary-foreground: #F8FAFC !important;
+  --link: #334155 !important;
+  --guise-prism: #0F172AF0, #334155 28%, #64748B 58%, #94A3B8 82%, transparent;
+  --guise-prism-c1: #1E293B;
+  --guise-prism-c2: #475569;
+  --guise-prism-c3: #64748B;
+  --guise-prism-c4: #94A3B8;
+}
+
+/* --------------------------------------------------------------------------
+   Corner Presets: sharp | balanced | soft
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"][data-guise-corners="sharp"],
+html[data-agy-guise="1"][data-guise-corners="sharp"] > body {
+  --guise-r-sm: 4px;
+  --guise-r-md: 7px;
+  --guise-r-lg: 10px;
+}
+
+html[data-agy-guise="1"][data-guise-corners="balanced"],
+html[data-agy-guise="1"][data-guise-corners="balanced"] > body {
+  --guise-r-sm: 8px;
+  --guise-r-md: 12px;
+  --guise-r-lg: 18px;
+}
+
+html[data-agy-guise="1"][data-guise-corners="soft"],
+html[data-agy-guise="1"][data-guise-corners="soft"] > body {
+  --guise-r-sm: 10px;
+  --guise-r-md: 16px;
+  --guise-r-lg: 24px;
+}

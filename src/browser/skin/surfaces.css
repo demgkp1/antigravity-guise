@@ -1,0 +1,1073 @@
+/* ==========================================================================
+   agy-guise — Semantic Surface Overrides (Obsidian Prism Fidelity)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. Browser-Hole Transparency Iron Rule (HIGHEST PRIORITY)
+   Native browser-view cutouts must stay completely transparent.
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] body[data-has-browser-hole="true"],
+html[data-agy-guise="1"] .browser-hole-ancestor[data-has-browser-hole="true"],
+html[data-agy-guise="1"] [data-pane-id][data-has-browser-hole="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   1. Main Canvas, Transparent Aura Chain & Typography
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] body:not([data-has-browser-hole="true"]) {
+  background-color: var(--body-background) !important;
+  color: var(--foreground) !important;
+  font-family: var(--guise-font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-agy-guise="1"] .agy-sheet:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] .agy-shell:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] .agy-home:not([data-has-browser-hole="true"]) {
+  background-color: var(--background) !important;
+  color: var(--foreground);
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-view"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="autoscroll-viewport"]:not([data-has-browser-hole="true"]) {
+  color: var(--foreground);
+}
+
+html[data-agy-guise="1"][data-guise-aura="on"] [data-testid="conversation-view"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-aura="on"] [data-testid="autoscroll-viewport"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-aura="on"] .agy-shell [data-tiling-pane] > div.flex-1:not([data-has-browser-hole="true"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Strip AGY native bottom dark fade scrim & scroll mask inside conversation/side-panel */
+html[data-agy-guise="1"] :is([data-testid="conversation-view"], [data-side-panel-body]) div.pointer-events-none.bottom-0:not([data-testid="conversation-navigator"]):not(.inset-y-0):not(.top-0),
+html[data-agy-guise="1"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] ~ div.pointer-events-none.bottom-0:not([data-testid="conversation-navigator"]):not(.inset-y-0):not(.top-0) {
+  background: transparent !important;
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+html[data-agy-guise="1"][data-guise-aura="on"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+@property --guise-top-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@supports (animation-timeline: scroll()) {
+  @keyframes guiseTopScrollFade {
+    from {
+      --guise-top-alpha: 100%;
+    }
+    to {
+      --guise-top-alpha: 0%;
+    }
+  }
+
+  html[data-agy-guise="1"] [data-testid="conversation-view"]:not([data-has-browser-hole="true"]) [data-testid="autoscroll-viewport"]:not([data-has-browser-hole="true"]) {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, #000 var(--guise-top-alpha), transparent) 0px,
+      #000 28px,
+      #000 100%
+    ) !important;
+    mask-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, #000 var(--guise-top-alpha), transparent) 0px,
+      #000 28px,
+      #000 100%
+    ) !important;
+    animation: guiseTopScrollFade linear both;
+    animation-timeline: scroll(self y);
+    animation-range: 0px 36px;
+  }
+}
+
+/* Isolate conversation seat stacking context and keep conversation layer transparent */
+html[data-agy-guise="1"] [data-agy-guise-conv-seat="1"]:not([data-has-browser-hole="true"]) {
+  position: relative !important;
+  isolation: isolate !important;
+  background-color: var(--background) !important;
+}
+
+html[data-agy-guise="1"][data-guise-aura="on"] [data-agy-guise-conv-seat="1"] > [data-testid="conversation-view"]:not([data-has-browser-hole="true"]) {
+  position: relative !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+html[data-agy-guise="1"] a {
+  color: var(--link);
+}
+
+html[data-agy-guise="1"] code,
+html[data-agy-guise="1"] kbd,
+html[data-agy-guise="1"] samp {
+  font-family: var(--guise-font-mono);
+}
+
+/* --------------------------------------------------------------------------
+   2. Titlebar & Breadcrumbs
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] [data-testid="title-menu-bar-item"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="breadcrumb-segment"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="pane-titlebar-toolbar"] button:not([data-has-browser-hole="true"]) {
+  color: var(--secondary-foreground) !important;
+  border-radius: 6px !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="title-menu-bar-item"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"] [data-testid="breadcrumb-segment"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"] [data-testid="pane-titlebar-toolbar"] button:not([data-has-browser-hole="true"]):hover {
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="title-menu-bar-item"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="breadcrumb-segment"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="pane-titlebar-toolbar"] button:not([data-has-browser-hole="true"]):hover {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+  color: var(--foreground) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Deep Minimal Sidebar, Rows, Headers & Flat New Chat Button
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .agy-shell :is(div, aside).bg-sidebar:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="sidebar-split"] > div:first-child:not([data-has-browser-hole="true"]) {
+  background-color: var(--sidebar) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="sidebar-split"] > div:nth-child(2):not([data-has-browser-hole="true"]) {
+  width: 1px !important;
+  background: var(--border) !important;
+  border-color: var(--border) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="new-conversation-button"]:not([data-has-browser-hole="true"]) {
+  height: 31px !important;
+  min-height: 31px !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 7px !important;
+  color: var(--secondary-foreground) !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="new-conversation-button"]:not([data-has-browser-hole="true"]):hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="new-conversation-button"]:not([data-has-browser-hole="true"]):hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]) {
+  position: relative;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--guise-r-sm) !important;
+  color: var(--secondary-foreground) !important;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 160ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]):hover {
+  background-color: rgba(255, 255, 255, 0.045) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"][data-guise-theme="light"] .agy-sidebar-row:not([data-has-browser-hole="true"]):hover {
+  background-color: rgba(15, 23, 42, 0.045) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+),
+html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+) {
+  background-color: rgba(255, 255, 255, 0.068) !important;
+  background-image: radial-gradient(
+    58% 130% at 0% 50%,
+    color-mix(in srgb, var(--primary) 16%, transparent),
+    transparent 68%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.085),
+    0 2px 10px -4px rgba(0, 0, 0, 0.52) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+),
+html[data-agy-guise="1"][data-guise-theme="light"] .agy-sidebar-row:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+) {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  background-image: radial-gradient(
+    58% 130% at 0% 50%,
+    color-mix(in srgb, var(--primary) 12%, transparent),
+    transparent 68%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.09),
+    0 2px 8px -3px rgba(15, 23, 42, 0.12) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-row-sidebar"]:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+)::after,
+html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]):is(
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--guise-prism-c1), var(--guise-prism-c2), var(--primary));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 78%, transparent);
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] button[data-testid="project-header"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="section-header"]:not([data-has-browser-hole="true"]) {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.025em !important;
+  color: var(--muted-foreground) !important;
+  transition: color 140ms ease;
+}
+
+html[data-agy-guise="1"] button[data-testid="project-header"]:not([data-has-browser-hole="true"]):hover {
+  color: var(--foreground) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Conversation Typography, User Bubbles, Thinking & Code Blocks
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] [data-testid="conversation-view"] :is(p, li) {
+  line-height: 1.7;
+}
+
+html[data-agy-guise="1"] [data-testid="autoscroll-viewport"] :is(p, li, blockquote):not(.monaco-editor *):not([data-testid="agent-input-box"] *) {
+  font-size: calc(1em * var(--guise-chat-scale, 1));
+}
+
+html[data-agy-guise="1"] [data-testid="autoscroll-viewport"] :is(p, li, blockquote) :is(p, li, blockquote):not(.monaco-editor *):not([data-testid="agent-input-box"] *) {
+  font-size: 1em;
+}
+
+html[data-agy-guise="1"][data-guise-read-width="comfortable"] [data-testid="autoscroll-viewport"] > div:not([data-testid="agent-input-box"]):not([data-has-browser-hole="true"]) {
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+html[data-agy-guise="1"][data-guise-read-width="focused"] [data-testid="autoscroll-viewport"] > div:not([data-testid="agent-input-box"]):not([data-has-browser-hole="true"]) {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-view"] hr {
+  border: 0 !important;
+  height: 1px !important;
+  margin: 1.15em 0 !important;
+  background: linear-gradient(90deg, transparent, var(--card-border) 20%, var(--card-border) 80%, transparent) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-view"] blockquote:not([data-has-browser-hole="true"]) {
+  position: relative;
+  margin: 0.75em 0;
+  padding: 0.55em 0.95em 0.55em 1.05em;
+  background-color: color-mix(in srgb, var(--card) 55%, transparent) !important;
+  border: none !important;
+  border-radius: 0 var(--guise-r-sm) var(--guise-r-sm) 0 !important;
+  color: var(--secondary-foreground);
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-view"] blockquote:not([data-has-browser-hole="true"])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--guise-prism-c1), var(--guise-prism-c2) 55%, transparent);
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] [data-testid="conversation-view"] :not(pre) > code {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 4px !important;
+  padding: 0.12em 0.38em !important;
+  font-size: 0.88em;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="conversation-view"] :not(pre) > code {
+  background-color: rgba(15, 23, 42, 0.055) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+/* User Message Bubble Variants: glass | prism (default) | aura */
+html[data-agy-guise="1"] [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  --guise-bubble-fill: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  border-radius: 16px !important;
+  background: var(--guise-bubble) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-theme="light"] .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  --guise-bubble-fill: var(--guise-bubble);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+/* prism (default) */
+html[data-agy-guise="1"]:is([data-guise-bubble="prism"], :not([data-guise-bubble])) [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"]:is([data-guise-bubble="prism"], :not([data-guise-bubble])) .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(var(--guise-bubble-fill), var(--guise-bubble-fill)) padding-box,
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--guise-prism-c1) 42%, transparent),
+      color-mix(in srgb, var(--guise-prism-c2) 34%, transparent) 48%,
+      color-mix(in srgb, var(--guise-prism-c3) 26%, transparent)
+    ) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 4px 16px -8px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]:is([data-guise-bubble="prism"], :not([data-guise-bubble])) [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-theme="light"]:is([data-guise-bubble="prism"], :not([data-guise-bubble])) .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 14px -8px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* aura */
+html[data-agy-guise="1"][data-guise-bubble="aura"] [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-bubble="aura"] .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--guise-prism-c1) 12%, transparent), transparent 62%),
+    radial-gradient(120% 120% at 100% 100%, color-mix(in srgb, var(--guise-prism-c2) 10%, transparent), transparent 64%),
+    var(--guise-bubble-fill) !important;
+  border: 1px solid color-mix(in srgb, var(--guise-prism-c1) 24%, var(--card-border)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 6px 20px -10px color-mix(in srgb, var(--guise-prism-c1) 22%, transparent) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-bubble="aura"] [data-testid="user-message-bubble"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-theme="light"][data-guise-bubble="aura"] .agy-user-bubble:not([data-has-browser-hole="true"]) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 18px -10px color-mix(in srgb, var(--guise-prism-c1) 18%, transparent) !important;
+}
+
+/* Thinking Collapsible Starburst Trigger & Breathing Comet Guide Line */
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"]:not([data-has-browser-hole="true"]) {
+  position: relative;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  transition: background-color 160ms ease, box-shadow 180ms ease, color 160ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"]:not([data-has-browser-hole="true"]):hover {
+  background-color: color-mix(in srgb, var(--guise-prism-c1) 10%, var(--guise-bubble));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 14px -6px color-mix(in srgb, var(--guise-prism-c1) 40%, transparent);
+  color: var(--foreground);
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="thinking-collapsible-trigger"]:not([data-has-browser-hole="true"]):hover {
+  background-color: color-mix(in srgb, var(--primary) 8%, rgba(255, 255, 255, 0.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 10px -4px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]:not([data-has-browser-hole="true"]) {
+  color: var(--secondary-foreground);
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]:not([data-has-browser-hole="true"]) svg {
+  color: var(--guise-prism-c1);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--guise-prism-c1) 65%, transparent));
+  animation: guise-star-pulse 2s ease-in-out infinite;
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"][aria-expanded="true"] + div:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-content"]:not([data-has-browser-hole="true"]) {
+  position: relative;
+  padding-left: 12px;
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"][aria-expanded="true"] + div:not([data-has-browser-hole="true"])::before,
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-content"]:not([data-has-browser-hole="true"])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--guise-prism-c1) 68%, transparent),
+    color-mix(in srgb, var(--guise-prism-c2) 52%, transparent) 62%,
+    color-mix(in srgb, var(--guise-prism-c1) 20%, transparent)
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--guise-prism-c1) 34%, transparent);
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-trigger"][aria-expanded="true"] + div:not([data-has-browser-hole="true"])::after,
+html[data-agy-guise="1"] [data-testid="thinking-collapsible-content"]:not([data-has-browser-hole="true"])::after {
+  content: "";
+  position: absolute;
+  left: -2.5px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 15%, var(--guise-prism-c1) 58%, transparent 80%);
+  box-shadow:
+    0 0 8px 1px color-mix(in srgb, var(--guise-prism-c1) 75%, transparent),
+    0 0 14px 2px color-mix(in srgb, var(--guise-prism-c2) 45%, transparent);
+  pointer-events: none;
+  animation: guise-comet-breathe 2.4s ease-in-out infinite;
+}
+
+html[data-agy-guise="1"] [data-testid="worked-for-collapsible"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="tool-group-collapsible"]:not([data-has-browser-hole="true"]) {
+  position: relative;
+  background-color: transparent;
+  border-color: transparent;
+  border-left: 2px solid color-mix(in srgb, var(--primary) 34%, var(--border));
+  border-radius: 0 var(--guise-r-sm) var(--guise-r-sm) 0;
+  padding-left: 10px;
+  color: var(--muted-foreground);
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="worked-for-collapsible"]:not([data-has-browser-hole="true"]):hover,
+html[data-agy-guise="1"] [data-testid="tool-group-collapsible"]:not([data-has-browser-hole="true"]):hover {
+  background-color: color-mix(in srgb, var(--guise-bubble) 70%, transparent);
+  border-left-color: var(--primary);
+  color: var(--secondary-foreground);
+}
+
+/* Step Plan Card & Micro-Interactions */
+html[data-agy-guise="1"] [data-testid="step-plan"]:not([data-has-browser-hole="true"]) {
+  position: relative;
+  background-color: var(--guise-cg) !important;
+  background-image: var(--guise-sh) !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--guise-r-md) !important;
+  box-shadow: var(--guise-sp), 0 8px 24px -10px rgba(0, 0, 0, 0.52) !important;
+  overflow: hidden;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="step-plan"]:not([data-has-browser-hole="true"]) {
+  box-shadow: var(--guise-sp), 0 8px 20px -10px rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="step-plan"]:not([data-has-browser-hole="true"])::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22) 28%,
+    color-mix(in srgb, var(--guise-prism-c1) 42%, rgba(255, 255, 255, 0.28)) 50%,
+    rgba(255, 255, 255, 0.22) 72%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] [data-testid="step-plan"]:not([data-has-browser-hole="true"]) :is(li, [data-testid*="step"], [role="listitem"]) {
+  border-radius: var(--guise-r-sm);
+  transition: background-color 140ms ease, transform 140ms ease, color 140ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="step-plan"]:not([data-has-browser-hole="true"]) :is(li, [data-testid*="step"], [role="listitem"]):hover {
+  background-color: rgba(255, 255, 255, 0.045);
+  transform: translateX(2px);
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="step-plan"]:not([data-has-browser-hole="true"]) :is(li, [data-testid*="step"], [role="listitem"]):hover {
+  background-color: rgba(15, 23, 42, 0.045);
+}
+
+/* Markdown 5-Color Semantic Alert Cards */
+html[data-agy-guise="1"] .markdown-alert:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: var(--primary);
+  position: relative;
+  margin: 0.85em 0;
+  padding: 0.72em 1em 0.72em 1.15em !important;
+  border-radius: var(--guise-r-md) !important;
+  border: 1px solid color-mix(in srgb, var(--guise-alert-accent) 22%, var(--card-border)) !important;
+  border-left-width: 1px !important;
+  background: color-mix(in srgb, var(--guise-alert-accent) 7%, color-mix(in srgb, var(--card) 74%, transparent)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--foreground);
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert:not([data-has-browser-hole="true"]) {
+  background: color-mix(in srgb, var(--guise-alert-accent) 8%, rgba(255, 255, 255, 0.86)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 2px 10px -6px rgba(15, 23, 42, 0.12);
+}
+
+html[data-agy-guise="1"] .markdown-alert:not([data-has-browser-hole="true"])::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--guise-alert-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--guise-alert-accent) 58%, transparent);
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] .markdown-alert:not([data-has-browser-hole="true"]) .markdown-alert-title {
+  color: var(--guise-alert-accent) !important;
+  font-weight: 600;
+}
+
+html[data-agy-guise="1"] .markdown-alert.markdown-alert-note:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #60A5FA;
+}
+
+html[data-agy-guise="1"] .markdown-alert.markdown-alert-tip:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #34D399;
+}
+
+html[data-agy-guise="1"] .markdown-alert.markdown-alert-important:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #A78BFA;
+}
+
+html[data-agy-guise="1"] .markdown-alert.markdown-alert-warning:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #FBBF24;
+}
+
+html[data-agy-guise="1"] .markdown-alert.markdown-alert-caution:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #F87171;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert.markdown-alert-note:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #2563EB;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert.markdown-alert-tip:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #059669;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert.markdown-alert-important:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #7C3AED;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert.markdown-alert-warning:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #D97706;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .markdown-alert.markdown-alert-caution:not([data-has-browser-hole="true"]) {
+  --guise-alert-accent: #DC2626;
+}
+
+/* Code Blocks: strip outer <pre> shell and style inner frame cleanly */
+html[data-agy-guise="1"] pre:not([data-has-browser-hole="true"]):has(> div:is(.border, .bg-muted)) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-agy-guise="1"] pre:not([data-has-browser-hole="true"]):not(:has(> div:is(.border, .bg-muted))),
+html[data-agy-guise="1"] .code-block:not([data-has-browser-hole="true"]) {
+  background-color: #0E0F12 !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--guise-r-md) !important;
+  font-family: var(--guise-font-mono);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] pre:not([data-has-browser-hole="true"]):not(:has(> div:is(.border, .bg-muted))),
+html[data-agy-guise="1"][data-guise-theme="light"] .code-block:not([data-has-browser-hole="true"]) {
+  background-color: #F8FAFC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px -6px rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-agy-guise="1"] pre:not([data-has-browser-hole="true"]) > div:is(.border, .bg-muted) {
+  background-color: #0E0F12 !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--guise-r-md) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] pre:not([data-has-browser-hole="true"]) > div:is(.border, .bg-muted) {
+  background-color: #F8FAFC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px -6px rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-agy-guise="1"] pre:not([data-has-browser-hole="true"]) > div > div.border-b:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--card) 90%, var(--background)) !important;
+  border-bottom: 1px solid var(--card-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Overview Frosted Glass Panel
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .animate-overview-panel:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] [data-testid="overview-panel-host"] .surface-glass:not([data-has-browser-hole="true"]) {
+  border-radius: 13px !important;
+  background-color: var(--guise-menu-bg) !important;
+  backdrop-filter: blur(var(--guise-blur, 16px)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--guise-blur, 16px)) saturate(140%) !important;
+  border: 1px solid var(--guise-menu-bd) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 243, 255, 0.11), 0 20px 46px -14px rgba(0, 0, 0, 0.7) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .animate-overview-panel:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="overview-panel-host"] .surface-glass:not([data-has-browser-hole="true"]) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 20px 46px -14px rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-agy-guise="1"] :is(.animate-overview-panel, [data-testid="overview-panel-host"] .surface-glass) :is(button, a, [role="menuitem"], [role="option"], li):hover {
+  background-color: rgba(186, 210, 255, 0.07) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] :is(.animate-overview-panel, [data-testid="overview-panel-host"] .surface-glass) :is(button, a, [role="menuitem"], [role="option"], li):hover {
+  background-color: rgba(37, 99, 235, 0.06) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Obsidian Floating Composer, Footer Pills & Mascot Anti-Clip Chain (CRITICAL)
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] [data-testid="agent-input-box"],
+html[data-agy-guise="1"] #antigravity\.agentSidePanelInputBox {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html[data-agy-guise="1"] .surface-composer-card,
+html[data-agy-guise="1"] [data-testid="queued-messages-card"],
+html[data-agy-guise="1"] [data-agy-guise-mascot-anchor] {
+  position: relative !important;
+  overflow: visible !important;
+  contain: style;
+}
+
+html[data-agy-guise="1"] .surface-composer-card:not([data-has-browser-hole="true"]) {
+  border-radius: var(--guise-r-lg) !important;
+  background-color: var(--guise-cg) !important;
+  background-image: var(--guise-sh) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: var(--guise-sp), var(--guise-cx) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-agy-guise="1"] .surface-composer-card:not([data-has-browser-hole="true"]):focus-within {
+  border-color: color-mix(in srgb, var(--primary) 42%, rgba(255, 255, 255, 0.16)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--guise-cx) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .surface-composer-card:not([data-has-browser-hole="true"]):focus-within {
+  border-color: color-mix(in srgb, var(--primary) 42%, rgba(15, 23, 42, 0.16)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), var(--guise-cx) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="queued-messages-card"]:not([data-has-browser-hole="true"]) {
+  background-color: var(--guise-cg) !important;
+  background-image: var(--guise-sh) !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--guise-r-md) !important;
+  box-shadow: var(--guise-sp), var(--guise-cx) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-agy-guise="1"] .agy-composer-footer,
+html[data-agy-guise="1"] [data-testid="input-box-bottom-toolbar"] {
+  position: relative;
+  z-index: 32;
+}
+
+html[data-agy-guise="1"] .agy-composer-footer :is(
+  [data-testid="model-selector-trigger"],
+  [data-testid="add-context-button"],
+  [data-testid="composer-plus-button"],
+  button[aria-haspopup="menu"]
+):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not([data-testid="input-cancel-button"]) {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+  background: var(--guise-pill-bg) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: var(--guise-sp) !important;
+  color: var(--secondary-foreground) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-agy-guise="1"] .agy-composer-footer :is(
+  [data-testid="model-selector-trigger"],
+  [data-testid="add-context-button"],
+  [data-testid="composer-plus-button"],
+  button[aria-haspopup="menu"]
+):not([data-testid="permissions-selector-trigger"]):not([data-testid="send-button"]):not([data-testid="input-cancel-button"]):hover {
+  color: var(--foreground) !important;
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--card-border)) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="permissions-selector-trigger"] {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  color: var(--muted-foreground) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="permissions-selector-trigger"]:hover {
+  background: var(--guise-pill-bg) !important;
+  border-color: var(--card-border) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="send-button"] {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+}
+
+html[data-agy-guise="1"] [data-testid="send-button"]:not(:disabled) {
+  background-color: #F2F3F7 !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.68), transparent 58%) !important;
+  color: #0E0F14 !important;
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+  transition: transform 120ms ease, filter 140ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="send-button"]:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+
+html[data-agy-guise="1"] [data-testid="send-button"]:not(:disabled) svg {
+  color: #0E0F14 !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="send-button"]:not(:disabled) {
+  background-color: #0F172A !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 58%) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(15, 23, 42, 0.24) !important;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="send-button"]:not(:disabled) svg {
+  color: #FFFFFF !important;
+}
+
+html[data-agy-guise="1"] [data-testid="input-cancel-button"] {
+  position: relative !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+  background: var(--guise-pill-bg) !important;
+  border: 1px solid var(--card-border) !important;
+  color: var(--foreground) !important;
+  box-shadow: var(--guise-sp), 0 2px 10px rgba(0, 0, 0, 0.4) !important;
+  transition: transform 140ms ease, filter 160ms ease, box-shadow 180ms ease;
+}
+
+html[data-agy-guise="1"] [data-testid="input-cancel-button"]:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    var(--guise-sp),
+    0 0 14px -2px color-mix(in srgb, var(--guise-prism-c1) 42%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.48) !important;
+}
+
+html[data-agy-guise="1"] [data-testid="input-cancel-button"]:active {
+  transform: scale(0.94);
+}
+
+html[data-agy-guise="1"] [data-testid="input-cancel-button"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 1.5px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    var(--guise-prism-c1),
+    var(--guise-prism-c2),
+    var(--guise-prism-c3),
+    var(--guise-prism-c4),
+    var(--guise-prism-c1)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.86;
+  will-change: transform;
+  animation: guise-orbit-spin 2s linear infinite;
+  transition: opacity 160ms ease, filter 160ms ease;
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] [data-testid="input-cancel-button"]:hover::before {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--guise-prism-c1) 52%, transparent));
+}
+
+html[data-agy-guise="1"][data-guise-mascot-active="1"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > div {
+  padding-bottom: 72px !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Floating Menus & Popovers (::before Glassmorphism — Preserves Fixed Submenus)
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .agy-overlay:not([data-hover-card-popup]):not(.absolute):not(.fixed) {
+  position: relative;
+}
+
+html[data-agy-guise="1"] :is(
+  .agy-overlay:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  .surface-glass:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  [data-testid="slash-command-menu"],
+  [data-testid="permissions-menu"]
+):not([data-has-browser-hole="true"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  isolation: isolate;
+  border: 1px solid var(--guise-menu-bd) !important;
+  border-radius: var(--guise-r-md) !important;
+  box-shadow: var(--guise-sp), var(--guise-cx) !important;
+}
+
+html[data-agy-guise="1"] :is(
+  .agy-overlay:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  .surface-glass:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  [data-testid="slash-command-menu"],
+  [data-testid="permissions-menu"]
+):not([data-has-browser-hole="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--guise-menu-bg) !important;
+  backdrop-filter: blur(var(--guise-blur, 16px)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--guise-blur, 16px)) saturate(140%) !important;
+}
+
+html[data-agy-guise="1"][data-guise-blur="off"] .animate-overview-panel:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-blur="off"] [data-testid="overview-panel-host"] .surface-glass:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"][data-guise-blur="off"] :is(
+  .agy-overlay:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  .surface-glass:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),
+  [data-testid="slash-command-menu"],
+  [data-testid="permissions-menu"]
+):not([data-has-browser-hole="true"])::before {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Inner model-selector & nested menus stay transparent with no backdrop-filter containing block */
+html[data-agy-guise="1"] [data-testid="model-selector-panel"],
+html[data-agy-guise="1"] .agy-overlay [role="menu"]:not(.agy-overlay) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-agy-guise="1"] [data-testid="model-selector-panel"]::before,
+html[data-agy-guise="1"] .agy-overlay [role="menu"]:not(.agy-overlay)::before {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Thin Translucent Scrollbars (6px) & Dual-Layer Starburst Loader
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html[data-agy-guise="1"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-agy-guise="1"] ::-webkit-scrollbar-thumb {
+  background-color: var(--guise-scrollbar-thumb);
+  border-radius: 999px;
+}
+
+html[data-agy-guise="1"] ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--guise-scrollbar-thumb-hover);
+}
+
+html[data-agy-guise="1"] ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html[data-agy-guise="1"] [data-testid="status-loading-spinner"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+html[data-agy-guise="1"] [data-testid="status-loading-spinner"]::before,
+html[data-agy-guise="1"] [data-testid="status-loading-spinner"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] [data-testid="status-loading-spinner"]::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 60deg,
+    var(--guise-prism-c1) 90deg,
+    transparent 120deg 240deg,
+    var(--guise-prism-c3) 270deg,
+    transparent 300deg 360deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 54%, #000 58%);
+  mask: radial-gradient(circle, transparent 54%, #000 58%);
+  animation: agyGuiseStarSpin 1.8s linear infinite;
+}
+
+html[data-agy-guise="1"] [data-testid="status-loading-spinner"]::after {
+  inset: 1px;
+  background: conic-gradient(
+    from 45deg,
+    transparent 0deg 70deg,
+    var(--guise-prism-c2) 95deg,
+    transparent 125deg 250deg,
+    var(--guise-prism-c4) 275deg,
+    transparent 305deg 360deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 48%, #000 54%);
+  mask: radial-gradient(circle, transparent 48%, #000 54%);
+  animation: agyGuiseStarSpinReverse 2.6s linear infinite;
+  opacity: 0.78;
+}
+
+@keyframes agyGuiseStarSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes agyGuiseStarSpinReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="status-loading-spinner"]::before,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="status-loading-spinner"]::after {
+    animation: none;
+  }
+}
+
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="status-loading-spinner"]::before,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="status-loading-spinner"]::after {
+  animation: none;
+}

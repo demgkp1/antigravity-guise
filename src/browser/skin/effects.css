@@ -1,0 +1,474 @@
+/* ==========================================================================
+   agy-guise — Visual Effects, Dual-Layer Prism Rim, Aura & Mascot Stage
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Dual-Layer Prism Rim (Ambient Iridescent Rim + Pointer-Tracked Core)
+   Activated only when html[data-guise-prism="on"] on runtime-tagged boxes.
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"][data-guise-prism="on"] [data-agy-guise-prism-box="1"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    128deg,
+    color-mix(in srgb, var(--guise-prism-c1) 45%, transparent),
+    color-mix(in srgb, var(--guise-prism-c2) 34%, transparent) 28%,
+    color-mix(in srgb, var(--guise-prism-c3) 22%, transparent) 55%,
+    color-mix(in srgb, var(--guise-prism-c4) 18%, transparent) 78%,
+    rgba(255, 255, 255, 0.08)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.72;
+  transition: opacity 220ms ease;
+}
+
+html[data-agy-guise="1"][data-guise-prism="on"] [data-agy-guise-prism-box="1"]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(
+    240px circle at var(--guise-px, -9999px) var(--guise-py, -9999px),
+    var(--guise-prism)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.96;
+  transition: opacity 180ms ease;
+}
+
+html[data-agy-guise="1"][data-guise-prism="on"] .surface-composer-card[data-agy-guise-prism-box="1"]:not([data-has-browser-hole="true"]) {
+  box-shadow:
+    var(--guise-sp),
+    var(--guise-cx),
+    0 -6px 26px -10px color-mix(in srgb, var(--guise-prism-c1) 24%, transparent),
+    0 -2px 18px -8px color-mix(in srgb, var(--guise-prism-c2) 18%, transparent) !important;
+}
+
+html[data-agy-guise="1"][data-guise-prism="on"] .surface-composer-card[data-agy-guise-prism-box="1"]:not([data-has-browser-hole="true"]):focus-within {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    var(--guise-cx),
+    0 -8px 30px -10px color-mix(in srgb, var(--guise-prism-c1) 32%, transparent),
+    0 -3px 22px -8px color-mix(in srgb, var(--guise-prism-c2) 24%, transparent) !important;
+}
+
+html[data-agy-guise="1"][data-guise-prism="off"] [data-agy-guise-prism-box="1"]::before,
+html[data-agy-guise="1"][data-guise-prism="off"] [data-agy-guise-prism-box="1"]::after {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Soft Block Entrance Animation
+   -------------------------------------------------------------------------- */
+
+@keyframes agyGuiseFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-agy-guise="1"] [data-testid="user-message-bubble"],
+html[data-agy-guise="1"] .agy-user-bubble {
+  animation: agyGuiseFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes agyGuiseOverlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-agy-guise="1"] .agy-overlay:not([data-nested]):not([data-side]):not([data-hover-card-popup]),
+html[data-agy-guise="1"] [data-testid="slash-command-menu"],
+html[data-agy-guise="1"] [data-testid="permissions-menu"] {
+  animation: agyGuiseOverlayFadeIn 140ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+html[data-agy-guise="1"] :is(.agy-overlay[data-nested], .agy-overlay[data-side], [data-testid="model-selector-panel"], [data-hover-card-popup], [data-testid="context-menu-submenu-popup"]) {
+  animation: none !important;
+}
+
+@keyframes guise-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes guise-comet-breathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes guise-star-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="user-message-bubble"],
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .agy-user-bubble,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .agy-overlay:not([data-nested]):not([data-side]):not([data-hover-card-popup]),
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="slash-command-menu"],
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="permissions-menu"],
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="input-cancel-button"]::before,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"] svg,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="thinking-collapsible-trigger"][aria-expanded="true"] + div::after,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) [data-testid="thinking-collapsible-content"]::after {
+    animation: none;
+  }
+
+  html[data-agy-guise="1"][data-guise-prism="on"]:not([data-ag-cs-ignore-rm="1"]) [data-agy-guise-prism-box="1"]::before,
+  html[data-agy-guise="1"][data-guise-prism="on"]:not([data-ag-cs-ignore-rm="1"]) [data-agy-guise-prism-box="1"]::after {
+    transition: none;
+  }
+}
+
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="user-message-bubble"],
+html[data-agy-guise="1"][data-ag-cs-motion="off"] .agy-user-bubble,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] .agy-overlay:not([data-nested]):not([data-side]):not([data-hover-card-popup]),
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="slash-command-menu"],
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="permissions-menu"],
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="input-cancel-button"]::before,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"] svg,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="thinking-collapsible-trigger"][aria-expanded="true"] + div::after,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] [data-testid="thinking-collapsible-content"]::after {
+  animation: none;
+}
+
+html[data-agy-guise="1"][data-ag-cs-motion="off"][data-guise-prism="on"] [data-agy-guise-prism-box="1"]::before,
+html[data-agy-guise="1"][data-ag-cs-motion="off"][data-guise-prism="on"] [data-agy-guise-prism-box="1"]::after {
+  transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. Bottom Ambient Aura Host (Canvas-Backed Pure Transparent Host)
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .agy-guise-aura-host {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 32%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  background: transparent !important;
+  background-image: none !important;
+  opacity: 0.92;
+  transition: opacity 240ms ease;
+}
+
+html[data-agy-guise="1"] .agy-guise-aura-host[data-aura-surface="conv"] {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 32%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+html[data-agy-guise="1"] .agy-guise-aura-host[data-aura-surface="home"] {
+  inset: 0;
+  height: 100%;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html[data-agy-guise="1"][data-guise-aura="off"] .agy-guise-aura-host,
+html[data-agy-guise="1"] body[data-has-browser-hole="true"] .agy-guise-aura-host {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Mascot Stage, Actors, Mini Crab Pile & Card Breathing Room
+   -------------------------------------------------------------------------- */
+
+/* 4.1 Anchor Anti-Clip Chain */
+html[data-agy-guise="1"] [data-ag-cs-crab-anchor="composer"],
+html[data-agy-guise="1"] [data-ag-cs-crab-anchor="queued"],
+html[data-agy-guise="1"] [data-agy-guise-mascot-anchor="1"] {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+/* 4.2 Stage Container (Legacy + Dual-Stage V2) */
+html[data-agy-guise="1"] .agy-guise-mascot-stage {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - 8px);
+  height: 76px;
+  z-index: 22;
+  pointer-events: none;
+  overflow: visible;
+}
+
+html[data-agy-guise="1"] .agy-guise-mascot-stage[data-peek="1"] {
+  z-index: 8;
+  clip-path: inset(-36px -24px 10px -24px);
+}
+
+html[data-agy-guise="1"] .ag-cs-crab,
+html[data-agy-guise="1"] .ag-cs-crab.ag-cs-dual-stage {
+  position: absolute;
+  inset-inline: 0;
+  width: auto;
+  bottom: calc(100% - 9px);
+  height: 84px;
+  z-index: 22;
+  visibility: visible;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+/* 4.3 Main Mascot Actors (4 Species) & Ground Shadow */
+html[data-agy-guise="1"] .ag-v2-mascot-actor {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 96px;
+  height: 84px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+html[data-agy-guise="1"] .ag-v2-mascot-actor:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-guise="1"] .ag-v2-mascot-actor:active,
+html[data-agy-guise="1"] .ag-v2-mascot-actor[data-direct="1"] {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+html[data-agy-guise="1"] .ag-v2-mascot-actor[data-dragging="1"] {
+  cursor: grabbing;
+}
+
+html[data-agy-guise="1"] .ag-v2-mascot-actor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 44px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(0, 0, 0, 0.42),
+    rgba(0, 0, 0, 0.16) 58%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"] .ag-v2-mascot-actor::after {
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(15, 23, 42, 0.16),
+    rgba(15, 23, 42, 0.06) 58%,
+    transparent
+  );
+}
+
+html[data-agy-guise="1"] .ag-v2-mascot-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 96px;
+  height: 84px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* 4.4 Mini Crab Pile (3 Mini Crabs) */
+html[data-agy-guise="1"] .ag-v2-mini-pile {
+  position: absolute;
+  inset: auto auto 1px 12px;
+  height: 32px;
+  display: none;
+  align-items: flex-end;
+  z-index: 20;
+  pointer-events: none;
+  overflow: visible;
+}
+
+html[data-agy-guise="1"] .ag-v2-mini-crab-canvas {
+  position: absolute;
+  inset: auto auto 0 0;
+  display: block;
+  width: 40px;
+  height: 32px;
+  image-rendering: pixelated;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.1s linear;
+}
+
+html[data-agy-guise="1"] .ag-v2-mini-crab-canvas:active,
+html[data-agy-guise="1"] .ag-v2-mini-crab-canvas[data-direct="1"] {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+html[data-agy-guise="1"] .ag-v2-mini-crab-canvas[data-dragging="1"] {
+  cursor: grabbing;
+}
+
+/* 4.5 Peek Ducking & Card Breathing Space */
+html[data-agy-guise="1"] .ag-cs-crab[data-ag-mascot-peek="1"],
+html[data-agy-guise="1"] [data-testid="agent-input-box"][data-ag-cs-menu-open="1"] .ag-cs-crab,
+html[data-agy-guise="1"][data-ag-cs-model-menu="1"] .ag-cs-crab,
+html[data-agy-guise="1"][data-ag-pp-open="1"] .ag-cs-crab,
+html[data-agy-guise="1"][data-ag-cs-takeover-open="1"] .ag-cs-crab {
+  z-index: 8 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  clip-path: inset(-48px -24px 8px -24px) !important;
+}
+
+html[data-agy-guise="1"] .ag-cs-crab[data-ag-mascot-peek="1"] :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas),
+html[data-agy-guise="1"] [data-testid="agent-input-box"][data-ag-cs-menu-open="1"] .ag-cs-crab :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas),
+html[data-agy-guise="1"][data-ag-cs-model-menu="1"] .ag-cs-crab :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas),
+html[data-agy-guise="1"][data-ag-pp-open="1"] .ag-cs-crab :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas),
+html[data-agy-guise="1"][data-ag-cs-takeover-open="1"] .ag-cs-crab :is(.ag-v2-mascot-actor, .ag-v2-mini-pile, .ag-v2-mini-crab-canvas, canvas) {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+html[data-agy-guise="1"] .ag-cs-crab[data-ag-mascot-peek="1"] .ag-v2-mascot-actor::after {
+  opacity: 0 !important;
+}
+
+html[data-agy-guise="1"][data-guise-mascot-active="1"] [data-testid="queued-messages-card"],
+html[data-agy-guise="1"][data-guise-mascot-active="1"] [data-ag-cs-queued="1"]:not(:has([data-testid="queued-messages-card"])) {
+  position: relative !important;
+  margin-bottom: 46px !important;
+  z-index: 12 !important;
+}
+
+html[data-agy-guise="1"][data-guise-mascot-active="1"] [data-testid="interaction-takeover-card"],
+html[data-agy-guise="1"][data-guise-mascot-active="1"] [data-ag-cs-takeover="1"]:not(:has([data-testid="interaction-takeover-card"])) {
+  position: relative !important;
+  margin-bottom: 52px !important;
+  z-index: 12 !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Particle Ripple Host Layer
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .agy-guise-ripple-host {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: transparent !important;
+}
+
+html[data-agy-guise="1"] > body:is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]) .agy-guise-ripple-host {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Velvet Streaming Text Feathering (::highlight API)
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"]::highlight(guise-stream-f0) {
+  color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"]::highlight(guise-stream-f1) {
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"]::highlight(guise-stream-f2) {
+  color: color-mix(in srgb, var(--foreground) 54%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"]::highlight(guise-stream-f3) {
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"]::highlight(guise-stream-f4) {
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]::highlight(guise-stream-f0) {
+  color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]::highlight(guise-stream-f1) {
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]::highlight(guise-stream-f2) {
+  color: color-mix(in srgb, var(--foreground) 54%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]::highlight(guise-stream-f3) {
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
+  background-color: transparent;
+}
+
+html[data-agy-guise="1"][data-guise-theme="light"]::highlight(guise-stream-f4) {
+  color: color-mix(in srgb, var(--foreground) 88%, transparent);
+  background-color: transparent;
+}
