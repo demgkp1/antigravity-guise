@@ -4,12 +4,29 @@
   <p>专为 Antigravity (AGY) 打造的轻量、零第三方依赖、Windows 稳定运行的外观换肤、4 风格背景粒子、像素四宠生态与 <code>antigravity-pulse</code> 无损换肤插件。</p>
   <p>
     <a href="https://github.com/demgkp1/antigravity-guise">GitHub 仓库</a> ·
+    <a href="#效果演示">效果演示</a> ·
     <a href="#安装方式">一键安装</a> ·
     <a href="#核心特性">核心特性</a> ·
     <a href="#cli-命令与-29-项配置参考">29 项配置参考</a> ·
     <a href="#常见问题">常见问题</a>
   </p>
+  <br />
+  <img src="docs/previews/showcase-obsidian.png" alt="AGY Guise 黑曜主题、极光微光、像素四宠与 3 分页设置抽屉预览" width="100%" />
 </div>
+
+---
+
+## 效果演示
+
+> 以下截图均由 `agy-guise` 真实渲染引擎（皮肤 CSS + WebGL2 底部微光 + 四风格背景粒子 + 像素桌宠舞台 + 3 分页设置抽屉）实机截取。
+
+| 黑曜 Obsidian · 外观与预设 | 赛博霓虹 · 星座粒子与光影分页 |
+| :---: | :---: |
+| <img src="docs/previews/showcase-obsidian.png" alt="黑曜主题与外观分页" width="100%" /><br/><sub>黑曜 × 钴蓝 × 字符波纹 × 极光微光 × 四宠全家福</sub> | <img src="docs/previews/showcase-particles.png" alt="光影分页与星座连线粒子" width="100%" /><br/><sub>利落圆角 × 紫罗兰 × 星座连线粒子 × 霓虹微光</sub> |
+
+| 暖炭陶土 · 星尘粒子与桌宠分页 | 清亮 Light · 极简雨丝与柔和圆角 |
+| :---: | :---: |
+| <img src="docs/previews/showcase-warm-mascot.png" alt="暖炭主题与桌宠分页" width="100%" /><br/><sub>暖炭 × 陶土色 × 衬线阅读 × 悬浮星尘 × 11 款摆件与互动</sub> | <img src="docs/previews/showcase-light.png" alt="清亮浅色主题与极简雨丝" width="100%" /><br/><sub>清亮浅色 × 紫罗兰 × 极简雨丝 × 星云气泡 × 柔和圆角</sub> |
 
 ---
 
@@ -41,7 +58,7 @@ curl -fsSL https://github.com/demgkp1/antigravity-guise/releases/latest/download
 
 ```bash
 git clone https://github.com/demgkp1/antigravity-guise.git
-cd agy-guise
+cd antigravity-guise
 npm run install-plugin
 ```
 
