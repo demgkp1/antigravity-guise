@@ -35,7 +35,7 @@
     '#agy-guise-drawer-host',
     '[data-agy-guise-own="1"]',
     '.agy-guise-drawer',
-    '[data-testid="sidebar-split"]',
+    '[data-testid="sidebar-split"] > div:first-child',
     '[role="dialog"]',
     '[role="menu"]',
   ].join(', ');
@@ -44,7 +44,7 @@
     '#agy-guise-drawer-host',
     '[data-agy-guise-own="1"]',
     '.agy-guise-drawer',
-    '[data-testid="sidebar-split"]',
+    '[data-testid="sidebar-split"] > div:first-child',
     '[role="dialog"]',
     '[role="menu"]',
     '.agy-overlay',
@@ -321,14 +321,54 @@
     ];
   }
 
-  function isElementVisible(el) {
+  function isOwnElement(node) {
+    return !!(node && node.nodeType === 1 && typeof node.hasAttribute === 'function' && node.hasAttribute(OWN_ATTR));
+  }
+
+  function areAllOwnNodes(nodes) {
+    if (!nodes || nodes.length === 0) return true;
+    for (let i = 0; i < nodes.length; i += 1) {
+      if (!isOwnElement(nodes[i])) return false;
+    }
+    return true;
+  }
+
+  function isInOwnBackdropPrefix(parent, el) {
+    if (!parent || !el || el.parentNode !== parent) return false;
+    let cur = parent.firstChild;
+    while (cur) {
+      if (cur === el) return true;
+      if (!isOwnElement(cur)) return false;
+      cur = cur.nextSibling;
+    }
+    return false;
+  }
+
+  function insertInBackdropSlot(parent, el) {
+    if (!parent || !el) return;
+    let firstContent = parent.firstChild;
+    while (firstContent && (firstContent === el || isOwnElement(firstContent))) {
+      firstContent = firstContent.nextSibling;
+    }
+    parent.insertBefore(el, firstContent || null);
+  }
+
+  function isSurfaceCandidateVisible(el) {
     if (!el || el.nodeType !== 1 || !el.isConnected) return false;
     if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return false;
     try {
       const style = window.getComputedStyle(el);
-      if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) {
-        return false;
-      }
+      return !(style && (style.display === 'none' || style.visibility === 'hidden'));
+    } catch {
+      return false;
+    }
+  }
+
+  function isElementVisible(el) {
+    if (!isSurfaceCandidateVisible(el)) return false;
+    try {
+      const style = window.getComputedStyle(el);
+      if (style && style.opacity === '0') return false;
       const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
       return !!(rect && rect.width > 0 && rect.height > 0);
     } catch {
@@ -353,13 +393,18 @@
   function findFirstCandidate(selector) {
     if (typeof document === 'undefined') return null;
     const nodes = document.querySelectorAll(selector);
+    let fallback = null;
     for (let i = 0; i < nodes.length; i += 1) {
       const node = nodes[i];
-      if (!isInExcludedContainer(node) && isElementVisible(node)) {
+      if (isInExcludedContainer(node)) continue;
+      if (isElementVisible(node)) {
         return node;
       }
+      if (!fallback && isSurfaceCandidateVisible(node)) {
+        fallback = node;
+      }
     }
-    return null;
+    return fallback;
   }
 
   function smoothstep01(t) {
@@ -497,16 +542,29 @@
       '  pointer-events: none;',
       '}',
       `html[data-agy-guise="1"] [${SEAT_ATTR}="1"]:not([data-has-browser-hole="true"]) {`,
-      '  position: relative;',
-      '  isolation: isolate;',
+      '  position: relative !important;',
+      '  isolation: isolate !important;',
       '}',
       `html[data-agy-guise="1"] [${SEAT_ATTR}="1"]:has(> .${HOST_CLASS}) > ${CONVERSATION_VIEW_SELECTOR}:not([data-has-browser-hole="true"]) {`,
-      '  position: relative;',
-      '  z-index: 1;',
-      '  background: transparent;',
-      '  background-color: transparent;',
+      '  position: relative !important;',
+      '  z-index: 1 !important;',
+      '  background: transparent !important;',
+      '  background-color: transparent !important;',
       '}',
-      `html[data-agy-guise="1"] body[data-has-browser-hole="true"] .${HOST_CLASS} {`,
+      `html[data-agy-guise="1"] [${SEAT_ATTR}="1"]:has(> .${HOST_CLASS}) > ${CONVERSATION_VIEW_SELECTOR}:not([data-has-browser-hole="true"]) [data-testid="autoscroll-viewport"]:not([data-has-browser-hole="true"]) {`,
+      '  background: transparent !important;',
+      '  background-color: transparent !important;',
+      '}',
+      `html[data-agy-guise="1"] ${HOME_VIEW_SELECTOR}:has(> .${HOST_CLASS}):not([data-has-browser-hole="true"]) {`,
+      '  position: relative !important;',
+      '  isolation: isolate !important;',
+      '}',
+      `html[data-agy-guise="1"] ${HOME_VIEW_SELECTOR}:has(> .${HOST_CLASS}):not([data-has-browser-hole="true"]) > :not([${OWN_ATTR}="1"]) {`,
+      '  position: relative !important;',
+      '  z-index: 1 !important;',
+      '}',
+      `html[data-agy-guise="1"] body[data-has-browser-hole="true"] .${HOST_CLASS},`,
+      `html[data-agy-guise="1"] body[data-has-drawer-browser-hole="true"] .${HOST_CLASS} {`,
       '  display: none !important;',
       '}',
     ].join('\n');
@@ -581,6 +639,8 @@
 
     // Particle pools for stardust / rain / constellation
     let particlePoolKey = '';
+    let poolW = 0;
+    let poolH = 0;
     let stardustPool = [];
     let stardustSparks = [];
     let rainPool = [];
@@ -651,6 +711,8 @@
 
     function resetParticlePools() {
       particlePoolKey = '';
+      poolW = 0;
+      poolH = 0;
       stardustPool = [];
       stardustSparks = [];
       rainPool = [];
@@ -658,12 +720,22 @@
       constellationPool = [];
     }
 
+    function hasPoolSizeChangedSignificantly() {
+      if (poolW <= 0 || poolH <= 0) return true;
+      return Math.abs(cssW - poolW) / poolW > 0.2 || Math.abs(cssH - poolH) / poolH > 0.2;
+    }
+
     function isEnvironmentPaused() {
       if (!resolved.enabled) return true;
       if (typeof document === 'undefined') return true;
       if (document.hidden) return true;
-      if (document.body && document.body.getAttribute('data-has-browser-hole') === 'true') {
-        return true;
+      if (document.body) {
+        if (
+          document.body.getAttribute('data-has-browser-hole') === 'true' ||
+          document.body.getAttribute('data-has-drawer-browser-hole') === 'true'
+        ) {
+          return true;
+        }
       }
       return false;
     }
@@ -1018,7 +1090,7 @@
       const invRx2 = 1 / 0.27;
       const invRy2 = 1 / 0.23;
 
-      const idlePeak = resolved.interactiveOnly ? 0 : (resolved.isLight ? 0.16 : 0.13) * resolved.intensity;
+      const idlePeak = resolved.interactiveOnly ? 0 : (resolved.isLight ? 0.24 : 0.22) * resolved.intensity;
       const maxWaveAlpha = (resolved.isLight ? 0.48 : 0.42) * resolved.intensity;
       const invCols = 1 / Math.max(1, cols - 1);
       const invRows = 1 / Math.max(1, rows - 1);
@@ -1072,7 +1144,7 @@
 
           const nebSum = g0 * 0.92 + g1 * 0.88 + g2 * 0.80;
           const edgeX = Math.min(1, Math.min(nx * 6, (1 - nx) * 6));
-          let alpha = idlePeak * (0.14 + nebSum * 0.86) * edgeX * edgeY;
+          let alpha = idlePeak * (0.22 + nebSum * 0.78) * edgeX * edgeY;
 
           let colorSy = sy0;
           if (g0 >= g1 && g0 >= g2 && g0 > 0.24) colorSy = sy1;
@@ -1107,7 +1179,7 @@
             }
           }
 
-          if (alpha < 0.012) continue;
+          if (alpha < 0.008) continue;
 
           const glyph = glyphArr[rowOff + c] % charCount;
           ctx.globalAlpha = alpha;
@@ -1125,7 +1197,7 @@
     function ensureStardustPool() {
       const key = `stardust:${resolved.density}`;
       const targetCount = Math.max(10, Math.round((STARDUST_COUNTS[resolved.density] || 64) * getAreaScale()));
-      if (particlePoolKey !== key || stardustPool.length === 0) {
+      if (particlePoolKey !== key || stardustPool.length === 0 || hasPoolSizeChangedSignificantly()) {
         stardustPool = [];
         for (let i = 0; i < targetCount; i += 1) {
           const angle = randFloat() * Math.PI * 2;
@@ -1144,6 +1216,10 @@
           });
         }
         particlePoolKey = key;
+        if (cssW > 0 && cssH > 0) {
+          poolW = cssW;
+          poolH = cssH;
+        }
       } else if (stardustPool.length !== targetCount) {
         while (stardustPool.length < targetCount) {
           const angle = randFloat() * Math.PI * 2;
@@ -1250,8 +1326,8 @@
       const dpr = curDpr;
       const pal = resolved.palette;
       const timeSec = (now - animStartAt) / 1000;
-      const minA = resolved.isLight ? 0.18 : 0.14;
-      const maxA = resolved.isLight ? 0.58 : 0.52;
+      const minA = resolved.isLight ? 0.24 : 0.20;
+      const maxA = resolved.isLight ? 0.66 : 0.60;
       const intensity = resolved.intensity;
 
       if (!resolved.interactiveOnly || reveal > 0.005) {
@@ -1332,7 +1408,7 @@
         baseSpeed: 215 + randFloat() * 145,
         angle,
         colorIdx: randFloat() < 0.14 ? 5 : (1 + Math.floor(randFloat() * 4)),
-        alpha: 0.18 + randFloat() * 0.26,
+        alpha: 0.24 + randFloat() * 0.28,
         deflectX: 0,
         shimmer: 0,
       };
@@ -1342,12 +1418,16 @@
       const key = `rain:${resolved.density}`;
       const widthScale = Math.max(0.55, Math.min(1.45, cssW / 1100));
       const targetCount = Math.max(10, Math.round((RAIN_COUNTS[resolved.density] || 54) * widthScale));
-      if (particlePoolKey !== key || rainPool.length === 0) {
+      if (particlePoolKey !== key || rainPool.length === 0 || hasPoolSizeChangedSignificantly()) {
         rainPool = [];
         for (let i = 0; i < targetCount; i += 1) {
           rainPool.push(createRainDrop(true));
         }
         particlePoolKey = key;
+        if (cssW > 0 && cssH > 0) {
+          poolW = cssW;
+          poolH = cssH;
+        }
       } else if (rainPool.length !== targetCount) {
         while (rainPool.length < targetCount) {
           rainPool.push(createRainDrop(true));
@@ -1502,7 +1582,7 @@
         const rp = rainRipples[i];
         if (resolved.interactiveOnly && !rp.isClick) continue;
         const fade = 1 - rp.life / rp.maxLife;
-        const alpha = Math.min(0.68, (rp.isClick ? 0.44 : 0.18) * intensity * lightBoost * fade * fade);
+        const alpha = Math.min(0.68, (rp.isClick ? 0.44 : 0.24) * intensity * lightBoost * fade * fade);
         if (alpha <= 0.01) continue;
 
         const rgb = pal[rp.colorIdx] || pal[5];
@@ -1540,12 +1620,16 @@
     function ensureConstellationPool() {
       const key = `constellation:${resolved.density}`;
       const targetCount = Math.max(8, Math.round((CONSTELLATION_COUNTS[resolved.density] || 44) * getAreaScale()));
-      if (particlePoolKey !== key || constellationPool.length === 0) {
+      if (particlePoolKey !== key || constellationPool.length === 0 || hasPoolSizeChangedSignificantly()) {
         constellationPool = [];
         for (let i = 0; i < targetCount; i += 1) {
           constellationPool.push(createConstellationNode());
         }
         particlePoolKey = key;
+        if (cssW > 0 && cssH > 0) {
+          poolW = cssW;
+          poolH = cssH;
+        }
       } else if (constellationPool.length !== targetCount) {
         while (constellationPool.length < targetCount) {
           constellationPool.push(createConstellationNode());
@@ -1634,8 +1718,8 @@
       const intensity = resolved.intensity;
       const linkDist = CONSTELLATION_LINK_DIST[resolved.density] || 120;
       const linkDist2 = linkDist * linkDist;
-      const baseLinkAlpha = (resolved.isLight ? 0.28 : 0.24) * intensity;
-      const baseNodeAlpha = (resolved.isLight ? 0.44 : 0.38) * intensity;
+      const baseLinkAlpha = (resolved.isLight ? 0.34 : 0.30) * intensity;
+      const baseNodeAlpha = (resolved.isLight ? 0.50 : 0.46) * intensity;
 
       const count = constellationPool.length;
       const visArr = new Float32Array(count);
@@ -1834,8 +1918,8 @@
         hostEl &&
         hostEl.parentNode === nextSeatEl
       ) {
-        if (nextSeatEl.firstChild !== hostEl) {
-          nextSeatEl.insertBefore(hostEl, nextSeatEl.firstChild || null);
+        if (!isInOwnBackdropPrefix(nextSeatEl, hostEl)) {
+          insertInBackdropSlot(nextSeatEl, hostEl);
         }
         if (currentSurface === 'conv' && typeof nextSeatEl.setAttribute === 'function') {
           if (nextSeatEl.getAttribute(SEAT_ATTR) !== '1') {
@@ -1895,7 +1979,7 @@
 
       try { ctx = canvasEl.getContext('2d'); } catch { ctx = null; }
 
-      seatEl.insertBefore(hostEl, seatEl.firstChild || null);
+      insertInBackdropSlot(seatEl, hostEl);
 
       if (typeof ResizeObserver !== 'undefined') {
         if (!resizeObserver) {
@@ -1955,12 +2039,28 @@
       };
     }
 
+    function isPointerTargetIgnored(tgt, selector) {
+      if (!tgt || typeof tgt.closest !== 'function') return false;
+      const matched = tgt.closest(selector);
+      if (!matched) return false;
+      // Never ignore if the matched ancestor wraps the active surface/seat itself (e.g. outer layout split).
+      if (typeof matched.contains === 'function') {
+        if ((seatEl && matched.contains(seatEl)) || (viewEl && matched.contains(viewEl))) {
+          return false;
+        }
+      }
+      return true;
+    }
+
     function onPointerMove(e) {
       if (!activated || !resolved.enabled || isReducedMotionActive() || streamingPaused || isEnvironmentPaused()) return;
       const tgt = e && e.target;
-      if (tgt && typeof tgt.closest === 'function' && tgt.closest(POINTER_IGNORE_SELECTOR)) {
+      if (isPointerTargetIgnored(tgt, POINTER_IGNORE_SELECTOR)) {
         prevPointerX = -9999;
         prevPointerY = -9999;
+        prevPointerAt = 0;
+        pointerVx = 0;
+        pointerVy = 0;
         pointerInside = false;
         return;
       }
@@ -1968,38 +2068,47 @@
       if (!local) {
         prevPointerX = -9999;
         prevPointerY = -9999;
+        prevPointerAt = 0;
+        pointerVx = 0;
+        pointerVy = 0;
         pointerInside = false;
         return;
       }
 
       const now = performance.now();
+      let shouldAdvancePrev = true;
       if (prevPointerX > -9000 && prevPointerAt > 0) {
         const dt = now - prevPointerAt;
         const dx = local.lx - prevPointerX;
         const dy = local.ly - prevPointerY;
-        pointerVx = dt > 0 ? (dx / dt) * 1000 : 0;
-        pointerVy = dt > 0 ? (dy / dt) * 1000 : 0;
+        pointerVx = dt > 0 && dt < 240 ? (dx / dt) * 1000 : 0;
+        pointerVy = dt > 0 && dt < 240 ? (dy / dt) * 1000 : 0;
 
         if (resolved.style === 'ripple') {
           const dist = Math.hypot(dx, dy);
           const speed = dt > 0 ? dist / dt : 0;
-          if (dist >= 5 && speed >= 0.08 && dt < 160) {
-            const pos = clientToGrid(e.clientX, e.clientY);
-            if (pos) {
-              const prevPos = clientToGrid(
-                e.clientX - dx,
-                e.clientY - dy
-              ) || pos;
-              const steps = Math.min(8, Math.max(1, Math.ceil(dist / Math.max(4, stepX))));
-              const speedSpec = RIPPLE_SPEED_SPECS[resolved.speed] || RIPPLE_SPEED_SPECS.normal;
-              const amp = Math.min(0.42, 0.14 + speed * 0.12) * resolved.intensity * speedSpec.pointerMult;
-              for (let s = 1; s <= steps; s += 1) {
-                const t = s / steps;
-                const c = prevPos.col + (pos.col - prevPos.col) * t;
-                const r = prevPos.row + (pos.row - prevPos.row) * t;
-                injectWave(c, r, 1.8, amp, now);
+          if (dt < 200) {
+            if (dist >= 4 && speed >= 0.04) {
+              const pos = clientToGrid(e.clientX, e.clientY);
+              if (pos) {
+                const prevPos = clientToGrid(
+                  e.clientX - dx,
+                  e.clientY - dy
+                ) || pos;
+                const steps = Math.min(8, Math.max(1, Math.ceil(dist / Math.max(4, stepX))));
+                const speedSpec = RIPPLE_SPEED_SPECS[resolved.speed] || RIPPLE_SPEED_SPECS.normal;
+                const amp = Math.min(0.65, 0.24 + speed * 0.18) * resolved.intensity * speedSpec.pointerMult;
+                for (let s = 1; s <= steps; s += 1) {
+                  const t = s / steps;
+                  const c = prevPos.col + (pos.col - prevPos.col) * t;
+                  const r = prevPos.row + (pos.row - prevPos.row) * t;
+                  injectWave(c, r, 2.2, amp, now);
+                }
+                scheduleLoop(false);
               }
-              scheduleLoop(false);
+            } else {
+              // Accumulate sub-threshold displacement on high-polling-rate mice instead of resetting every 1-3px.
+              shouldAdvancePrev = false;
             }
           }
         }
@@ -2008,9 +2117,11 @@
         pointerVy = 0;
       }
 
-      prevPointerX = local.lx;
-      prevPointerY = local.ly;
-      prevPointerAt = now;
+      if (shouldAdvancePrev) {
+        prevPointerX = local.lx;
+        prevPointerY = local.ly;
+        prevPointerAt = now;
+      }
       pointerX = local.lx;
       pointerY = local.ly;
       pointerInside = true;
@@ -2025,7 +2136,7 @@
       if (!activated || !resolved.enabled || isReducedMotionActive() || streamingPaused || isEnvironmentPaused()) return;
       if (e.button !== 0) return;
       const tgt = e && e.target;
-      if (tgt && typeof tgt.closest === 'function' && tgt.closest(INTERACTIVE_DOWN_SELECTOR)) return;
+      if (isPointerTargetIgnored(tgt, INTERACTIVE_DOWN_SELECTOR)) return;
 
       const local = clientToLocal(e.clientX, e.clientY);
       if (!local) return;
@@ -2145,7 +2256,10 @@
         domObserver = new MutationObserver((mutations) => {
           for (let i = 0; i < mutations.length; i += 1) {
             const m = mutations[i];
-            if (m.target && m.target.nodeType === 1 && m.target.hasAttribute(OWN_ATTR)) continue;
+            if (isOwnElement(m.target)) continue;
+            if (m.type === 'childList' && areAllOwnNodes(m.addedNodes) && areAllOwnNodes(m.removedNodes)) {
+              continue;
+            }
             queueDomCheck();
             break;
           }
@@ -2153,6 +2267,8 @@
         domObserver.observe(document.body || document.documentElement, {
           childList: true,
           subtree: true,
+          attributes: true,
+          attributeFilter: ['style', 'class', 'hidden', 'aria-hidden'],
         });
 
         envObserver = new MutationObserver(() => {
@@ -2165,15 +2281,15 @@
         if (document.body) {
           envObserver.observe(document.body, {
             attributes: true,
-            attributeFilter: ['data-has-browser-hole'],
+            attributeFilter: ['data-has-browser-hole', 'data-has-drawer-browser-hole'],
           });
         }
       }
 
       document.addEventListener('visibilitychange', handleEnvironmentChange);
       window.addEventListener('resize', handleResize);
-      window.addEventListener('pointermove', onPointerMove, { passive: true });
-      window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointermove', onPointerMove, { passive: true, capture: true });
+      window.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
     }
 
     function detachListeners() {
@@ -2209,8 +2325,8 @@
       }
       if (typeof window !== 'undefined') {
         window.removeEventListener('resize', handleResize);
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerdown', onPointerDown);
+        window.removeEventListener('pointermove', onPointerMove, true);
+        window.removeEventListener('pointerdown', onPointerDown, true);
       }
     }
 
@@ -2266,8 +2382,12 @@
           return;
         }
         applyConfigChange(prev);
-        if (!isEnvironmentPaused()) {
+        if (isEnvironmentPaused()) {
+          stopLoop();
+          releaseCanvasMemory();
+        } else {
           rebindHost();
+          syncStreamingPause();
           if (!streamingPaused) {
             renderFrame(performance.now());
             scheduleLoop(true);

@@ -1878,6 +1878,37 @@ void main() {
       currentSurface = null;
     }
 
+    function isOwnElement(node) {
+      return Boolean(
+        node &&
+        node.nodeType === 1 &&
+        typeof node.hasAttribute === 'function' &&
+        node.hasAttribute(OWN_ATTR)
+      );
+    }
+
+    function isInOwnBackdropPrefix(parent, el) {
+      if (!parent || !el || el.parentNode !== parent) return false;
+      let node = parent.firstChild;
+      while (node && node !== el) {
+        if (!isOwnElement(node)) {
+          return false;
+        }
+        node = node.nextSibling;
+      }
+      return node === el;
+    }
+
+    function areAllOwnNodes(nodeList) {
+      if (!nodeList || nodeList.length === 0) return true;
+      for (let i = 0; i < nodeList.length; i += 1) {
+        if (!isOwnElement(nodeList[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
+
     function applyHostInlineLayout(el, surface) {
       if (!el || !el.style) return;
       const brightness = resolveAuraBrightness(latestConfig);
@@ -1911,7 +1942,7 @@ void main() {
         hostEl &&
         hostEl.parentNode === nextSeatEl
       ) {
-        if (nextSeatEl.firstChild !== hostEl) {
+        if (!isInOwnBackdropPrefix(nextSeatEl, hostEl)) {
           nextSeatEl.insertBefore(hostEl, nextSeatEl.firstChild || null);
         }
         if (currentSurface === 'conv' && typeof nextSeatEl.setAttribute === 'function') {
@@ -2079,7 +2110,10 @@ void main() {
         domObserver = new MutationObserver((mutations) => {
           for (let i = 0; i < mutations.length; i += 1) {
             const m = mutations[i];
-            if (m.target && m.target.nodeType === 1 && m.target.hasAttribute(OWN_ATTR)) {
+            if (isOwnElement(m.target)) {
+              continue;
+            }
+            if (m.type === 'childList' && areAllOwnNodes(m.addedNodes) && areAllOwnNodes(m.removedNodes)) {
               continue;
             }
             queueDomCheck();
