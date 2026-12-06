@@ -1592,7 +1592,7 @@
     var onPatchConfig = typeof options.onPatchConfig === 'function' ? options.onPatchConfig : function() {};
     var onResetConfig = typeof options.onResetConfig === 'function' ? options.onResetConfig : function() {};
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.1';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.2';
 
     var host = null;
     var shadow = null;
@@ -1609,6 +1609,8 @@
     var rippleSubInner = null;
     var rippleCharsetWrap = null;
     var rippleCharsetInner = null;
+    var rippleInteractiveOnlyWrap = null;
+    var rippleInteractiveOnlyInner = null;
     var auraToneWrap = null;
     var auraToneInner = null;
     var pulseSubWrap = null;
@@ -1641,6 +1643,7 @@
     var mascotRoleButtons = {};
     var mascotActionButtons = {};
     var switchesByKey = {};
+    var switchDefaults = {};
     var slidersByKey = {};
     var sliderTimers = {};
     var customAccentTimer = 0;
@@ -1924,7 +1927,7 @@
       }
 
       Object.keys(switchesByKey).forEach(function(key) {
-        var checked = Boolean(currentConfig[key]);
+        var checked = isSwitchChecked(key, currentConfig);
         switchesByKey[key].setAttribute('aria-checked', checked ? 'true' : 'false');
       });
 
@@ -1938,10 +1941,12 @@
       var auraOn = Boolean(currentConfig.bottomAura);
       var rippleOn = Boolean(currentConfig.chatRipple && currentConfig.chatRipple !== 'off');
       var rippleStyleVal = currentConfig.rippleStyle || 'ripple';
+      var ripplePointerOn = currentConfig.ripplePointer !== false;
       var pulseOn = Boolean(currentConfig.pulseSkin);
       setCollapseState(auraSubWrap, auraSubInner, auraOn);
       setCollapseState(rippleSubWrap, rippleSubInner, rippleOn);
       setCollapseState(rippleCharsetWrap, rippleCharsetInner, rippleOn && rippleStyleVal === 'ripple');
+      setCollapseState(rippleInteractiveOnlyWrap, rippleInteractiveOnlyInner, rippleOn && ripplePointerOn);
       setCollapseState(auraToneWrap, auraToneInner, auraOn || rippleOn);
       setCollapseState(pulseSubWrap, pulseSubInner, pulseOn);
     }
@@ -2288,7 +2293,15 @@
       return block;
     }
 
-    function buildToggle(title, desc, key) {
+    function isSwitchChecked(key, cfg) {
+      var raw = cfg ? cfg[key] : undefined;
+      if (switchDefaults[key]) {
+        return raw !== false;
+      }
+      return Boolean(raw);
+    }
+
+    function buildToggle(title, desc, key, defaultOn) {
       var row = el('div', 'toggle-row');
       var textWrap = el('div', 'toggle-text');
       textWrap.appendChild(el('span', 'row-title', title));
@@ -2301,11 +2314,13 @@
       sw.type = 'button';
       sw.setAttribute('role', 'switch');
       sw.setAttribute('aria-label', title);
-      sw.setAttribute('aria-checked', 'false');
+      sw.setAttribute('aria-checked', defaultOn ? 'true' : 'false');
+
+      switchDefaults[key] = Boolean(defaultOn);
 
       function handleToggle(e) {
         e.stopPropagation();
-        var next = !Boolean(currentConfig[key]);
+        var next = !isSwitchChecked(key, currentConfig);
         var patch = {};
         patch[key] = next;
         invokePatch(patch);
@@ -2602,7 +2617,12 @@
       rippleIndent.appendChild(buildSegmentedRow('范围', 'rippleScope', RIPPLE_SCOPES));
       rippleIndent.appendChild(buildSegmentedRow('密度', 'rippleDensity', RIPPLE_DENSITIES));
       rippleIndent.appendChild(buildSegmentedRow('流速', 'rippleSpeed', RIPPLE_SPEEDS));
-      rippleIndent.appendChild(buildToggle('仅交互点亮', '平时静默，光标经过时点亮', 'rippleInteractiveOnly'));
+      rippleIndent.appendChild(buildToggle('鼠标互动动效', '鼠标划过或点击时触发波纹与粒子推散', 'ripplePointer', true));
+      var rippleInteractiveOnlyBlock = buildCollapseBlock(buildToggle('仅交互点亮', '平时静默，光标经过时点亮', 'rippleInteractiveOnly'));
+      rippleInteractiveOnlyWrap = rippleInteractiveOnlyBlock.wrap;
+      rippleInteractiveOnlyWrap.classList.add('sub-collapse-row');
+      rippleInteractiveOnlyInner = rippleInteractiveOnlyBlock.inner;
+      rippleIndent.appendChild(rippleInteractiveOnlyWrap);
       rippleSubBox.appendChild(rippleIndent);
       var rippleBlock = buildCollapseBlock(rippleSubBox);
       rippleSubWrap = rippleBlock.wrap;
@@ -2957,6 +2977,7 @@
         tabPanels = {};
         auraSubWrap = auraSubInner = rippleSubWrap = rippleSubInner = null;
         rippleCharsetWrap = rippleCharsetInner = null;
+        rippleInteractiveOnlyWrap = rippleInteractiveOnlyInner = null;
         auraToneWrap = auraToneInner = pulseSubWrap = pulseSubInner = null;
         accentNameEl = accentClearBtn = customAccentBtn = customAccentPip = customAccentInput = null;
         auraToneNameEl = mascotBadgeEl = habitatNameEl = mascotActionHintEl = null;
@@ -2967,6 +2988,7 @@
         mascotRoleButtons = {};
         mascotActionButtons = {};
         switchesByKey = {};
+        switchDefaults = {};
         slidersByKey = {};
         footerStatusActive = false;
         resetStage = 'idle';

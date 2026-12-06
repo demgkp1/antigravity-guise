@@ -13,7 +13,7 @@
     return;
   }
 
-  var version = bootstrap.version || '0.1.1';
+  var version = bootstrap.version || '0.1.2';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';
@@ -51,6 +51,7 @@
     rippleDensity: 'normal',
     rippleSpeed: 'normal',
     rippleInteractiveOnly: false,
+    ripplePointer: true,
     streamFeather: true,
     reducedMotion: 'system',
     mascot: 'quad-minis',
@@ -291,6 +292,7 @@
     root.setAttribute('data-guise-aura', currentConfig.bottomAura ? 'on' : 'off');
     root.setAttribute('data-guise-ripple', currentConfig.chatRipple);
     root.setAttribute('data-guise-ripple-style', currentConfig.rippleStyle || 'ripple');
+    root.setAttribute('data-guise-ripple-pointer', currentConfig.ripplePointer === false ? 'off' : 'on');
     root.setAttribute('data-guise-feather', currentConfig.streamFeather ? 'on' : 'off');
     root.setAttribute('data-guise-mascot', currentConfig.mascot);
     root.setAttribute('data-theme', csTheme);
@@ -336,7 +338,7 @@
       'data-agy-guise', 'data-guise-theme', 'data-guise-accent', 'data-guise-corners',
       'data-guise-font', 'data-guise-read-width', 'data-guise-blur', 'data-guise-motion',
       'data-guise-bubble', 'data-guise-prism', 'data-guise-aura', 'data-guise-ripple',
-      'data-guise-ripple-style', 'data-guise-feather', 'data-guise-mascot'
+      'data-guise-ripple-style', 'data-guise-ripple-pointer', 'data-guise-feather', 'data-guise-mascot'
     ].forEach(function(a) { root.removeAttribute(a); });
     ROOT_STYLE_PROPS.forEach(function(prop) { root.style.removeProperty(prop); });
     MIRRORED_ATTRS.forEach(function(attr) {

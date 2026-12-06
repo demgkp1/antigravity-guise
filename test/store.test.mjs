@@ -10,8 +10,8 @@ import {
 } from '../src/config/store.mjs';
 
 describe('store extended config schema', () => {
-  it('exposes 29 DEFAULT_CONFIG keys and expected defaults for extended and ripple keys', () => {
-    assert.equal(Object.keys(DEFAULT_CONFIG).length, 29);
+  it('exposes 30 DEFAULT_CONFIG keys and expected defaults for extended and ripple keys', () => {
+    assert.equal(Object.keys(DEFAULT_CONFIG).length, 30);
     assert.deepEqual(
       {
         customAccent: DEFAULT_CONFIG.customAccent,
@@ -22,6 +22,7 @@ describe('store extended config schema', () => {
         auraScope: DEFAULT_CONFIG.auraScope,
         auraSpeed: DEFAULT_CONFIG.auraSpeed,
         rippleCharset: DEFAULT_CONFIG.rippleCharset,
+        ripplePointer: DEFAULT_CONFIG.ripplePointer,
         reducedMotion: DEFAULT_CONFIG.reducedMotion,
         pulseCompact: DEFAULT_CONFIG.pulseCompact,
         mascotHabitat: DEFAULT_CONFIG.mascotHabitat,
@@ -35,6 +36,7 @@ describe('store extended config schema', () => {
         auraScope: 'all',
         auraSpeed: 'normal',
         rippleCharset: 'alnum',
+        ripplePointer: true,
         reducedMotion: 'system',
         pulseCompact: false,
         mascotHabitat: 'auto',
@@ -136,13 +138,14 @@ describe('store extended config schema', () => {
     assert.equal(fallback.mascotHabitat, DEFAULT_CONFIG.mascotHabitat);
   });
 
-  it('validates rippleStyle, rippleScope, rippleDensity, rippleSpeed, and rippleInteractiveOnly defaults, valid values, and invalid fallbacks', () => {
+  it('validates rippleStyle, rippleScope, rippleDensity, rippleSpeed, ripplePointer, and rippleInteractiveOnly defaults, valid values, and invalid fallbacks', () => {
     assert.deepEqual(
       {
         rippleStyle: DEFAULT_CONFIG.rippleStyle,
         rippleScope: DEFAULT_CONFIG.rippleScope,
         rippleDensity: DEFAULT_CONFIG.rippleDensity,
         rippleSpeed: DEFAULT_CONFIG.rippleSpeed,
+        ripplePointer: DEFAULT_CONFIG.ripplePointer,
         rippleInteractiveOnly: DEFAULT_CONFIG.rippleInteractiveOnly,
       },
       {
@@ -150,6 +153,7 @@ describe('store extended config schema', () => {
         rippleScope: 'all',
         rippleDensity: 'normal',
         rippleSpeed: 'normal',
+        ripplePointer: true,
         rippleInteractiveOnly: false,
       },
     );
@@ -172,6 +176,16 @@ describe('store extended config schema', () => {
       assert.equal(sanitizeConfig({ rippleSpeed: ` ${speed.toUpperCase()} ` }).rippleSpeed, speed);
     }
 
+    assert.equal(sanitizeConfig({ ripplePointer: true }).ripplePointer, true);
+    assert.equal(sanitizeConfig({ ripplePointer: false }).ripplePointer, false);
+    assert.equal(sanitizeConfig({ ripplePointer: 'yes' }).ripplePointer, true);
+    assert.equal(sanitizeConfig({ ripplePointer: null }).ripplePointer, true);
+    assert.equal(sanitizeConfig({ ripplePointer: 1 }).ripplePointer, true);
+    assert.equal(sanitizeConfig({ ripplePointer: 0 }).ripplePointer, true);
+    assert.equal(sanitizeConfig({ ripplePointer: 'yes' }, { ripplePointer: false }).ripplePointer, false);
+    assert.equal(sanitizeConfig({ ripplePointer: null }, { ripplePointer: false }).ripplePointer, false);
+    assert.equal(sanitizeConfig({ ripplePointer: 42 }, { ripplePointer: false }).ripplePointer, false);
+
     assert.equal(sanitizeConfig({ rippleInteractiveOnly: true }).rippleInteractiveOnly, true);
     assert.equal(sanitizeConfig({ rippleInteractiveOnly: 'on' }).rippleInteractiveOnly, true);
     assert.equal(sanitizeConfig({ rippleInteractiveOnly: '1' }).rippleInteractiveOnly, true);
@@ -184,12 +198,14 @@ describe('store extended config schema', () => {
       rippleScope: 'sidebar',
       rippleDensity: 'extreme',
       rippleSpeed: 'turbo',
+      ripplePointer: 'yes',
       rippleInteractiveOnly: 'maybe',
     });
     assert.equal(invalid.rippleStyle, DEFAULT_CONFIG.rippleStyle);
     assert.equal(invalid.rippleScope, DEFAULT_CONFIG.rippleScope);
     assert.equal(invalid.rippleDensity, DEFAULT_CONFIG.rippleDensity);
     assert.equal(invalid.rippleSpeed, DEFAULT_CONFIG.rippleSpeed);
+    assert.equal(invalid.ripplePointer, DEFAULT_CONFIG.ripplePointer);
     assert.equal(invalid.rippleInteractiveOnly, DEFAULT_CONFIG.rippleInteractiveOnly);
 
     const withBase = sanitizeConfig(
@@ -198,6 +214,7 @@ describe('store extended config schema', () => {
         rippleScope: null,
         rippleDensity: 'invalid',
         rippleSpeed: false,
+        ripplePointer: 99,
         rippleInteractiveOnly: 42,
       },
       {
@@ -205,6 +222,7 @@ describe('store extended config schema', () => {
         rippleScope: 'chat',
         rippleDensity: 'dense',
         rippleSpeed: 'lively',
+        ripplePointer: false,
         rippleInteractiveOnly: true,
       },
     );
@@ -212,6 +230,7 @@ describe('store extended config schema', () => {
     assert.equal(withBase.rippleScope, 'chat');
     assert.equal(withBase.rippleDensity, 'dense');
     assert.equal(withBase.rippleSpeed, 'lively');
+    assert.equal(withBase.ripplePointer, false);
     assert.equal(withBase.rippleInteractiveOnly, true);
   });
 });

@@ -19,6 +19,8 @@ function createMockDomEnv() {
   const rafCalls = [];
   const drawStats = {
     drawImage: 0,
+    prismDrawImage: 0,
+    maxDrawAlpha: 0,
     arc: 0,
     moveTo: 0,
     lineTo: 0,
@@ -52,7 +54,7 @@ function createMockDomEnv() {
   }
 
   function make2dContext() {
-    return {
+    const ctx2d = {
       font: '',
       textAlign: 'start',
       textBaseline: 'alphabetic',
@@ -68,8 +70,14 @@ function createMockDomEnv() {
       fillText() {
         drawStats.fillText += 1;
       },
-      drawImage() {
+      drawImage(_img, _sx, sy, _sw, sh) {
         drawStats.drawImage += 1;
+        if (ctx2d.globalAlpha > drawStats.maxDrawAlpha) {
+          drawStats.maxDrawAlpha = ctx2d.globalAlpha;
+        }
+        if (typeof sy === 'number' && typeof sh === 'number' && sh > 0 && sy >= sh * 4) {
+          drawStats.prismDrawImage += 1;
+        }
       },
       beginPath() {},
       arc() {
@@ -96,6 +104,7 @@ function createMockDomEnv() {
         };
       },
     };
+    return ctx2d;
   }
 
   function matchesCompound(el, compound) {
@@ -748,5 +757,194 @@ describe('ripple-field regressions & runtime integration', () => {
 
       instance.destroy();
     }
+  });
+
+  it('keeps background glyphs visible and blocks pointermove/pointerdown waves when ripplePointer is false, recovering when toggled back to true', () => {
+    const createConversationTree = (env) => {
+      const seatEl = env.document.createElement('div');
+      const convView = env.document.createElement('div');
+      convView.setAttribute('data-testid', 'conversation-view');
+      const msgBg = env.document.createElement('div');
+      msgBg.className = 'msg-bg';
+
+      convView.appendChild(msgBg);
+      seatEl.appendChild(convView);
+      env.body.appendChild(seatEl);
+
+      return { convView, msgBg };
+    };
+
+    // Case 1: ripplePointer: false + rippleInteractiveOnly: true still renders background glyphs and ignores high-rate pointermove + pointerdown
+    {
+      const env = createMockDomEnv();
+      vm.runInNewContext(readRepoFile('src/browser/ripple-field.js'), env.sandbox);
+      const { msgBg } = createConversationTree(env);
+
+      const config = {
+        chatRipple: 'subtle',
+        rippleStyle: 'ripple',
+        rippleInteractiveOnly: true,
+        ripplePointer: false,
+        theme: 'obsidian',
+        accent: 'cobalt',
+      };
+
+      const instance = env.sandbox.__modules.createRippleField({ getConfig: () => config });
+      instance.mount(config);
+
+      // Background particles still render (not blank) even though rippleInteractiveOnly: true
+      assert.ok(env.drawStats.drawImage > 0, 'Expected background glyphs to draw when ripplePointer is false');
+      assert.equal(env.drawStats.prismDrawImage, 0);
+      assert.ok(env.drawStats.maxDrawAlpha <= 0.16, `Unexpected wave alpha in idle state: ${env.drawStats.maxDrawAlpha}`);
+
+      env.resetDrawStats();
+
+      // High-rate pointermove on conversation-view must not inject wave
+      for (let i = 0; i < 6; i += 1) {
+        env.advanceTime(8);
+        env.dispatchWindowEvent('pointermove', {
+          target: msgBg,
+          clientX: 220 + i * 6,
+          clientY: 260,
+        });
+      }
+
+      // pointerdown must be intercepted without synchronous renderFrame or wave injection
+      const drawsBeforeDown = env.drawStats.drawImage;
+      env.advanceTime(16);
+      env.dispatchWindowEvent('pointerdown', {
+        button: 0,
+        target: msgBg,
+        clientX: 260,
+        clientY: 280,
+      });
+      assert.equal(
+        env.drawStats.drawImage,
+        drawsBeforeDown,
+        'Expected pointerdown not to trigger synchronous render when ripplePointer is false',
+      );
+
+      assert.equal(env.flushNextRaf(40), true);
+      assert.ok(env.drawStats.drawImage > 0, 'Expected background glyphs to continue rendering');
+      assert.equal(env.drawStats.prismDrawImage, 0, 'Expected no wave prism dispersion when ripplePointer is false');
+      assert.ok(
+        env.drawStats.maxDrawAlpha <= 0.16,
+        `Expected idle-only alpha <= 0.16 when ripplePointer is false, got ${env.drawStats.maxDrawAlpha}`,
+      );
+
+      instance.destroy();
+    }
+
+    // Case 2: toggle ripplePointer true -> false -> true via update()
+    {
+      const env = createMockDomEnv();
+      vm.runInNewContext(readRepoFile('src/browser/ripple-field.js'), env.sandbox);
+      const { msgBg } = createConversationTree(env);
+
+      let activeConfig = {
+        chatRipple: 'subtle',
+        rippleStyle: 'ripple',
+        rippleInteractiveOnly: true,
+        ripplePointer: true,
+        theme: 'obsidian',
+        accent: 'cobalt',
+      };
+
+      const instance = env.sandbox.__modules.createRippleField({ getConfig: () => activeConfig });
+      instance.mount(activeConfig);
+
+      // Initially silent under ripplePointer: true + rippleInteractiveOnly: true
+      assert.equal(env.drawStats.drawImage, 0);
+      assert.equal(env.flushNextRaf(40), true);
+      assert.equal(env.drawStats.drawImage, 0);
+
+      // Trigger pointerdown -> draws wave synchronously
+      env.advanceTime(16);
+      env.dispatchWindowEvent('pointerdown', {
+        button: 0,
+        target: msgBg,
+        clientX: 260,
+        clientY: 280,
+      });
+      assert.ok(env.drawStats.drawImage > 0, 'Expected pointerdown to draw wave when ripplePointer is true');
+      assert.ok(env.drawStats.prismDrawImage > 0, 'Expected wave crest prism draws on pointerdown');
+      assert.ok(env.drawStats.maxDrawAlpha > 0.2, `Expected wave alpha > 0.2, got ${env.drawStats.maxDrawAlpha}`);
+
+      // Toggle ripplePointer to false via update() -> clears active wave & blocks pointer events while keeping background
+      activeConfig = { ...activeConfig, ripplePointer: false };
+      instance.update(activeConfig);
+      env.resetDrawStats();
+
+      assert.equal(env.flushNextRaf(40), true);
+      assert.ok(env.drawStats.drawImage > 0, 'Expected background glyphs after toggling ripplePointer to false');
+      assert.equal(env.drawStats.prismDrawImage, 0, 'Expected active wave cleared when ripplePointer becomes false');
+      assert.ok(env.drawStats.maxDrawAlpha <= 0.16);
+
+      env.resetDrawStats();
+      for (let i = 0; i < 6; i += 1) {
+        env.advanceTime(8);
+        env.dispatchWindowEvent('pointermove', {
+          target: msgBg,
+          clientX: 300 + i * 6,
+          clientY: 260,
+        });
+      }
+      env.advanceTime(16);
+      env.dispatchWindowEvent('pointerdown', {
+        button: 0,
+        target: msgBg,
+        clientX: 320,
+        clientY: 280,
+      });
+      assert.equal(env.drawStats.drawImage, 0, 'Expected pointerdown intercepted synchronously when ripplePointer is false');
+      assert.equal(env.flushNextRaf(40), true);
+      assert.equal(env.drawStats.prismDrawImage, 0, 'Expected pointermove/pointerdown blocked when ripplePointer is false');
+      assert.ok(env.drawStats.maxDrawAlpha <= 0.16);
+
+      // Toggle ripplePointer back to true -> recovers interactiveOnly silence and pointer responsiveness
+      activeConfig = { ...activeConfig, ripplePointer: true };
+      instance.update(activeConfig);
+      env.resetDrawStats();
+
+      assert.equal(env.flushNextRaf(40), true);
+      assert.equal(env.drawStats.drawImage, 0, 'Expected interactiveOnly silence restored when ripplePointer is true');
+
+      // pointermove recovers response
+      for (let i = 0; i < 6; i += 1) {
+        env.advanceTime(8);
+        env.dispatchWindowEvent('pointermove', {
+          target: msgBg,
+          clientX: 200 + i * 6,
+          clientY: 240,
+        });
+      }
+      assert.equal(env.flushNextRaf(40), true);
+      assert.ok(env.drawStats.drawImage > 0, 'Expected pointermove response recovered after ripplePointer: true');
+
+      // pointerdown recovers response
+      env.resetDrawStats();
+      env.advanceTime(16);
+      env.dispatchWindowEvent('pointerdown', {
+        button: 0,
+        target: msgBg,
+        clientX: 280,
+        clientY: 300,
+      });
+      assert.ok(env.drawStats.drawImage > 0, 'Expected pointerdown response recovered after ripplePointer: true');
+      assert.ok(env.drawStats.prismDrawImage > 0);
+
+      instance.destroy();
+    }
+  });
+
+  it('settings-drawer.js defines ripplePointer toggle and conditionally collapses rippleInteractiveOnlyWrap', () => {
+    const drawerSrc = readRepoFile('src/browser/settings-drawer.js');
+
+    assert.match(drawerSrc, /buildToggle\(\s*'鼠标互动动效'\s*,[\s\S]*?'ripplePointer'\s*,\s*true\s*\)/);
+    assert.match(drawerSrc, /var\s+ripplePointerOn\s*=\s*currentConfig\.ripplePointer\s*!==\s*false\s*;/);
+    assert.match(
+      drawerSrc,
+      /setCollapseState\(\s*rippleInteractiveOnlyWrap\s*,\s*rippleInteractiveOnlyInner\s*,\s*rippleOn\s*&&\s*ripplePointerOn\s*\)/,
+    );
   });
 });

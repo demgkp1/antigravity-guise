@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIG, sanitizeConfig, stripBom } from '../config/store.mjs';
 
 export const BINDING_NAME = '__agyGuiseCall';
-export const BUILD_VERSION = '0.1.1';
+export const BUILD_VERSION = '0.1.2';
 
 const DEFAULT_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

@@ -498,7 +498,8 @@
     const rawSpeed = typeof safe.rippleSpeed === 'string' ? safe.rippleSpeed.trim().toLowerCase() : 'normal';
     const speed = rawSpeed === 'calm' || rawSpeed === 'lively' ? rawSpeed : 'normal';
 
-    const interactiveOnly = Boolean(safe.rippleInteractiveOnly);
+    const pointerEnabled = safe.ripplePointer !== false;
+    const interactiveOnly = pointerEnabled && Boolean(safe.rippleInteractiveOnly);
 
     return {
       enabled: level !== 'off',
@@ -514,6 +515,7 @@
       scope,
       density,
       speed,
+      pointerEnabled,
       interactiveOnly,
       palette: customPalette || TONE_PALETTES[toneKey][isLight ? 'light' : 'dark'],
     };
@@ -703,7 +705,7 @@
     }
 
     function getInteractiveReveal(now) {
-      if (pointerX <= -9000 || lastPointerAt <= 0) return 0;
+      if (!resolved.pointerEnabled || pointerX <= -9000 || lastPointerAt <= 0) return 0;
       const idleMs = Math.max(0, now - lastPointerAt);
       if (idleMs >= INTERACTIVE_FADE_MS) return 0;
       return smoothstep01(1 - idleMs / INTERACTIVE_FADE_MS);
@@ -1277,7 +1279,7 @@
         p.y += p.vy * speedMult * dtSec;
         p.boost *= damp;
 
-        if (pointerInside && pointerX > -9000) {
+        if (resolved.pointerEnabled && pointerInside && pointerX > -9000) {
           const dx = p.x - pointerX;
           const dy = p.y - pointerY;
           const dist = Math.hypot(dx, dy);
@@ -1472,7 +1474,7 @@
         d.deflectX *= damp;
         d.shimmer *= damp;
 
-        if (pointerInside && pointerX > -9000) {
+        if (resolved.pointerEnabled && pointerInside && pointerX > -9000) {
           const dx = (d.x + d.deflectX) - pointerX;
           const dy = d.y - pointerY;
           const dist = Math.hypot(dx, dy);
@@ -1672,7 +1674,7 @@
         n.y += n.vy * speedMult * dtSec;
         n.pulse *= pulseDamp;
 
-        if (pointerInside && pointerX > -9000) {
+        if (resolved.pointerEnabled && pointerInside && pointerX > -9000) {
           const dx = pointerX - n.x;
           const dy = pointerY - n.y;
           const dist = Math.hypot(dx, dy);
@@ -1727,7 +1729,7 @@
 
       for (let i = 0; i < count; i += 1) {
         const n = constellationPool[i];
-        const dp = pointerX > -9000 ? Math.hypot(n.x - pointerX, n.y - pointerY) : 99999;
+        const dp = resolved.pointerEnabled && pointerX > -9000 ? Math.hypot(n.x - pointerX, n.y - pointerY) : 99999;
         distPtrArr[i] = dp;
         if (resolved.interactiveOnly) {
           visArr[i] = dp < CONSTELLATION_REVEAL_RADIUS
@@ -1768,7 +1770,7 @@
         }
       }
 
-      if (pointerInside && pointerX > -9000) {
+      if (resolved.pointerEnabled && pointerInside && pointerX > -9000) {
         const pLinkDist = linkDist * 1.15;
         const pxCss = pointerX;
         const pyCss = pointerY;
@@ -2053,6 +2055,10 @@
     }
 
     function onPointerMove(e) {
+      if (!resolved.pointerEnabled) {
+        resetPointerTracking();
+        return;
+      }
       if (!activated || !resolved.enabled || isReducedMotionActive() || streamingPaused || isEnvironmentPaused()) return;
       const tgt = e && e.target;
       if (isPointerTargetIgnored(tgt, POINTER_IGNORE_SELECTOR)) {
@@ -2133,6 +2139,7 @@
     }
 
     function onPointerDown(e) {
+      if (!resolved.pointerEnabled) return;
       if (!activated || !resolved.enabled || isReducedMotionActive() || streamingPaused || isEnvironmentPaused()) return;
       if (e.button !== 0) return;
       const tgt = e && e.target;
@@ -2169,6 +2176,20 @@
     function applyConfigChange(prev) {
       const styleChanged = !prev || prev.style !== resolved.style;
       const densityChanged = !prev || prev.density !== resolved.density;
+
+      if (prev && prev.pointerEnabled && !resolved.pointerEnabled) {
+        resetPointerTracking();
+        stardustSparks.length = 0;
+        rainRipples.length = 0;
+        for (let i = 0; i < constellationPool.length; i += 1) {
+          constellationPool[i].pulse = 0;
+        }
+        if (resolved.style === 'ripple') {
+          if (heightArr) heightArr.fill(0);
+          if (velArr) velArr.fill(0);
+          hasActiveWave = false;
+        }
+      }
 
       if (styleChanged) {
         resetParticlePools();
