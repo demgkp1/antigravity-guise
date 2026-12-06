@@ -120,7 +120,14 @@ function atomicWriteJson(filePath, data) {
     `.${path.basename(filePath)}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}.tmp`,
   );
   const content = `${JSON.stringify(data, null, 2)}\n`;
-  fs.writeFileSync(tmpPath, content, 'utf8');
+  if (process.platform !== 'win32') {
+    fs.writeFileSync(tmpPath, content, { encoding: 'utf8', mode: 0o600 });
+    try {
+      fs.chmodSync(tmpPath, 0o600);
+    } catch {}
+  } else {
+    fs.writeFileSync(tmpPath, content, 'utf8');
+  }
   try {
     fs.renameSync(tmpPath, filePath);
   } catch (err) {
@@ -349,8 +356,13 @@ export async function uninstallPlugin(options = {}) {
     }
 
     if (isPlainObject(nextConfig.sidecars)) {
+      const sidecarPrefix = `${APP_NAME}/`;
       const nextSidecars = { ...nextConfig.sidecars };
-      delete nextSidecars[`${APP_NAME}/daemon`];
+      for (const key of Object.keys(nextSidecars)) {
+        if (key.startsWith(sidecarPrefix)) {
+          delete nextSidecars[key];
+        }
+      }
       nextConfig.sidecars = nextSidecars;
     }
 

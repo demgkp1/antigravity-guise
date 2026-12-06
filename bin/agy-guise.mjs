@@ -10,7 +10,7 @@ import {
   resetConfig,
   writeConfig,
 } from '../src/config/store.mjs';
-import { getStatus, removeAll, runOnce, startDaemon } from '../src/daemon/index.mjs';
+import { getStatus, removeAll, runOnce, startDaemon, toggleDrawer } from '../src/daemon/index.mjs';
 import { installPlugin, uninstallPlugin } from '../src/installer/plugin-manager.mjs';
 
 const VALID_KEYS = new Set(Object.keys(DEFAULT_CONFIG));
@@ -25,6 +25,7 @@ Commands:
   watch                       Start background CDP watcher & hot-reload daemon (default)
   once                        Inject once into currently open eligible AGY targets
   remove                      Teardown injected UI/styles from all eligible AGY targets
+  toggle, open, drawer        Open/close the AGY Guise settings drawer in running AGY targets
   status                      Show daemon, CDP port, targets, and current configuration
   set <key> <value>           Update one setting and persist to config.json
   reset                       Reset all settings to defaults
@@ -65,6 +66,7 @@ Settings (${VALID_KEYS.size} flat keys):
   rippleDensity   ${CONFIG_ENUMS.rippleDensity.join(' | ')} (default: ${DEFAULT_CONFIG.rippleDensity})
   rippleSpeed     ${CONFIG_ENUMS.rippleSpeed.join(' | ')} (default: ${DEFAULT_CONFIG.rippleSpeed})
   rippleInteractiveOnly true | false (default: ${DEFAULT_CONFIG.rippleInteractiveOnly})
+  ripplePointer   true | false (default: ${DEFAULT_CONFIG.ripplePointer})
   reducedMotion   ${CONFIG_ENUMS.reducedMotion.join(' | ')} (default: ${DEFAULT_CONFIG.reducedMotion})
 
   [Mascot / 桌宠]
@@ -185,6 +187,40 @@ async function main() {
     console.log(
       `[agy-guise] Teardown complete on port ${res.port}: removed=${res.removed}, failed=${res.failed}, total=${res.total}`,
     );
+    return;
+  }
+
+  if (cmd === 'toggle' || cmd === 'open' || cmd === 'drawer') {
+    const res = await toggleDrawer();
+    if (res.reason === 'no-port') {
+      console.error(
+        '[agy-guise] Antigravity CDP port not found. Make sure AGY is running with remote debugging.',
+      );
+      process.exitCode = 1;
+      return;
+    }
+    if (res.reason === 'no-targets' || res.matched === 0) {
+      console.error(`[agy-guise] No eligible running Antigravity CDP pages found on port ${res.port}.`);
+      process.exitCode = 1;
+      return;
+    }
+    if (res.toggled > 0) {
+      console.log(
+        `[agy-guise] Toggled settings drawer on port ${res.port} (toggled=${res.toggled}, notMounted=${res.notMounted}, matched=${res.matched}, errors=${res.errors.length})`,
+      );
+      return;
+    }
+    if (res.notMounted > 0 && res.errors.length === 0) {
+      console.error(
+        `[agy-guise] AGY Guise is not mounted on any eligible page on port ${res.port} (matched=${res.matched}, notMounted=${res.notMounted}). Run "agy-guise once" or "agy-guise watch" first.`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.error(
+      `[agy-guise] Failed to toggle settings drawer on port ${res.port} (matched=${res.matched}, notMounted=${res.notMounted}, errors=${res.errors.length}): ${res.errors.map((e) => e.error).join('; ')}`,
+    );
+    process.exitCode = 1;
     return;
   }
 

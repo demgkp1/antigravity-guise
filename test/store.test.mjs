@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   CONFIG_ENUMS,
   CONFIG_RANGES,
@@ -232,5 +235,57 @@ describe('store extended config schema', () => {
     assert.equal(withBase.rippleSpeed, 'lively');
     assert.equal(withBase.ripplePointer, false);
     assert.equal(withBase.rippleInteractiveOnly, true);
+  });
+
+  it('keeps tokens.css and surfaces.css free of unconditional font and smoothing overrides in default mode', () => {
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const rootDir = path.resolve(testDir, '..');
+    const tokensCss = fs.readFileSync(path.join(rootDir, 'src/browser/skin/tokens.css'), 'utf8');
+    const surfacesCss = fs.readFileSync(path.join(rootDir, 'src/browser/skin/surfaces.css'), 'utf8');
+
+    const baseTokensEnd = tokensCss.indexOf('[data-guise-font="system"]');
+    assert.ok(baseTokensEnd > 0);
+    const baseTokensBlock = tokensCss.slice(0, baseTokensEnd);
+    assert.doesNotMatch(baseTokensBlock, /--font-sans\s*:/);
+    assert.doesNotMatch(baseTokensBlock, /--font-mono\s*:/);
+    assert.doesNotMatch(baseTokensBlock, /--guise-font-sans\s*:/);
+    assert.doesNotMatch(baseTokensBlock, /--guise-font-mono\s*:/);
+
+    const bodyMatch = surfacesCss.match(
+      /html\[data-agy-guise="1"\]\s+body:not\(\[data-has-browser-hole="true"\]\)\s*\{([^}]*)\}/,
+    );
+    assert.ok(bodyMatch, 'expected base body surface rule');
+    assert.doesNotMatch(bodyMatch[1], /font-family\s*:/);
+    assert.doesNotMatch(bodyMatch[1], /-webkit-font-smoothing\s*:/);
+    assert.doesNotMatch(surfacesCss, /-webkit-font-smoothing\s*:\s*antialiased/);
+
+    assert.match(
+      surfacesCss,
+      /html\[data-agy-guise="1"\]\[data-guise-font\]:not\(\[data-guise-font="default"\]\)\s+body:not\(\[data-has-browser-hole="true"\]\)\s*\{[^}]*font-family:\s*var\(--guise-font-sans\)\s*!important;/,
+    );
+    assert.match(
+      surfacesCss,
+      /html\[data-agy-guise="1"\]\[data-guise-font="mono"\]\s+code,\s*[\r\n]+\s*html\[data-agy-guise="1"\]\[data-guise-font="mono"\]\s+kbd,\s*[\r\n]+\s*html\[data-agy-guise="1"\]\[data-guise-font="mono"\]\s+samp\s*\{[^}]*font-family:\s*var\(--guise-font-mono\);/,
+    );
+    assert.doesNotMatch(
+      surfacesCss,
+      /html\[data-agy-guise="1"\]\s+code,/,
+    );
+
+    const preBaseMatch = surfacesCss.match(
+      /html\[data-agy-guise="1"\]\s+pre:not\(\[data-has-browser-hole="true"\]\):not\(:has\(> div:is\(\.border,\s*\.bg-muted\)\)\),\s*[\r\n]+\s*html\[data-agy-guise="1"\]\s+\.code-block:not\(\[data-has-browser-hole="true"\]\)\s*\{([^}]*)\}/,
+    );
+    assert.ok(preBaseMatch, 'expected base pre/.code-block surface rule');
+    assert.doesNotMatch(preBaseMatch[1], /font-family\s*:/);
+    assert.match(
+      surfacesCss,
+      /html\[data-agy-guise="1"\]\[data-guise-font="mono"\]\s+pre:not\(\[data-has-browser-hole="true"\]\):not\(:has\(> div:is\(\.border,\s*\.bg-muted\)\)\),\s*[\r\n]+\s*html\[data-agy-guise="1"\]\[data-guise-font="mono"\]\s+\.code-block:not\(\[data-has-browser-hole="true"\]\)\s*\{[^}]*font-family:\s*var\(--guise-font-mono\);/,
+    );
+
+    const projectHeaderMatch = surfacesCss.match(
+      /html\[data-agy-guise="1"\]\s+button\[data-testid="project-header"\]:not\(\[data-has-browser-hole="true"\]\)\s*\{([^}]*)\}/,
+    );
+    assert.ok(projectHeaderMatch, 'expected project-header surface rule');
+    assert.doesNotMatch(projectHeaderMatch[1], /font-size\s*:/);
   });
 });

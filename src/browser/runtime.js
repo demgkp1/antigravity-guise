@@ -13,10 +13,11 @@
     return;
   }
 
-  var version = bootstrap.version || '0.1.2';
+  var version = bootstrap.version || '0.1.3';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';
+  var wm = typeof bootstrap.wm === 'string' ? bootstrap.wm.trim().toLowerCase() : '';
 
   if (window.__agyGuise) {
     if (window.__agyGuise.codeHash === codeHash) {
@@ -295,6 +296,11 @@
     root.setAttribute('data-guise-ripple-pointer', currentConfig.ripplePointer === false ? 'off' : 'on');
     root.setAttribute('data-guise-feather', currentConfig.streamFeather ? 'on' : 'off');
     root.setAttribute('data-guise-mascot', currentConfig.mascot);
+    if (wm) {
+      root.setAttribute('data-guise-wm', wm);
+    } else {
+      root.removeAttribute('data-guise-wm');
+    }
     root.setAttribute('data-theme', csTheme);
     root.setAttribute('data-ag-cs-theme', csTheme);
     root.setAttribute('data-ag-cs-accent', currentConfig.accent);
@@ -338,7 +344,8 @@
       'data-agy-guise', 'data-guise-theme', 'data-guise-accent', 'data-guise-corners',
       'data-guise-font', 'data-guise-read-width', 'data-guise-blur', 'data-guise-motion',
       'data-guise-bubble', 'data-guise-prism', 'data-guise-aura', 'data-guise-ripple',
-      'data-guise-ripple-style', 'data-guise-ripple-pointer', 'data-guise-feather', 'data-guise-mascot'
+      'data-guise-ripple-style', 'data-guise-ripple-pointer', 'data-guise-feather', 'data-guise-mascot',
+      'data-guise-wm'
     ].forEach(function(a) { root.removeAttribute(a); });
     ROOT_STYLE_PROPS.forEach(function(prop) { root.style.removeProperty(prop); });
     MIRRORED_ATTRS.forEach(function(attr) {
@@ -504,7 +511,21 @@
     }
   });
 
-  var api = { version: version, codeHash: codeHash, getConfig: getConfig, updateConfig: updateConfig, toggleDrawer: toggleDrawer, destroy: destroy };
+  var api = {
+    version: version,
+    codeHash: codeHash,
+    getConfig: getConfig,
+    updateConfig: updateConfig,
+    toggleDrawer: toggleDrawer,
+    triggerMascotDemo: function(kind) {
+      return Boolean(
+        subModules.mascot &&
+          typeof subModules.mascot.triggerDemo === 'function' &&
+          subModules.mascot.triggerDemo(kind)
+      );
+    },
+    destroy: destroy
+  };
   window.__agyGuise = api;
   bootstrap.__result = { status: 'injected', version: version, codeHash: codeHash };
 })();

@@ -2,6 +2,17 @@
   "command": "node",
   "args": ["main.mjs"],
   "restart_policy": "always",
-  "display_name": "AGY Guise Daemon",
-  "description": "Applies lightweight Obsidian-inspired styling, pixel mascot, and Pulse skinning via local CDP."
+  "display_name": "AGY Guise",
+  "description": "Obsidian Prism skin, pixel mascots, and settings panel for Antigravity.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "AGY Guise",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "AGY Guise"
+      }
+    ]
+  }
 }

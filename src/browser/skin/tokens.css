@@ -9,11 +9,7 @@ html[data-agy-guise="1"],
 html[data-agy-guise="1"] > body {
   color-scheme: dark;
 
-  /* Typography */
-  --guise-font-sans: "Segoe UI Variable", "Inter", "Microsoft YaHei UI", system-ui, sans-serif !important;
-  --guise-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace !important;
-  --font-sans: var(--guise-font-sans) !important;
-  --font-mono: var(--guise-font-mono) !important;
+  /* Typography: default preserves Antigravity native fonts (opt-in via [data-guise-font]) */
 
   /* Default Corners: balanced */
   --guise-r-sm: 8px;
@@ -97,25 +93,27 @@ html[data-agy-guise="1"] > body {
 }
 
 /* --------------------------------------------------------------------------
-   Font Variants: default | system | serif | mono
+   Font Variants: default (keep native AGY font) | system | serif | mono
    -------------------------------------------------------------------------- */
 
 html[data-agy-guise="1"][data-guise-font="system"],
 html[data-agy-guise="1"][data-guise-font="system"] > body {
-  --guise-font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  --guise-font-sans: system-ui, -apple-system, "Ubuntu", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
   --font-sans: var(--guise-font-sans) !important;
 }
 
 html[data-agy-guise="1"][data-guise-font="serif"],
 html[data-agy-guise="1"][data-guise-font="serif"] > body {
-  --guise-font-sans: "Newsreader", "Georgia", "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei UI", serif !important;
+  --guise-font-sans: "Newsreader", "Georgia", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei UI", serif !important;
   --font-sans: var(--guise-font-sans) !important;
 }
 
 html[data-agy-guise="1"][data-guise-font="mono"],
 html[data-agy-guise="1"][data-guise-font="mono"] > body {
+  --guise-font-mono: "JetBrains Mono", "Fira Code", "Ubuntu Mono", "Cascadia Code", "Noto Sans Mono CJK SC", "Consolas", ui-monospace, monospace !important;
   --guise-font-sans: var(--guise-font-mono) !important;
   --font-sans: var(--guise-font-sans) !important;
+  --font-mono: var(--guise-font-mono) !important;
 }
 
 /* --------------------------------------------------------------------------

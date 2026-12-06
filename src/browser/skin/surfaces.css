@@ -21,8 +21,10 @@ html[data-agy-guise="1"] [data-pane-id][data-has-browser-hole="true"] {
 html[data-agy-guise="1"] body:not([data-has-browser-hole="true"]) {
   background-color: var(--body-background) !important;
   color: var(--foreground) !important;
+}
+
+html[data-agy-guise="1"][data-guise-font]:not([data-guise-font="default"]) body:not([data-has-browser-hole="true"]) {
   font-family: var(--guise-font-sans) !important;
-  -webkit-font-smoothing: antialiased;
 }
 
 html[data-agy-guise="1"] .agy-sheet:not([data-has-browser-hole="true"]),
@@ -120,9 +122,9 @@ html[data-agy-guise="1"] a {
   color: var(--link);
 }
 
-html[data-agy-guise="1"] code,
-html[data-agy-guise="1"] kbd,
-html[data-agy-guise="1"] samp {
+html[data-agy-guise="1"][data-guise-font="mono"] code,
+html[data-agy-guise="1"][data-guise-font="mono"] kbd,
+html[data-agy-guise="1"][data-guise-font="mono"] samp {
   font-family: var(--guise-font-mono);
 }
 
@@ -150,6 +152,14 @@ html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="breadcrumb-segm
 html[data-agy-guise="1"][data-guise-theme="light"] [data-testid="pane-titlebar-toolbar"] button:not([data-has-browser-hole="true"]):hover {
   background-color: rgba(15, 23, 42, 0.06) !important;
   color: var(--foreground) !important;
+}
+
+/* Niri WM: hide minimize & maximize/restore window controls while preserving close */
+html[data-agy-guise="1"][data-guise-wm="niri"] [data-testid="custom-window-controls"] > :not(:last-child):not([aria-label*="close" i]):not([aria-label*="关闭"]):not([title*="close" i]):not([title*="关闭"]):not([data-testid*="close" i]):not(:has([aria-label*="close" i], [aria-label*="关闭"], [title*="close" i], [title*="关闭"], [data-testid*="close" i])),
+html[data-agy-guise="1"][data-guise-wm="niri"] [data-testid="custom-window-controls"] > div:only-child > :not(:last-child):not([aria-label*="close" i]):not([aria-label*="关闭"]):not([title*="close" i]):not([title*="关闭"]):not([data-testid*="close" i]):not(:has([aria-label*="close" i], [aria-label*="关闭"], [title*="close" i], [title*="关闭"], [data-testid*="close" i])),
+html[data-agy-guise="1"][data-guise-wm="niri"] [data-testid="custom-window-controls"] :is(button[aria-label*="minimize" i], button[aria-label*="maximize" i], button[aria-label*="restore" i], button[aria-label*="unmaximize" i], button[aria-label*="最小化"], button[aria-label*="最大化"], button[aria-label*="还原"], button[title*="minimize" i], button[title*="maximize" i], button[title*="restore" i], button[title*="最小化"], button[title*="最大化"], button[title*="还原"], [data-testid*="minimize" i], [data-testid*="maximize" i], [data-testid*="restore" i]),
+html[data-agy-guise="1"][data-guise-wm="niri"] .window-controls-container :is(.window-minimize, .window-max-restore, .codicon-chrome-minimize, .codicon-chrome-maximize, .codicon-chrome-restore) {
+  display: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -286,9 +296,12 @@ html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]):is
   pointer-events: none;
 }
 
-html[data-agy-guise="1"] button[data-testid="project-header"]:not([data-has-browser-hole="true"]),
+html[data-agy-guise="1"] button[data-testid="project-header"]:not([data-has-browser-hole="true"]) {
+  color: var(--muted-foreground) !important;
+  transition: color 140ms ease;
+}
+
 html[data-agy-guise="1"] [data-testid="section-header"]:not([data-has-browser-hole="true"]) {
-  font-size: 11.5px !important;
   font-weight: 600 !important;
   letter-spacing: 0.025em !important;
   color: var(--muted-foreground) !important;
@@ -660,8 +673,12 @@ html[data-agy-guise="1"] .code-block:not([data-has-browser-hole="true"]) {
   background-color: #0E0F12 !important;
   border: 1px solid var(--card-border) !important;
   border-radius: var(--guise-r-md) !important;
-  font-family: var(--guise-font-mono);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 16px -6px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-agy-guise="1"][data-guise-font="mono"] pre:not([data-has-browser-hole="true"]):not(:has(> div:is(.border, .bg-muted))),
+html[data-agy-guise="1"][data-guise-font="mono"] .code-block:not([data-has-browser-hole="true"]) {
+  font-family: var(--guise-font-mono);
 }
 
 html[data-agy-guise="1"][data-guise-theme="light"] pre:not([data-has-browser-hole="true"]):not(:has(> div:is(.border, .bg-muted))),

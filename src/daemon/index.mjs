@@ -713,13 +713,170 @@ export async function startDaemon(options = {}) {
     stop,
     reconcile: reconcileTargets,
     getState() {
+      const port = currentPortInfo?.port ?? null;
+      const targets = [...sessions.values()].map((s) => ({
+        id: s.target.id,
+        title: s.target.title || '',
+        url: s.target.url || '',
+      }));
       return {
+        connected: port !== null && targets.length > 0,
+        port,
+        targetCount: targets.length,
+        targets,
         stopped,
-        port: currentPortInfo?.port ?? null,
         connectedTargets: [...sessions.keys()],
         ignoredTargets: [...ignoredTargets],
         config: currentConfig,
       };
     },
+    async broadcastNow(nextConfig) {
+      if (stopped || !nextConfig || typeof nextConfig !== 'object') return;
+      await broadcastConfigUpdate(sanitizeConfig(nextConfig));
+    },
+    async triggerMascotAction(action) {
+      if (stopped) {
+        return { ok: false, triggered: 0, reason: 'stopped' };
+      }
+      const activeSessions = [...sessions.values()].filter((s) => s.client.connected);
+      if (activeSessions.length === 0) {
+        return {
+          ok: false,
+          triggered: 0,
+          reason: currentPortInfo ? 'no-targets' : 'no-port',
+        };
+      }
+
+      const actionJson = serializeBootstrapJson(String(action || ''));
+      const expression = `typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.triggerMascotDemo === 'function' ? (window.__agyGuise.triggerMascotDemo(${actionJson}) ? 'ok' : 'ignored') : 'not-mounted'`;
+
+      let triggered = 0;
+      let ignored = 0;
+      let notMounted = 0;
+      let errored = 0;
+
+      await Promise.all(
+        activeSessions.map(async (session) => {
+          try {
+            const evalOutcome = await evaluateWithDeferRetry(
+              session.client,
+              expression,
+              () => stopped,
+            );
+            if (evalOutcome.status === 'error' || evalOutcome.status === 'aborted') {
+              errored += 1;
+            } else if (evalOutcome.value === 'ok') {
+              triggered += 1;
+            } else if (evalOutcome.value === 'ignored') {
+              ignored += 1;
+            } else {
+              notMounted += 1;
+            }
+          } catch {
+            errored += 1;
+          }
+        }),
+      );
+
+      let reason = null;
+      if (triggered === 0) {
+        if (ignored > 0) reason = 'ignored';
+        else if (notMounted > 0) reason = 'not-mounted';
+        else if (errored > 0) reason = 'error';
+      }
+
+      return {
+        ok: triggered > 0,
+        triggered,
+        reason,
+      };
+    },
+  };
+}
+
+export async function toggleDrawer(options = {}) {
+  const opts = resolveOptions(options);
+  const portInfo = readDevToolsActivePort(opts.portFilePath);
+  if (!portInfo) {
+    return {
+      ok: false,
+      reason: 'no-port',
+      port: null,
+      matched: 0,
+      toggled: 0,
+      notMounted: 0,
+      errors: [],
+    };
+  }
+
+  const targets = await listEligibleTargets(portInfo.port);
+  if (targets.length === 0) {
+    return {
+      ok: false,
+      reason: 'no-targets',
+      port: portInfo.port,
+      matched: 0,
+      toggled: 0,
+      notMounted: 0,
+      errors: [],
+    };
+  }
+
+  const expression =
+    "typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.toggleDrawer === 'function' ? (window.__agyGuise.toggleDrawer(), 'toggled') : 'not-mounted'";
+
+  let toggled = 0;
+  let notMounted = 0;
+  const errors = [];
+
+  for (const target of targets) {
+    const client = new CdpClient(target.webSocketDebuggerUrl);
+    try {
+      await client.connect();
+      await client.send('Runtime.enable').catch(() => {});
+      const evalOutcome = await evaluateWithDeferRetry(client, expression);
+      if (evalOutcome.status === 'error' || evalOutcome.status === 'aborted') {
+        errors.push({
+          id: target.id,
+          title: target.title || '',
+          url: target.url || '',
+          error: evalOutcome.error || evalOutcome.status,
+        });
+      } else if (evalOutcome.value === 'toggled') {
+        toggled += 1;
+      } else {
+        notMounted += 1;
+      }
+    } catch (err) {
+      errors.push({
+        id: target.id,
+        title: target.title || '',
+        url: target.url || '',
+        error: err?.message || String(err),
+      });
+    } finally {
+      client.close();
+    }
+  }
+
+  if (toggled === 0) {
+    return {
+      ok: false,
+      reason: notMounted > 0 ? 'not-mounted' : 'error',
+      port: portInfo.port,
+      matched: targets.length,
+      toggled,
+      notMounted,
+      errors,
+    };
+  }
+
+  return {
+    ok: true,
+    port: portInfo.port,
+    matched: targets.length,
+    toggled,
+    notMounted,
+    errors,
   };
 }

@@ -1,8 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getDefaultConfigDir } from '../../src/config/store.mjs';
+import {
+  getConfigPath,
+  getDefaultConfigDir,
+  readConfig,
+  resetConfig,
+  writeConfig,
+} from '../../src/config/store.mjs';
 import { startDaemon } from '../../src/daemon/index.mjs';
+import { parsePanelPort, startPanelServer } from '../../src/panel/server.mjs';
 
 const MAX_LOG_BYTES = 512 * 1024;
 const KEEP_LOG_BYTES = 64 * 1024;
@@ -42,8 +49,53 @@ function createFileLogger(logPath) {
   };
 }
 
+function closeHttpServer(server) {
+  if (!server) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, 1500);
+    if (typeof timer.unref === 'function') timer.unref();
+    server.close(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+    server.closeIdleConnections?.();
+  });
+}
+
+function parsePreviewArg(argv) {
+  const idx = argv.findIndex((arg) => arg === '--preview' || arg.startsWith('--preview='));
+  if (idx === -1) return null;
+  const raw = argv[idx];
+  if (raw.startsWith('--preview=')) {
+    return raw.slice('--preview='.length);
+  }
+  const next = argv[idx + 1];
+  return next && !next.startsWith('-') ? next : undefined;
+}
+
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.some((arg) => arg === '--preview' || arg.startsWith('--preview='))) {
+    const previewArg = parsePreviewArg(args);
+    const port = parsePanelPort(previewArg ?? '0', true);
+    const panelServer = await startPanelServer({ port, preview: true });
+    const addr = panelServer.address();
+    const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+    console.log(`[preview] http://127.0.0.1:${actualPort}/`);
+
+    let closing = false;
+    const stopPreview = () => {
+      if (closing) return;
+      closing = true;
+      closeHttpServer(panelServer).finally(() => process.exit(0));
+    };
+    process.on('SIGINT', stopPreview);
+    process.on('SIGTERM', stopPreview);
+    return;
+  }
+
   const configDir = getDefaultConfigDir();
+  const configPath = getConfigPath(configDir);
   const logPath = path.join(configDir, 'daemon.log');
   const logger = createFileLogger(logPath);
 
@@ -61,7 +113,60 @@ async function main() {
     logger.error('Unhandled rejection in sidecar daemon', reason);
   });
 
-  await startDaemon({ configDir, logger });
+  let daemon = null;
+  let panelServer = null;
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`Stopping AGY Guise sidecar daemon (${signal})`);
+    await Promise.allSettled([
+      closeHttpServer(panelServer),
+      daemon ? daemon.stop() : Promise.resolve(),
+    ]);
+    process.exit(0);
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  const envPort = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
+  if (envPort && String(envPort).trim()) {
+    const panelPort = parsePanelPort(envPort, false);
+    panelServer = await startPanelServer({
+      port: panelPort,
+      preview: false,
+      uiToken: process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN || '',
+      actions: {
+        readConfig: () => readConfig(configPath),
+        writeConfig: (patch) => writeConfig(patch, configPath),
+        resetConfig: () => resetConfig(configPath),
+        getRuntimeState: () =>
+          daemon
+            ? daemon.getState()
+            : { connected: false, port: null, targetCount: 0, targets: [] },
+        onConfigUpdated: (cfg) => (daemon ? daemon.broadcastNow(cfg) : undefined),
+        triggerMascotAction: (action) =>
+          daemon
+            ? daemon.triggerMascotAction(action)
+            : { ok: false, triggered: 0, reason: 'starting' },
+      },
+    });
+    logger.info('AGY Guise panel server listening', { port: panelPort });
+  }
+
+  try {
+    daemon = await startDaemon({ configDir, logger, handleSignals: false });
+    if (shuttingDown) {
+      await daemon.stop().catch(() => {});
+    }
+  } catch (err) {
+    logger.error('Failed to start CDP daemon', err);
+    if (!panelServer) {
+      throw err;
+    }
+  }
 }
 
 main().catch((err) => {

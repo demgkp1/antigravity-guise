@@ -2,7 +2,7 @@
   'use strict';
 
   var HOST_ID = 'agy-guise-drawer-host';
-  var DEFAULT_HINT = 'Alt+Shift+G';
+  var DEFAULT_HINT = 'Alt+Shift+G / Ctrl+Alt+G';
 
   var TABS = [
     { id: 'appearance', label: '外观' },
@@ -156,7 +156,7 @@
   ];
 
   var FONT_FAMILIES = [
-    { id: 'default', label: '默认' },
+    { id: 'default', label: '原生' },
     { id: 'system', label: '系统' },
     { id: 'serif', label: '衬线' },
     { id: 'mono', label: '等宽' }
@@ -367,10 +367,9 @@
     '  inset: 0;',
     '  z-index: 2147483000;',
     '  pointer-events: none;',
-    '  --d-font-sans: "Segoe UI Variable", "Inter", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif;',
-    '  --d-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, monospace;',
+    '  --d-font-sans: var(--font-sans, system-ui, -apple-system, "Ubuntu", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Variable", "Microsoft YaHei UI", sans-serif);',
+    '  --d-font-mono: var(--font-mono, "JetBrains Mono", "Fira Code", "Ubuntu Mono", "Noto Sans Mono CJK SC", "Cascadia Code", ui-monospace, monospace);',
     '  font-family: var(--d-font-sans);',
-    '  -webkit-font-smoothing: antialiased;',
     '  --d-r-panel: 12px;',
     '  --d-r-card: 10px;',
     '  --d-r-ctrl: 6px;',
@@ -416,8 +415,6 @@
     '  --d-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.78), 0 4px 14px rgba(0, 0, 0, 0.36);',
     '  --d-scrollbar: rgba(218, 228, 255, 0.16);',
     '  --d-scrollbar-hover: rgba(218, 228, 255, 0.30);',
-    '  --d-trig-bg: rgba(255, 255, 255, 0.08);',
-    '  --d-trig-border: rgba(255, 255, 255, 0.12);',
     '  --d-input-bg: rgba(0, 0, 0, 0.26);',
     '  --d-warn: #FBBF24;',
     '  --d-ok: #34D399;',
@@ -485,8 +482,6 @@
     '  --d-shadow: 0 20px 50px -12px rgba(6, 4, 2, 0.80), 0 4px 14px rgba(0, 0, 0, 0.38);',
     '  --d-scrollbar: rgba(245, 240, 230, 0.16);',
     '  --d-scrollbar-hover: rgba(245, 240, 230, 0.30);',
-    '  --d-trig-bg: rgba(255, 244, 228, 0.08);',
-    '  --d-trig-border: rgba(255, 244, 228, 0.12);',
     '  --d-input-bg: rgba(0, 0, 0, 0.24);',
     '}',
     ':host([data-theme="light"]) {',
@@ -524,8 +519,6 @@
     '  --d-shadow: 0 18px 48px -12px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.06);',
     '  --d-scrollbar: rgba(15, 23, 42, 0.16);',
     '  --d-scrollbar-hover: rgba(15, 23, 42, 0.30);',
-    '  --d-trig-bg: rgba(15, 23, 42, 0.06);',
-    '  --d-trig-border: rgba(15, 23, 42, 0.11);',
     '  --d-input-bg: rgba(15, 23, 42, 0.04);',
     '  --d-warn: #D97706;',
     '  --d-ok: #059669;',
@@ -543,54 +536,13 @@
     '* { box-sizing: border-box; }',
     'button, input { font-family: inherit; }',
     '::selection { background: color-mix(in srgb, var(--d-accent) 32%, transparent); color: var(--d-text); }',
-    '.trigger {',
-    '  pointer-events: auto;',
-    '  position: fixed;',
-    '  top: 4px;',
-    '  right: 108px;',
-    '  height: 22px;',
-    '  min-width: 24px;',
-    '  padding: 0 6px;',
-    '  border-radius: min(var(--d-r-item), 6px);',
-    '  border: 1px solid transparent;',
-    '  background: transparent;',
-    '  color: var(--d-text);',
-    '  display: inline-flex;',
-    '  align-items: center;',
-    '  justify-content: center;',
-    '  cursor: pointer;',
-    '  opacity: 0.64;',
-    '  -webkit-app-region: no-drag;',
-    '  app-region: no-drag;',
-    '  z-index: 2147483001;',
-    '  transition: opacity 0.14s ease, background 0.16s ease, border-color 0.16s ease;',
-    '  user-select: none;',
-    '}',
-    '.trigger:hover {',
-    '  opacity: 1;',
-    '  background: var(--d-trig-bg);',
-    '  border-color: var(--d-trig-border);',
-    '}',
-    '.trigger[aria-expanded="true"] {',
-    '  opacity: 1;',
-    '  background: color-mix(in srgb, var(--d-accent) 10%, var(--d-trig-bg));',
-    '  border-color: color-mix(in srgb, var(--d-accent) 36%, var(--d-trig-border));',
-    '}',
-    '.trigger:focus-visible {',
-    '  opacity: 1;',
-    '  background: var(--d-trig-bg);',
-    '  outline: 1.5px solid var(--d-focus);',
-    '  outline-offset: 1px;',
-    '}',
-    '.trigger:active { opacity: 0.85; }',
-    '.trigger svg { width: 13px; height: 13px; display: block; }',
     '.panel {',
     '  pointer-events: none;',
     '  position: fixed;',
-    '  top: 34px;',
+    '  top: 12px;',
     '  right: 12px;',
     '  width: min(352px, calc(100vw - 24px));',
-    '  max-height: min(740px, calc(100vh - 48px));',
+    '  max-height: min(740px, calc(100vh - 28px));',
     '  display: flex;',
     '  flex-direction: column;',
     '  overflow: hidden;',
@@ -1592,11 +1544,10 @@
     var onPatchConfig = typeof options.onPatchConfig === 'function' ? options.onPatchConfig : function() {};
     var onResetConfig = typeof options.onResetConfig === 'function' ? options.onResetConfig : function() {};
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.2';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.3';
 
     var host = null;
     var shadow = null;
-    var trigger = null;
     var panel = null;
     var panelBody = null;
     var tabButtons = {};
@@ -1754,15 +1705,32 @@
       }
     }
 
-    function syncTriggerPosition() {
-      if (!trigger) return;
-      var controls = document.querySelector('[data-testid="custom-window-controls"]');
-      var rect = controls ? controls.getBoundingClientRect() : null;
-      if (rect && rect.width > 20) {
-        trigger.style.right = Math.round(rect.width) + 12 + 'px';
-      } else {
-        trigger.style.right = '14px';
-      }
+    function getViewportSize() {
+      var docEl = document.documentElement;
+      var w = (typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0)
+        ? window.innerWidth
+        : (docEl && typeof docEl.clientWidth === 'number' && docEl.clientWidth > 0 ? docEl.clientWidth : 1280);
+      var h = (typeof window !== 'undefined' && typeof window.innerHeight === 'number' && window.innerHeight > 0)
+        ? window.innerHeight
+        : (docEl && typeof docEl.clientHeight === 'number' && docEl.clientHeight > 0 ? docEl.clientHeight : 800);
+      return { width: w, height: h };
+    }
+
+    function syncPanelLayout() {
+      if (!panel) return;
+      var vp = getViewportSize();
+      var winH = vp.height;
+      panel.setAttribute('data-anchor', 'top-right');
+      panel.style.top = '12px';
+      panel.style.right = '12px';
+      panel.style.bottom = 'auto';
+      panel.style.left = 'auto';
+      panel.style.maxHeight = Math.min(740, Math.max(180, winH - 28)) + 'px';
+      panel.style.transformOrigin = 'top right';
+    }
+
+    function onWindowResize() {
+      syncPanelLayout();
     }
 
     function syncThemeAttrs(cfg) {
@@ -2043,17 +2011,18 @@
 
       function selectItem(item) {
         var patch = {};
-        patch[key] = item.id;
+        patch[key] = item.id !== undefined ? item.id : item.value;
         invokePatch(patch);
       }
 
       items.forEach(function(item) {
+        var itemId = item.id !== undefined ? item.id : item.value;
         var btn = el('button', 'seg-btn');
         btn.type = 'button';
         btn.setAttribute('role', 'radio');
         btn.setAttribute('aria-checked', 'false');
-        if (iconMap && iconMap[item.id]) {
-          btn.innerHTML = iconMap[item.id];
+        if (iconMap && iconMap[itemId]) {
+          btn.innerHTML = iconMap[itemId];
           btn.appendChild(el('span', '', item.label));
         } else {
           btn.textContent = item.label;
@@ -2064,7 +2033,7 @@
         btn.addEventListener('click', function() {
           selectItem(item);
         });
-        buttonsByKey[key][item.id] = btn;
+        buttonsByKey[key][itemId] = btn;
         entries.push({ item: item, btn: btn });
         seg.appendChild(btn);
       });
@@ -2685,25 +2654,6 @@
       style.textContent = STYLES;
       shadow.appendChild(style);
 
-      trigger = el('button', 'trigger');
-      trigger.type = 'button';
-      trigger.title = 'AGY Guise 设置 (Alt+Shift+G)';
-      trigger.setAttribute('aria-label', 'AGY Guise 设置');
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.innerHTML = [
-        '<svg viewBox="0 0 24 24" fill="none">',
-        '<polygon points="12 2.5 20.5 11.5 12 11.5" fill="#60a5fa" fill-opacity="0.9"/>',
-        '<polygon points="12 2.5 3.5 11.5 12 11.5" fill="#38bdf8" fill-opacity="0.85"/>',
-        '<polygon points="3.5 11.5 12 11.5 12 21.5" fill="#818cf8" fill-opacity="0.88"/>',
-        '<polygon points="20.5 11.5 12 11.5 12 21.5" fill="#f5b041" fill-opacity="0.85"/>',
-        '<polygon points="12 2.5 20.5 11.5 12 21.5 3.5 11.5" stroke="rgba(255,255,255,0.42)" stroke-width="1.15" stroke-linejoin="round"/>',
-        '</svg>'
-      ].join('');
-
-      trigger.addEventListener('click', function() {
-        api.toggle();
-      });
-
       panel = el('section', 'panel');
       panel.tabIndex = -1;
       panel.setAttribute('role', 'dialog');
@@ -2871,16 +2821,17 @@
       footer.appendChild(metaHintEl);
       panel.appendChild(footer);
 
-      shadow.appendChild(trigger);
       shadow.appendChild(panel);
       (document.documentElement || document.body).appendChild(host);
       setActiveTab(activeTab, false);
-      syncTriggerPosition();
+      syncPanelLayout();
     }
 
     function onKeyDown(e) {
-      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey &&
-          (e.code === 'KeyG' || (e.key && e.key.toLowerCase() === 'g'))) {
+      var isGKey = e.code === 'KeyG' || (e.key && e.key.toLowerCase() === 'g');
+      var isAltShiftG = e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && isGKey;
+      var isCtrlAltG = e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && isGKey;
+      if (isAltShiftG || isCtrlAltG) {
         e.preventDefault();
         api.toggle();
         return;
@@ -2907,20 +2858,22 @@
         if (mounted) return;
         mounted = true;
         buildDom();
-        syncControls(getConfig());
+        var initCfg = getConfig();
+        syncControls(initCfg);
+        syncPanelLayout();
         window.addEventListener('keydown', onKeyDown, true);
-        window.addEventListener('resize', syncTriggerPosition, { passive: true });
+        window.addEventListener('resize', onWindowResize, { passive: true });
         document.addEventListener('pointerdown', onDocPointerDown, true);
       },
       update: function(config) {
         if (!mounted) return;
-        syncControls(config || getConfig());
-        syncTriggerPosition();
+        var nextCfg = config || getConfig();
+        syncControls(nextCfg);
       },
       open: function() {
         if (!mounted || isOpen) return;
         isOpen = true;
-        syncTriggerPosition();
+        syncPanelLayout();
         setActiveTab(activeTab, false);
         if (panel) {
           panel.classList.add('open');
@@ -2930,30 +2883,14 @@
             panel.focus();
           }
         }
-        if (trigger) trigger.setAttribute('aria-expanded', 'true');
       },
       close: function() {
         if (!mounted || !isOpen) return;
-        var focusInside = Boolean(
-          panel && shadow &&
-          ((shadow.activeElement && panel.contains(shadow.activeElement)) ||
-           document.activeElement === host)
-        );
         isOpen = false;
         setResetIdle();
         setImportBarOpen(false);
         renderFooterHint();
         if (panel) panel.classList.remove('open');
-        if (trigger) {
-          trigger.setAttribute('aria-expanded', 'false');
-          if (focusInside) {
-            try {
-              trigger.focus({ preventScroll: true });
-            } catch (err) {
-              trigger.focus();
-            }
-          }
-        }
       },
       toggle: function() {
         if (isOpen) api.close();
@@ -2969,10 +2906,10 @@
         clearResetTimer();
         clearFooterStatusTimer();
         window.removeEventListener('keydown', onKeyDown, true);
-        window.removeEventListener('resize', syncTriggerPosition);
+        window.removeEventListener('resize', onWindowResize);
         document.removeEventListener('pointerdown', onDocPointerDown, true);
         if (host && host.parentNode) host.parentNode.removeChild(host);
-        host = shadow = trigger = panel = panelBody = null;
+        host = shadow = panel = panelBody = null;
         tabButtons = {};
         tabPanels = {};
         auraSubWrap = auraSubInner = rippleSubWrap = rippleSubInner = null;

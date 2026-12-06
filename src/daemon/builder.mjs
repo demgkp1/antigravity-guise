@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIG, sanitizeConfig, stripBom } from '../config/store.mjs';
 
 export const BINDING_NAME = '__agyGuiseCall';
-export const BUILD_VERSION = '0.1.2';
+export const BUILD_VERSION = '0.1.3';
 
 const DEFAULT_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -85,11 +85,33 @@ export function loadBrowserSources(rootDir = DEFAULT_ROOT_DIR) {
   };
 }
 
+export function detectWindowManager(env = process.env) {
+  if (!env || typeof env !== 'object') return '';
+  if (typeof env.NIRI_SOCKET === 'string' && env.NIRI_SOCKET.trim()) {
+    return 'niri';
+  }
+  const desktopHints = [
+    env.XDG_CURRENT_DESKTOP,
+    env.XDG_SESSION_DESKTOP,
+    env.DESKTOP_SESSION,
+  ];
+  for (const raw of desktopHints) {
+    if (typeof raw === 'string' && /\bniri\b/i.test(raw)) {
+      return 'niri';
+    }
+  }
+  return '';
+}
+
 export function buildInjectionBundle(config, options = {}) {
   const sources = options.sources || loadBrowserSources(options.rootDir);
   const safeConfig = sanitizeConfig(config);
   const version = options.version || BUILD_VERSION;
   const bindingName = options.bindingName || BINDING_NAME;
+  const wm =
+    options.wm !== undefined
+      ? String(options.wm || '').trim().toLowerCase()
+      : detectWindowManager(options.env);
 
   const bootstrap = {
     version,
@@ -98,6 +120,7 @@ export function buildInjectionBundle(config, options = {}) {
     config: safeConfig,
     defaultConfig: DEFAULT_CONFIG,
     bindingName,
+    wm,
   };
 
   const expression = [

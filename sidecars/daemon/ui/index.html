@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="obsidian" data-accent="cobalt" data-corners="balanced" data-blur="standard">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>AGY Guise</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/preload.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="header">
+      <div class="brand">
+        <img class="brand-logo" src="/logo.svg" alt="AGY Guise" width="20" height="20" />
+        <span class="title">AGY Guise</span>
+        <span class="ver" id="app-version">v0.1.3</span>
+      </div>
+      <span class="status-badge is-waiting" id="conn-badge" title="正在连接面板服务...">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text" id="conn-badge-text">连接中...</span>
+      </span>
+    </header>
+
+    <div class="conn-subbar is-hidden" id="conn-subbar" role="status" aria-live="polite">
+      <span class="conn-subbar-text">请确认 AGY 已启动远程调试端口（--remote-debugging-port）</span>
+    </div>
+
+    <nav class="tab-bar" aria-label="设置分类">
+      <div class="tab-list" id="tab-list" role="tablist" aria-label="设置分页">
+        <button class="tab-btn active" id="tab-btn-appearance" type="button" role="tab" aria-controls="panel-appearance" aria-selected="true" tabindex="0" data-tab="appearance">外观</button>
+        <button class="tab-btn" id="tab-btn-atmosphere" type="button" role="tab" aria-controls="panel-atmosphere" aria-selected="false" tabindex="-1" data-tab="atmosphere">光影</button>
+        <button class="tab-btn" id="tab-btn-mascot" type="button" role="tab" aria-controls="panel-mascot" aria-selected="false" tabindex="-1" data-tab="mascot">桌宠</button>
+      </div>
+    </nav>
+
+    <main class="panel-body" id="panel-body">
+      <section class="tab-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-btn-appearance" aria-hidden="false"></section>
+      <section class="tab-panel is-hidden" id="panel-atmosphere" role="tabpanel" aria-labelledby="tab-btn-atmosphere" aria-hidden="true"></section>
+      <section class="tab-panel is-hidden" id="panel-mascot" role="tabpanel" aria-labelledby="tab-btn-mascot" aria-hidden="true"></section>
+    </main>
+
+    <div class="drawer-bar collapsed" id="export-bar" aria-hidden="true">
+      <div class="drawer-bar-inner" id="export-bar-inner">
+        <div class="drawer-bar-box">
+          <div class="drawer-bar-head">
+            <span class="drawer-bar-title">导出配置 JSON</span>
+            <button class="drawer-close-btn" id="export-close-btn" type="button" aria-label="关闭导出面板">×</button>
+          </div>
+          <textarea class="drawer-textarea" id="export-textarea" readonly rows="5" spellcheck="false" aria-label="当前配置 JSON"></textarea>
+          <div class="drawer-bar-actions">
+            <button class="mini-btn mini-btn-primary" id="export-copy-btn" type="button">复制剪贴板</button>
+            <button class="mini-btn" id="export-download-btn" type="button">下载 .json</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-bar collapsed" id="import-bar" aria-hidden="true">
+      <div class="drawer-bar-inner" id="import-bar-inner">
+        <div class="drawer-bar-box">
+          <div class="drawer-bar-head">
+            <span class="drawer-bar-title">导入配置 JSON</span>
+            <button class="drawer-close-btn" id="import-close-btn" type="button" aria-label="关闭导入面板">×</button>
+          </div>
+          <textarea class="drawer-textarea" id="import-textarea" rows="4" spellcheck="false" placeholder="粘贴 JSON 配置内容，或点击下方选择 .json 文件..." aria-label="粘贴 JSON 配置"></textarea>
+          <input class="hidden-file-input" id="import-file-input" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true" />
+          <div class="drawer-bar-actions">
+            <button class="mini-btn" id="import-file-btn" type="button">选择文件</button>
+            <button class="mini-btn mini-btn-primary" id="import-apply-btn" type="button">应用导入</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-actions">
+        <button class="footer-btn reset-btn" id="reset-btn" type="button">恢复默认</button>
+        <button class="footer-btn" id="export-btn" type="button" aria-expanded="false">导出</button>
+        <button class="footer-btn" id="import-btn" type="button" aria-expanded="false">导入</button>
+      </div>
+      <span class="meta-hint" id="meta-hint">配置自动保存</span>
+    </footer>
+  </div>
+</body>
+</html>
