@@ -40,17 +40,35 @@
 irm https://github.com/demgkp1/antigravity-guise/releases/latest/download/install.ps1 | iex
 ```
 
-**macOS / Linux (Bash):**
+**macOS / Linux (Shell):**
 
 ```bash
-curl -fsSL https://github.com/demgkp1/antigravity-guise/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/demgkp1/antigravity-guise/releases/latest/download/install.sh | sh
 ```
+
+> 也兼容 `| bash`，并支持通过环境变量 `AGY_GUISE_VERSION=vX.Y.Z` 指定安装版本（例如 `curl -fsSL https://github.com/demgkp1/antigravity-guise/releases/latest/download/install.sh | AGY_GUISE_VERSION=vX.Y.Z sh`）。
 
 安装脚本会自动完成以下操作：
 1. 校验本地 `Node.js >= 22` 运行环境。
 2. 下载最新 Release 精简包并安装至 `~/.gemini/config/plugins/agy-guise`。
 3. 原子更新 `~/.gemini/config/config.json` 注册并启用插件（完整保留既有插件如 `antigravity-pulse` 与 `userSettings`）。
 4. 若检测到 Antigravity 正在运行，自动尝试热注入；否则重启或重载 Antigravity 窗口后由 Sidecar 自动拉起。
+
+---
+
+### 开启远程调试端口（首次必看）
+
+`agy-guise` 通过本地 CDP 端口注入界面，首次使用前请确保 Antigravity 已开启 `--remote-debugging-port=9222`：
+
+- **Windows**：完全退出 Antigravity 后，右键桌面或开始菜单快捷方式 → **属性** → 在「目标」末尾追加 `--remote-debugging-port=9222`（注意前面保留一个空格），保存并通过该快捷方式重启。
+- **macOS**：完全退出 Antigravity 后，在终端执行：
+  ```bash
+  open -a "Antigravity" --args --remote-debugging-port=9222
+  ```
+- **Linux**：在 `.desktop` 启动器文件的 `Exec=` 行末尾追加 `--remote-debugging-port=9222`，或直接在终端运行：
+  ```bash
+  antigravity --remote-debugging-port=9222
+  ```
 
 ---
 
@@ -185,6 +203,26 @@ npm run remove     # 从所有已注入页面安全移除样式、粒子与桌�
 
 ### 卸载命令
 
+**免克隆一键安装后的卸载（直接调用已安装的插件 CLI）：**
+
+```powershell
+# Windows (PowerShell)：仅卸载插件、停止守护进程并清理页面注入，保留用户配置
+node "$HOME\.gemini\config\plugins\agy-guise\bin\agy-guise.mjs" uninstall-plugin
+
+# Windows (PowerShell)：彻底卸载，并同步清理数据目录
+node "$HOME\.gemini\config\plugins\agy-guise\bin\agy-guise.mjs" uninstall-plugin --purge-data
+```
+
+```bash
+# macOS / Linux：仅卸载插件、停止守护进程并清理页面注入，保留用户配置
+node ~/.gemini/config/plugins/agy-guise/bin/agy-guise.mjs uninstall-plugin
+
+# macOS / Linux：彻底卸载，并同步清理 ~/.gemini/antigravity/sidecar_data/agy-guise
+node ~/.gemini/config/plugins/agy-guise/bin/agy-guise.mjs uninstall-plugin --purge-data
+```
+
+**若在源码仓库目录内执行：**
+
 ```bash
 # 仅卸载插件、停止守护进程并清理页面注入，保留用户配置文件
 node ./bin/agy-guise.mjs uninstall-plugin
@@ -192,8 +230,6 @@ node ./bin/agy-guise.mjs uninstall-plugin
 # 彻底卸载，并同步清理 ~/.gemini/antigravity/sidecar_data/agy-guise
 node ./bin/agy-guise.mjs uninstall-plugin --purge-data
 ```
-
-若通过全局或 Sidecar 目录运行，也可直接对安装目录中的 `bin/agy-guise.mjs` 执行上述命令。
 
 ### 相关路径一览
 
@@ -209,7 +245,10 @@ node ./bin/agy-guise.mjs uninstall-plugin --purge-data
 1. **提示找不到 Node.js 或版本不满足要求**
    - 请确保系统已安装 `Node.js >= 22.0.0`（可通过 `node -v` 验证），且在当前终端及 Sidecar 启动环境中均可找到 `node` 可执行文件。
 2. **安装后界面未立即变化，或提示 `Antigravity CDP port not found`**
-   - 请确认 Antigravity 已开启本地远程调试端口（默认自动读取系统用户目录下的 `Antigravity/DevToolsActivePort`，如 Windows 为 `%APPDATA%\Antigravity\DevToolsActivePort`；也可通过环境变量 `AG_CDP_PORT` 手动指定端口号或端口文件绝对路径）。
+   - 请确认 Antigravity 已按上文[开启远程调试端口（首次必看）](#开启远程调试端口首次必看)开启本地远程调试端口（也可通过环境变量 `AG_CDP_PORT` 手动指定端口号或端口文件绝对路径）。各平台默认 `DevToolsActivePort` 路径如下：
+     - **Windows**：`%APPDATA%\Antigravity\DevToolsActivePort`
+     - **macOS**：`~/Library/Application Support/Antigravity/DevToolsActivePort`
+     - **Linux**：`${XDG_CONFIG_HOME:-~/.config}/Antigravity/DevToolsActivePort`
    - 若安装时 Antigravity 尚未开启调试端口或 Sidecar 尚未加载新插件，重启或重载 Antigravity 窗口即可自动拉起；也可运行 `node ./bin/agy-guise.mjs status` 排查守护进程与 CDP 连通状态。
 3. **如何临时停用页面效果而不卸载插件？**
    - 可运行 `node ./bin/agy-guise.mjs remove` 立即清除当前已注入的页面样式与组件，或在 `Alt+Shift+G` 抽屉中切换至「极简省电」预设。

@@ -27,6 +27,31 @@ jobs:
       - name: Pack release artifacts
         run: node scripts/pack-release.mjs
 
+      - name: Verify release artifacts
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const checkNoBom = (buf, name) => {
+              if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+                throw new Error(`${name} must not have a UTF-8 BOM`);
+              }
+            };
+            const ps1 = fs.readFileSync("dist/install.ps1");
+            checkNoBom(ps1, "dist/install.ps1");
+            for (let i = 0; i < ps1.length; i++) {
+              if (ps1[i] > 0x7f) {
+                throw new Error(`dist/install.ps1 contains non-ASCII byte 0x${ps1[i].toString(16)} at offset ${i}`);
+              }
+            }
+            const sh = fs.readFileSync("dist/install.sh");
+            checkNoBom(sh, "dist/install.sh");
+            if (sh.includes(0x0d)) {
+              throw new Error("dist/install.sh must use LF only (found CR)");
+            }
+          '
+          sh -n dist/install.sh
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:

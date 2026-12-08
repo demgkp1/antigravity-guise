@@ -17,6 +17,25 @@ const PACKAGE_ENTRIES = [
 ];
 const EXCLUDED_NAMES = new Set(['.git', 'test', 'node_modules', 'dist', '.DS_Store', 'Thumbs.db']);
 
+function normalizeUnixText(text) {
+  return text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+}
+
+function checkAsciiSafe(content, label) {
+  const lines = content.split(/\r?\n/);
+  const nonAsciiLines = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/[^\x00-\x7F]/.test(lines[i])) {
+      nonAsciiLines.push(i + 1);
+    }
+  }
+  if (nonAsciiLines.length > 0) {
+    console.warn(
+      `[pack-release] WARN: ${label} contains non-ASCII characters on line(s) ${nonAsciiLines.join(', ')}; PowerShell 5.1 "irm | iex" requires pure ASCII to avoid encoding corruption.`,
+    );
+  }
+}
+
 function copyEntryNoSymlink(srcPath, destPath) {
   const stat = fs.lstatSync(srcPath);
   if (stat.isSymbolicLink()) {
@@ -35,7 +54,16 @@ function copyEntryNoSymlink(srcPath, destPath) {
 
   if (stat.isFile()) {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
-    fs.copyFileSync(srcPath, destPath);
+    const ext = path.extname(srcPath).toLowerCase();
+    if (ext === '.mjs' || ext === '.sh') {
+      const normalized = normalizeUnixText(fs.readFileSync(srcPath, 'utf8'));
+      fs.writeFileSync(destPath, normalized, 'utf8');
+      if (process.platform !== 'win32' && ext === '.sh') {
+        fs.chmodSync(destPath, 0o755);
+      }
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
   }
 }
 
@@ -132,6 +160,13 @@ function main() {
       copyEntryNoSymlink(srcPath, path.join(stagePkgDir, entry));
     }
 
+    if (process.platform !== 'win32') {
+      const stagedCliPath = path.join(stagePkgDir, 'bin', 'agy-guise.mjs');
+      if (fs.existsSync(stagedCliPath)) {
+        fs.chmodSync(stagedCliPath, 0o755);
+      }
+    }
+
     const versionedZipName = `agy-guise-${tag}.zip`;
     const latestZipName = 'agy-guise.zip';
     const versionedTarName = `agy-guise-${tag}.tar.gz`;
@@ -148,14 +183,19 @@ function main() {
     createTarGzArchive(stageRoot, versionedTarPath);
     fs.copyFileSync(versionedTarPath, latestTarPath);
 
-    fs.copyFileSync(
-      path.join(REPO_ROOT, 'scripts', 'install.ps1'),
-      path.join(distDir, 'install.ps1'),
-    );
-    fs.copyFileSync(
-      path.join(REPO_ROOT, 'scripts', 'install.sh'),
-      path.join(distDir, 'install.sh'),
-    );
+    const installPs1Src = path.join(REPO_ROOT, 'scripts', 'install.ps1');
+    const installPs1Dest = path.join(distDir, 'install.ps1');
+    const installPs1Content = fs.readFileSync(installPs1Src, 'utf8').replace(/^\uFEFF/, '');
+    checkAsciiSafe(installPs1Content, 'dist/install.ps1');
+    fs.writeFileSync(installPs1Dest, installPs1Content, 'utf8');
+
+    const installShSrc = path.join(REPO_ROOT, 'scripts', 'install.sh');
+    const installShDest = path.join(distDir, 'install.sh');
+    const installShContent = normalizeUnixText(fs.readFileSync(installShSrc, 'utf8'));
+    fs.writeFileSync(installShDest, installShContent, 'utf8');
+    if (process.platform !== 'win32') {
+      fs.chmodSync(installShDest, 0o755);
+    }
 
     const artifactNames = [
       versionedZipName,

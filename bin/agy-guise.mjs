@@ -10,10 +10,30 @@ import {
   resetConfig,
   writeConfig,
 } from '../src/config/store.mjs';
+import { getDevToolsActivePortPath, readDevToolsActivePort } from '../src/cdp/discovery.mjs';
 import { getStatus, removeAll, runOnce, startDaemon, toggleDrawer } from '../src/daemon/index.mjs';
 import { installPlugin, uninstallPlugin } from '../src/installer/plugin-manager.mjs';
 
 const VALID_KEYS = new Set(Object.keys(DEFAULT_CONFIG));
+
+function printCdpSetupHint(portPath) {
+  const targetPath = portPath || getDevToolsActivePortPath();
+  console.log(
+    `[agy-guise] Hint: Enable Antigravity remote debugging (--remote-debugging-port=9222) so DevToolsActivePort exists at: ${targetPath}`,
+  );
+  if (process.platform === 'win32') {
+    console.log(
+      '  Windows: Append --remote-debugging-port=9222 to your Antigravity shortcut Target (or launch Antigravity.exe --remote-debugging-port=9222).',
+    );
+  } else if (process.platform === 'darwin') {
+    console.log('  macOS:   open -a "Antigravity" --args --remote-debugging-port=9222');
+  } else {
+    console.log(
+      '  Linux:   Append --remote-debugging-port=9222 to your .desktop Exec= entry, or run: antigravity --remote-debugging-port=9222',
+    );
+  }
+  console.log('  Verify:  agy-guise status');
+}
 
 function printHelp() {
   console.log(`agy-guise — Lightweight Obsidian-inspired skin, pixel mascot & Pulse skinner for AGY
@@ -165,6 +185,7 @@ async function main() {
     const res = await runOnce();
     if (!res.ok) {
       console.error('[agy-guise] Antigravity CDP port not found. Make sure AGY is running with remote debugging.');
+      printCdpSetupHint(getDevToolsActivePortPath());
       process.exitCode = 1;
       return;
     }
@@ -240,6 +261,9 @@ async function main() {
       console.log(`    - [${target.id}] ${target.title || '(untitled)'} -> ${target.url}`);
     }
     console.log(`  Settings    : ${JSON.stringify(status.config)}`);
+    if (!status.cdp.port) {
+      printCdpSetupHint(status.cdp.portFile);
+    }
     return;
   }
 
@@ -266,6 +290,10 @@ async function main() {
     const res = await installPlugin();
     console.log(`[agy-guise] Installed plugin to ${res.targetDir}`);
     console.log(`[agy-guise] Registered in ${res.configFile} (enabled: true)`);
+    const portInfo = readDevToolsActivePort();
+    if (!portInfo) {
+      printCdpSetupHint(getDevToolsActivePortPath());
+    }
     return;
   }
 
