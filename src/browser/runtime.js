@@ -13,7 +13,7 @@
     return;
   }
 
-  var version = bootstrap.version || '0.1.3';
+  var version = bootstrap.version || '0.1.4';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';

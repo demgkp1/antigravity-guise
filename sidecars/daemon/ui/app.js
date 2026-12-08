@@ -417,7 +417,7 @@
   }
 
   const state = {
-    version: '0.1.3',
+    version: '0.1.4',
     preview: false,
     csrfToken: '',
     runtime: { connected: false, port: null, targetCount: 0, targets: [] },
@@ -570,7 +570,7 @@
 
   function syncRuntimeStatus() {
     if (dom.version) {
-      dom.version.textContent = `v${state.version || '0.1.3'}`;
+      dom.version.textContent = `v${state.version || '0.1.4'}`;
     }
     const badge = dom.connBadge;
     const textEl = dom.connBadgeText;

@@ -1544,7 +1544,7 @@
     var onPatchConfig = typeof options.onPatchConfig === 'function' ? options.onPatchConfig : function() {};
     var onResetConfig = typeof options.onResetConfig === 'function' ? options.onResetConfig : function() {};
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.3';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.4';
 
     var host = null;
     var shadow = null;

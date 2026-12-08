@@ -92,9 +92,9 @@ async function readPackageVersion() {
   if (cachedVersion) return cachedVersion;
   try {
     const raw = JSON.parse(await readFile(PKG_FILE, 'utf8'));
-    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.1.3';
+    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.1.4';
   } catch {
-    cachedVersion = '0.1.3';
+    cachedVersion = '0.1.4';
   }
   return cachedVersion;
 }
