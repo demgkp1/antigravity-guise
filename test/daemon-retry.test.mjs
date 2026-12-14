@@ -299,7 +299,7 @@ function createMockCdpServer({ targets, onCommand }) {
     res.end();
   });
 
-  server.on('upgrade', (req, socket) => {
+  server.on('upgrade', (req, socket, head) => {
     const key = req.headers['sec-websocket-key'];
     if (!key) {
       socket.destroy();
@@ -331,11 +331,40 @@ function createMockCdpServer({ targets, onCommand }) {
     if (isBrowser) browserSockets.add(socket);
     if (targetId) targetSockets.set(targetId, socket);
 
-    let buffer = Buffer.alloc(0);
+    let buffer = head && head.length ? Buffer.from(head) : Buffer.alloc(0);
     let fragmentedChunks = [];
 
-    socket.on('data', async (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
+    const dispatchMessage = (msg) => {
+      if (typeof msg.id !== 'number') return;
+      Promise.resolve()
+        .then(() =>
+          onCommand({
+            isBrowser,
+            targetId,
+            method: msg.method,
+            params: msg.params || {},
+          }),
+        )
+        .then((res) => {
+          if (!socket.destroyed) {
+            socket.write(encodeWsText(JSON.stringify({ id: msg.id, result: res ?? {} })));
+          }
+        })
+        .catch((err) => {
+          if (!socket.destroyed) {
+            socket.write(
+              encodeWsText(
+                JSON.stringify({
+                  id: msg.id,
+                  error: { code: -32000, message: err?.message || String(err) },
+                }),
+              ),
+            );
+          }
+        });
+    };
+
+    const drainBuffer = () => {
       while (buffer.length >= 2) {
         const b0 = buffer[0];
         const b1 = buffer[1];
@@ -398,34 +427,16 @@ function createMockCdpServer({ targets, onCommand }) {
           } catch {
             continue;
           }
-
-          if (typeof msg.id === 'number') {
-            try {
-              const result = (await onCommand({
-                isBrowser,
-                targetId,
-                method: msg.method,
-                params: msg.params || {},
-              })) ?? {};
-              if (!socket.destroyed) {
-                socket.write(encodeWsText(JSON.stringify({ id: msg.id, result })));
-              }
-            } catch (err) {
-              if (!socket.destroyed) {
-                socket.write(
-                  encodeWsText(
-                    JSON.stringify({
-                      id: msg.id,
-                      error: { code: -32000, message: err?.message || String(err) },
-                    }),
-                  ),
-                );
-              }
-            }
-          }
+          dispatchMessage(msg);
         }
       }
+    };
+
+    socket.on('data', (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      drainBuffer();
     });
+    if (buffer.length > 0) drainBuffer();
 
     socket.on('close', () => {
       openSockets.delete(socket);
@@ -842,7 +853,13 @@ describe('startDaemon retry and recovery', () => {
       assert.equal(bundleEvalCount, 1);
       mockServer.emitTargetEvent('target-reload', 'Page.loadEventFired', {});
 
-      await waitForCondition(() => bundleEvalCount >= 2, 3000, 30);
+      await waitForCondition(
+        () =>
+          bundleEvalCount >= 2 &&
+          logs.some((l) => l.level === 'info' && l.msg.includes('after load')),
+        3000,
+        30,
+      );
       assert.equal(checkCount, 1);
       assert.equal(bundleEvalCount, 2);
       assert.deepEqual(daemon.getState().connectedTargets, ['target-reload']);
