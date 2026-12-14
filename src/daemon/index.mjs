@@ -26,8 +26,20 @@ import {
 } from './builder.mjs';
 
 const DEFER_RETRY_DELAY_MS = 400;
-const DEFER_MAX_RETRIES = 5;
+const DEFER_MAX_RETRIES = 8;
 const TARGET_POLL_INTERVAL_MS = 4000;
+const TRANSIENT_RETRY_LADDER_MS = [3000, 6000, 12000, 30000];
+const SKIPPED_RETRY_LADDER_MS = [5000, 10000, 20000, 30000, 60000];
+
+export function computeTargetRetryDelayMs(status, attempts = 1) {
+  const ladder =
+    status === 'skipped-non-host' || status === 'skipped-non-top'
+      ? SKIPPED_RETRY_LADDER_MS
+      : TRANSIENT_RETRY_LADDER_MS;
+  const normalized = Number.isFinite(attempts) ? Math.floor(attempts) : 1;
+  const index = Math.max(0, Math.min(ladder.length - 1, normalized - 1));
+  return ladder[index];
+}
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -375,10 +387,10 @@ export async function startDaemon(options = {}) {
   let browserClient = null;
   let browserConnecting = false;
 
-  /** @type {Map<string, { target: object, client: CdpClient, scriptIdentifier: string | null }>} */
+  /** @type {Map<string, { target: object, client: CdpClient, scriptIdentifier: string | null, loadCheckTimer: ReturnType<typeof setTimeout> | null }>} */
   const sessions = new Map();
   const attachingTargets = new Set();
-  const ignoredTargets = new Set();
+  const retryBackoff = new Map();
   const persistedScripts = readJsonFileSafe(opts.scriptsPath) || {};
 
   let reconcileTimer = null;
@@ -399,9 +411,35 @@ export async function startDaemon(options = {}) {
     const session = sessions.get(targetId);
     if (!session) return;
     sessions.delete(targetId);
+    if (session.loadCheckTimer) {
+      clearTimeout(session.loadCheckTimer);
+      session.loadCheckTimer = null;
+    }
     try {
       session.client.close();
     } catch {}
+  };
+
+  const recordTargetRetry = (target, status, error = null) => {
+    if (stopped) return;
+    const prev = retryBackoff.get(target.id);
+    const attempts = (prev?.attempts || 0) + 1;
+    const delay = computeTargetRetryDelayMs(status, attempts);
+    retryBackoff.set(target.id, {
+      status,
+      attempts,
+      nextRetryAt: Date.now() + delay,
+      url: target.url || '',
+      title: target.title || '',
+    });
+    if (attempts === 1 || prev?.status !== status) {
+      const detail = error ? `: ${error}` : '';
+      logMessage(
+        opts.logger,
+        'warn',
+        `Target ${target.id} not mounted (${status})${detail}; retrying in ${delay}ms`,
+      );
+    }
   };
 
   const closeAllSessions = () => {
@@ -484,7 +522,11 @@ export async function startDaemon(options = {}) {
 
   const attachTarget = async (target) => {
     if (stopped) return;
-    if (sessions.has(target.id) || attachingTargets.has(target.id) || ignoredTargets.has(target.id)) {
+    if (sessions.has(target.id) || attachingTargets.has(target.id)) {
+      return;
+    }
+    const existingBackoff = retryBackoff.get(target.id);
+    if (existingBackoff && Date.now() < existingBackoff.nextRetryAt) {
       return;
     }
 
@@ -492,7 +534,14 @@ export async function startDaemon(options = {}) {
     const client = new CdpClient(target.webSocketDebuggerUrl);
 
     const onClose = () => {
-      sessions.delete(target.id);
+      const current = sessions.get(target.id);
+      if (current && current.client === client) {
+        if (current.loadCheckTimer) {
+          clearTimeout(current.loadCheckTimer);
+          current.loadCheckTimer = null;
+        }
+        sessions.delete(target.id);
+      }
     };
     const onBinding = (params) => {
       handleBindingCalled(params);
@@ -513,6 +562,7 @@ export async function startDaemon(options = {}) {
         target,
         client,
         scriptIdentifier: persistedScripts[target.id] || null,
+        loadCheckTimer: null,
       };
       sessions.set(target.id, session);
 
@@ -527,16 +577,65 @@ export async function startDaemon(options = {}) {
         persistScriptsMap();
       }
 
-      if (outcome.status === 'skipped-non-host') {
-        ignoredTargets.add(target.id);
+      if (outcome.status === 'injected' || outcome.status === 'updated') {
+        retryBackoff.delete(target.id);
+        logMessage(opts.logger, 'info', `Injected target ${target.id} (${outcome.status})`);
+        client.on('Page.loadEventFired', () => {
+          if (stopped || !client.connected || sessions.get(target.id) !== session) return;
+          if (session.loadCheckTimer) {
+            clearTimeout(session.loadCheckTimer);
+            session.loadCheckTimer = null;
+          }
+          const timer = setTimeout(async () => {
+            if (session.loadCheckTimer === timer) {
+              session.loadCheckTimer = null;
+            }
+            if (stopped || !client.connected || sessions.get(target.id) !== session) return;
+            try {
+              const checkRes = await client.send('Runtime.evaluate', {
+                expression: 'Boolean(typeof window !== "undefined" && window.__agyGuise)',
+                returnByValue: true,
+              });
+              if (stopped || !client.connected || sessions.get(target.id) !== session) return;
+              if (checkRes?.result?.value === true) return;
+
+              const reloadOutcome = await evaluateWithDeferRetry(
+                client,
+                currentBundle.expression,
+                () => stopped || sessions.get(target.id) !== session,
+              );
+              if (stopped || sessions.get(target.id) !== session) return;
+
+              if (reloadOutcome.status === 'injected' || reloadOutcome.status === 'updated') {
+                retryBackoff.delete(target.id);
+                logMessage(
+                  opts.logger,
+                  'info',
+                  `Re-injected target ${target.id} after load (${reloadOutcome.status})`,
+                );
+              } else {
+                closeTargetSession(target.id);
+                recordTargetRetry(target, reloadOutcome.status, reloadOutcome.error);
+              }
+            } catch (err) {
+              if (stopped || sessions.get(target.id) !== session) return;
+              closeTargetSession(target.id);
+              recordTargetRetry(target, 'error', err?.message || String(err));
+            }
+          }, 500);
+          if (typeof timer.unref === 'function') timer.unref();
+          session.loadCheckTimer = timer;
+        });
+      } else {
         closeTargetSession(target.id);
+        recordTargetRetry(target, outcome.status, outcome.error);
       }
     } catch (err) {
       closeTargetSession(target.id);
       try {
         client.close();
       } catch {}
-      logMessage(opts.logger, 'warn', `Failed to attach target ${target.id}`, err);
+      recordTargetRetry(target, 'error', err?.message || String(err));
     } finally {
       attachingTargets.delete(target.id);
     }
@@ -570,12 +669,22 @@ export async function startDaemon(options = {}) {
       client.on('Target.targetCreated', () => {
         scheduleReconcile();
       });
-      client.on('Target.targetInfoChanged', () => {
+      client.on('Target.targetInfoChanged', (params) => {
+        const info = params?.targetInfo;
+        const targetId = info?.targetId;
+        if (targetId && retryBackoff.has(targetId)) {
+          const backoff = retryBackoff.get(targetId);
+          const urlChanged = typeof info.url === 'string' && info.url !== backoff.url;
+          const titleChanged = typeof info.title === 'string' && info.title !== backoff.title;
+          if (urlChanged || titleChanged) {
+            retryBackoff.delete(targetId);
+          }
+        }
         scheduleReconcile();
       });
       client.on('Target.targetDestroyed', (params) => {
         if (params?.targetId) {
-          ignoredTargets.delete(params.targetId);
+          retryBackoff.delete(params.targetId);
           closeTargetSession(params.targetId);
         }
       });
@@ -621,9 +730,16 @@ export async function startDaemon(options = {}) {
       }
 
       for (const target of eligible) {
-        if (!sessions.has(target.id) && !ignoredTargets.has(target.id)) {
-          await attachTarget(target);
+        if (sessions.has(target.id)) continue;
+        const backoff = retryBackoff.get(target.id);
+        if (backoff) {
+          if ((target.url || '') !== backoff.url || (target.title || '') !== backoff.title) {
+            retryBackoff.delete(target.id);
+          } else if (Date.now() < backoff.nextRetryAt) {
+            continue;
+          }
         }
+        await attachTarget(target);
       }
     } finally {
       reconciling = false;
@@ -654,7 +770,7 @@ export async function startDaemon(options = {}) {
   const portWatcher = watchDevToolsPort((nextPortInfo) => {
     if (stopped) return;
     currentPortInfo = nextPortInfo;
-    ignoredTargets.clear();
+    retryBackoff.clear();
     closeAllSessions();
     if (nextPortInfo) {
       scheduleReconcile();
@@ -726,7 +842,13 @@ export async function startDaemon(options = {}) {
         targets,
         stopped,
         connectedTargets: [...sessions.keys()],
-        ignoredTargets: [...ignoredTargets],
+        ignoredTargets: [...retryBackoff.keys()],
+        retryingTargets: [...retryBackoff.entries()].map(([id, info]) => ({
+          id,
+          status: info.status,
+          attempts: info.attempts,
+          nextRetryAt: info.nextRetryAt,
+        })),
         config: currentConfig,
       };
     },

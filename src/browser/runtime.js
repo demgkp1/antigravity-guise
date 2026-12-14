@@ -5,13 +5,34 @@
   var mods = typeof __modules !== 'undefined' ? __modules : {};
   if (!bootstrap) return;
 
-  if (window.self !== window.top) { bootstrap.__result = { status: 'skipped-non-top' }; return; }
-  if (document.readyState === 'loading') { bootstrap.__result = { status: 'defer' }; return; }
   var HOST_SELECTOR = '.agy-shell, .agy-home, .monaco-workbench, [data-testid="conversation-view"], [data-testid="agent-input-box"], [data-testid="sidebar-split"]';
-  if (!document.querySelector(HOST_SELECTOR)) {
-    bootstrap.__result = { status: performance.now() < 8000 ? 'defer' : 'skipped-non-host' };
-    return;
+  if (window.self !== window.top) { bootstrap.__result = { status: 'skipped-non-top' }; return; }
+
+  function cancelPendingBoot() {
+    var pending = window.__agyGuisePendingBoot;
+    if (!pending) return;
+    if (pending.onReady && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      try { document.removeEventListener('DOMContentLoaded', pending.onReady); } catch (_) {}
+    }
+    if (pending.observer && typeof pending.observer.disconnect === 'function') {
+      try { pending.observer.disconnect(); } catch (_) {}
+    }
+    if (pending.intervalId) {
+      try { clearInterval(pending.intervalId); } catch (_) {}
+    }
+    if (pending.timeoutId) {
+      try { clearTimeout(pending.timeoutId); } catch (_) {}
+    }
+    try {
+      delete window.__agyGuisePendingBoot;
+    } catch (_) {
+      window.__agyGuisePendingBoot = undefined;
+    }
   }
+
+  cancelPendingBoot();
+
+  function mountRuntime() {
 
   var version = bootstrap.version || '0.1.4';
   var codeHash = bootstrap.codeHash || '';
@@ -464,6 +485,7 @@
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    cancelPendingBoot();
     syncPrismTracker(false);
     Object.keys(subModules).forEach(function(name) {
       var inst = subModules[name];
@@ -528,4 +550,63 @@
   };
   window.__agyGuise = api;
   bootstrap.__result = { status: 'injected', version: version, codeHash: codeHash };
+  }
+
+  function scheduleDeferredBoot() {
+    cancelPendingBoot();
+    var pending = {
+      onReady: null,
+      observer: null,
+      intervalId: 0,
+      timeoutId: 0
+    };
+    window.__agyGuisePendingBoot = pending;
+
+    function tryMount() {
+      if (window.__agyGuisePendingBoot !== pending) return;
+      if (document.readyState !== 'loading' && document.querySelector(HOST_SELECTOR)) {
+        cancelPendingBoot();
+        mountRuntime();
+      }
+    }
+
+    if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
+      pending.onReady = tryMount;
+      document.addEventListener('DOMContentLoaded', tryMount);
+    }
+
+    var observeTarget = document.documentElement || document;
+    if (typeof MutationObserver === 'function' && observeTarget) {
+      try {
+        pending.observer = new MutationObserver(tryMount);
+        pending.observer.observe(observeTarget, { childList: true, subtree: true });
+      } catch (_) {
+        pending.observer = null;
+      }
+    }
+
+    pending.intervalId = setInterval(tryMount, 400);
+    pending.timeoutId = setTimeout(function() {
+      if (window.__agyGuisePendingBoot === pending) {
+        cancelPendingBoot();
+      }
+    }, 15000);
+  }
+
+  if (document.readyState === 'loading') {
+    scheduleDeferredBoot();
+    bootstrap.__result = { status: 'defer' };
+    return;
+  }
+
+  if (!document.querySelector(HOST_SELECTOR)) {
+    scheduleDeferredBoot();
+    var elapsed = typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+      ? performance.now()
+      : 0;
+    bootstrap.__result = { status: elapsed < 15000 ? 'defer' : 'skipped-non-host' };
+    return;
+  }
+
+  mountRuntime();
 })();
