@@ -24,7 +24,27 @@
 
 ## 效果演示
 
-> 以下截图均由 `agy-guise` 真实渲染引擎（皮肤 CSS + WebGL2 底部微光 + 四风格背景粒子 + 像素桌宠舞台 + 设置面板）实机截取。
+> 以下截图均由 `agy-guise` 真实渲染引擎（皮肤 CSS + WebGL2 动态场景壁纸/底部微光 + 四风格背景粒子 + 像素桌宠舞台 + 设置面板）实机截取。
+
+### AgyTheme 动态场景主题（v0.2 新增）
+
+<div align="center">
+  <img src="docs/previews/showcase-impasto.png" alt="厚涂 · 夜画（夜曲油彩）实机预览" width="100%" />
+  <br />
+  <sub><strong>厚涂 · 夜画（<code>impasto</code>）</strong> — 蓝黑亚麻画布底纹 × 普鲁士蓝/深青/青瓷厚涂笔触映赭金暖光</sub>
+</div>
+
+<br />
+
+| 宣墨 · 暗卷（`washi`） | 御窑 · 宣纸（`washi-light`） |
+| :---: | :---: |
+| <img src="docs/previews/showcase-washi.png" alt="宣墨 · 暗卷实机预览" width="100%" /><br/><sub>松烟墨山 × 远山薄雾 × 微闪流金箔 × 朱砂强调色</sub> | <img src="docs/previews/showcase-washi-light.png" alt="御窑 · 宣纸实机预览" width="100%" /><br/><sub>暖宣纸纹 × 淡墨远岫 × 湖面涟漪倒影 × 朱砂印泥</sub> |
+
+| 星空 · 日蚀（`eclipse`） | 镜湖 · 破晓（`eclipse-light`） |
+| :---: | :---: |
+| <img src="docs/previews/showcase-eclipse.png" alt="星空 · 日蚀实机预览" width="100%" /><br/><sub>墨曜深空 × 银河尘带 × 柔光日全食冕 × 像素四宠</sub> | <img src="docs/previews/showcase-eclipse-light.png" alt="镜湖 · 破晓实机预览" width="100%" /><br/><sub>乌尤尼破晓天色 × 镜面湖影 × 海玻璃青浅色玻璃</sub> |
+
+### 经典主题、粒子与桌宠
 
 | 黑曜 Obsidian · 外观与预设 | 赛博霓虹 · 星座粒子与光影 |
 | :---: | :---: |
