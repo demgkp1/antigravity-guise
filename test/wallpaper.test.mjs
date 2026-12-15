@@ -578,4 +578,12 @@ describe('seamless background surface pass-through & feathered scrim regressions
     assert.ok(section9e.includes(':not([data-testid="conversation-view"])'));
     assert.ok(section9e.includes(':not([data-agy-guise-conv-seat="1"])'));
   });
+
+  it('surfaces.css reserves right clearance on hovered/selected sidebar row titles so text never overlaps action icons', () => {
+    const surfacesCss = fs.readFileSync(path.join(ROOT_DIR, 'src', 'browser', 'skin', 'surfaces.css'), 'utf8');
+    assert.match(
+      surfacesCss,
+      /\[data-testid="conversation-row-sidebar"\][\s\S]*?:is\(\.truncate,\s*\.text-ellipsis,\s*\.overflow-hidden\.whitespace-nowrap\)[\s\S]*?margin-right:\s*32px\s*!important;[\s\S]*?max-width:\s*calc\(100%\s*-\s*32px\)\s*!important;/,
+    );
+  });
 });

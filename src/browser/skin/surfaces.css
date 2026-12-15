@@ -296,6 +296,37 @@ html[data-agy-guise="1"] .agy-sidebar-row:not([data-has-browser-hole="true"]):is
   pointer-events: none;
 }
 
+/* Reserve right clearance for floating sidebar row action icons (archive / more)
+   so truncated titles never collide with icons when native opaque fade bars are translucent */
+html[data-agy-guise="1"] :is(
+  [data-testid="conversation-row-sidebar"],
+  .agy-sidebar-row
+):not([data-has-browser-hole="true"]):not([data-browser-hole]:not([data-browser-hole="false"])):is(
+  :hover,
+  :focus-within,
+  [data-selected="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-active="true"]
+) :is(.truncate, .text-ellipsis, .overflow-hidden.whitespace-nowrap):not(
+  :has(.truncate, .text-ellipsis, .overflow-hidden.whitespace-nowrap)
+),
+html[data-agy-guise="1"] .group:is(:hover, :focus-within):has(
+  > :is([data-testid="conversation-row-sidebar"], .agy-sidebar-row)
+) :is(
+  [data-testid="conversation-row-sidebar"],
+  .agy-sidebar-row
+):not([data-has-browser-hole="true"]):not([data-browser-hole]:not([data-browser-hole="false"])) :is(
+  .truncate,
+  .text-ellipsis,
+  .overflow-hidden.whitespace-nowrap
+):not(
+  :has(.truncate, .text-ellipsis, .overflow-hidden.whitespace-nowrap)
+) {
+  margin-right: 32px !important;
+  max-width: calc(100% - 32px) !important;
+}
+
 html[data-agy-guise="1"] button[data-testid="project-header"]:not([data-has-browser-hole="true"]) {
   color: var(--muted-foreground) !important;
   transition: color 140ms ease;
