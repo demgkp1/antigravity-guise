@@ -50,6 +50,8 @@ const API_METHODS = new Map([
   ['/api/import', ['POST']],
   ['/api/mascot-action', ['POST']],
   ['/api/wallpaper', ['GET', 'POST']],
+  ['/api/update/check', ['POST']],
+  ['/api/update/apply', ['POST']],
 ]);
 
 // Zero-dependency preload bridge compatible with Antigravity Aux Pane across
@@ -102,11 +104,27 @@ async function readPackageVersion() {
   if (cachedVersion) return cachedVersion;
   try {
     const raw = JSON.parse(await readFile(PKG_FILE, 'utf8'));
-    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.2.0';
+    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.2.1';
   } catch {
-    cachedVersion = '0.2.0';
+    cachedVersion = '0.2.1';
   }
   return cachedVersion;
+}
+
+function createDefaultUpdateState(currentVersion = '0.2.1', extra = {}) {
+  return {
+    currentVersion,
+    status: 'idle',
+    latestVersion: '',
+    tag: '',
+    hasUpdate: false,
+    releaseUrl: '',
+    releaseNotes: '',
+    checkedAt: 0,
+    installedVersion: '',
+    error: '',
+    ...extra,
+  };
 }
 
 function checkCaller(req, { preview, api, authenticated }) {
@@ -194,6 +212,13 @@ const DEFAULT_ACTIONS = {
   onConfigUpdated: () => {},
   onWallpaperUpdated: () => {},
   triggerMascotAction: async () => ({ ok: false, triggered: 0, reason: 'daemon-not-attached' }),
+  getUpdateState: async () => createDefaultUpdateState(await readPackageVersion()),
+  checkUpdate: async () => createDefaultUpdateState(await readPackageVersion()),
+  applyUpdate: async () => ({
+    ok: false,
+    error: 'updater-not-attached',
+    state: createDefaultUpdateState(await readPackageVersion()),
+  }),
 };
 
 function createPanelHandler({ preview, uiToken, actions }) {
@@ -274,6 +299,9 @@ function createPanelHandler({ preview, uiToken, actions }) {
           Promise.resolve(actions.getRuntimeState()),
           preview ? previewWallpaper : Promise.resolve(actions.readWallpaper()),
         ]);
+        const update = preview
+          ? createDefaultUpdateState(version, { preview: true })
+          : await Promise.resolve(actions.getUpdateState());
         sendJson(res, 200, {
           version,
           preview,
@@ -287,6 +315,7 @@ function createPanelHandler({ preview, uiToken, actions }) {
             targetCount: Number(runtime?.targetCount) || 0,
             targets: Array.isArray(runtime?.targets) ? runtime.targets : [],
           },
+          update,
           csrfToken,
         });
         return;
@@ -432,6 +461,43 @@ function createPanelHandler({ preview, uiToken, actions }) {
           ok: Boolean(result?.ok),
           triggered: Number(result?.triggered) || 0,
           reason: result?.reason || null,
+        });
+        return;
+      }
+
+      if (path === '/api/update/check') {
+        if (preview) {
+          const version = await readPackageVersion();
+          sendJson(res, 200, {
+            ok: false,
+            preview: true,
+            error: 'PREVIEW_UNSUPPORTED',
+            update: createDefaultUpdateState(version, { preview: true }),
+          });
+          return;
+        }
+        const update = await actions.checkUpdate({ force: true });
+        sendJson(res, 200, { ok: true, update });
+        return;
+      }
+
+      if (path === '/api/update/apply') {
+        if (preview) {
+          const version = await readPackageVersion();
+          sendJson(res, 200, {
+            ok: false,
+            preview: true,
+            error: 'PREVIEW_UNSUPPORTED',
+            update: createDefaultUpdateState(version, { preview: true }),
+          });
+          return;
+        }
+        const result = await actions.applyUpdate();
+        const update = result?.state || (await actions.getUpdateState());
+        sendJson(res, result?.ok ? 200 : 500, {
+          ok: Boolean(result?.ok),
+          error: result?.error || '',
+          update,
         });
         return;
       }

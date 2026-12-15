@@ -473,12 +473,50 @@ textarea:focus-visible {
 }
 
 .ver {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 2px 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--d-font-mono);
   font-size: 10px;
   color: var(--d-dim);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.ver:hover {
+  color: var(--d-text);
+  background: var(--d-seg-bg);
+  border-color: var(--d-card-border);
+}
+
+.ver:focus-visible {
+  outline: 1.5px solid var(--d-accent);
+  outline-offset: 1px;
+}
+
+.ver.has-update {
+  color: var(--d-accent);
+  background: color-mix(in srgb, var(--d-accent) 12%, var(--d-seg-bg));
+  border-color: color-mix(in srgb, var(--d-accent) 34%, transparent);
+}
+
+.ver.has-update::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--d-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--d-accent) 80%, transparent);
+  flex-shrink: 0;
 }
 
 .status-badge {
@@ -540,6 +578,118 @@ textarea:focus-visible {
 
 .status-badge.is-waiting .status-dot {
   background: var(--d-warn);
+}
+
+.update-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--d-accent) 24%, var(--d-hairline));
+  background: color-mix(in srgb, var(--d-accent) 10%, var(--d-card-bg));
+}
+
+.update-banner.is-hidden {
+  display: none;
+}
+
+.update-banner.is-error {
+  border-bottom-color: color-mix(in srgb, var(--d-err, #EF4444) 28%, var(--d-hairline));
+  background: color-mix(in srgb, var(--d-err, #EF4444) 10%, var(--d-card-bg));
+}
+
+.update-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.update-banner-ico {
+  flex-shrink: 0;
+  color: var(--d-accent);
+}
+
+.update-banner.is-error .update-banner-ico {
+  color: var(--d-err, #EF4444);
+}
+
+.update-banner-text {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--d-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.update-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 40%, transparent);
+  background: var(--d-accent);
+  color: var(--d-accent-fg, #FFFFFF);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 140ms ease, filter 140ms ease;
+}
+
+.update-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.update-btn:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.update-btn.is-hidden {
+  display: none;
+}
+
+.update-dismiss {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--d-muted);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.update-dismiss:hover {
+  color: var(--d-text);
+  background: var(--d-seg-bg);
+}
+
+.update-dismiss.is-hidden {
+  display: none;
 }
 
 .conn-subbar {
@@ -2166,6 +2316,16 @@ textarea:focus-visible {
 @media (max-width: 290px) {
   .ver {
     display: none;
+  }
+
+  .update-banner {
+    padding: 6px 9px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .update-banner-text {
+    white-space: normal;
   }
 
   .status-badge {

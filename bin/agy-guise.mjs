@@ -13,8 +13,10 @@ import {
   writeConfig,
 } from '../src/config/store.mjs';
 import { getDevToolsActivePortPath, readDevToolsActivePort } from '../src/cdp/discovery.mjs';
+import { BUILD_VERSION } from '../src/daemon/builder.mjs';
 import { getStatus, removeAll, runOnce, startDaemon, toggleDrawer } from '../src/daemon/index.mjs';
 import { installPlugin, uninstallPlugin } from '../src/installer/plugin-manager.mjs';
+import { applyReleaseUpdate, checkLatestRelease } from '../src/installer/updater.mjs';
 
 const VALID_KEYS = new Set(Object.keys(DEFAULT_CONFIG));
 
@@ -54,6 +56,7 @@ Commands:
   install-plugin              Install as an AGY Sidecar plugin under ~/.gemini/config/plugins
   uninstall-plugin [--purge-data]
                               Uninstall the AGY Sidecar plugin (optionally purge sidecar_data)
+  update [--check] [--force]  Check for or apply the latest AGY Guise release
   help, --help, -h            Show this help message
 
 Settings (${VALID_KEYS.size} flat keys):
@@ -354,6 +357,46 @@ async function main() {
     console.log(
       `[agy-guise] Updated ${res.configFile} (daemonStopped=${res.daemonStopped}, purgedData=${res.purgedData})`,
     );
+    return;
+  }
+
+  if (cmd === 'update') {
+    const flags = args.slice(1);
+    const checkOnly = flags.includes('--check');
+    const force = flags.includes('--force');
+    const check = await checkLatestRelease({ currentVersion: BUILD_VERSION });
+    const current = check.currentVersion || BUILD_VERSION;
+
+    if (checkOnly) {
+      console.log(`[agy-guise] Current version: v${current}`);
+      console.log(`[agy-guise] Latest version : v${check.latestVersion}`);
+      if (check.hasUpdate) {
+        console.log(
+          `[agy-guise] Update available: v${current} -> v${check.latestVersion}${check.releaseUrl ? ` (${check.releaseUrl})` : ''}`,
+        );
+      } else {
+        console.log('[agy-guise] Update available: no (already up to date)');
+      }
+      return;
+    }
+
+    if (!check.hasUpdate && !force) {
+      console.log(`[agy-guise] Already up to date (v${current}).`);
+      return;
+    }
+
+    console.log(`[agy-guise] Downloading and installing AGY Guise v${check.latestVersion}...`);
+    const res = await applyReleaseUpdate({
+      targetVersion: check.latestVersion,
+      tag: check.tag,
+      currentVersion: BUILD_VERSION,
+    });
+    console.log(
+      `[agy-guise] Updated v${res.previousVersion} -> v${res.version} (target: ${res.targetDir})`,
+    );
+    try {
+      await runOnce();
+    } catch {}
     return;
   }
 

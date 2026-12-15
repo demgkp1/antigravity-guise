@@ -34,7 +34,7 @@
 
   function mountRuntime() {
 
-  var version = bootstrap.version || '0.2.0';
+  var version = bootstrap.version || '0.2.1';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';
@@ -43,6 +43,9 @@
   if (window.__agyGuise) {
     if (window.__agyGuise.codeHash === codeHash) {
       window.__agyGuise.updateConfig(bootstrap.config);
+      if (typeof window.__agyGuise.setUpdateState === 'function' && bootstrap.updateState !== undefined) {
+        window.__agyGuise.setUpdateState(bootstrap.updateState);
+      }
       bootstrap.__result = { status: 'updated', codeHash: codeHash };
       return;
     }
@@ -166,6 +169,7 @@
   var PRISM_SELECTOR = '.surface-composer-card, [data-testid="queued-messages-card"]';
 
   var currentConfig = mergeConfig(DEFAULTS, bootstrap.config);
+  var currentUpdateState = bootstrap.updateState || null;
   var wallpaperAsset = {
     id: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.id === 'string' ? bootstrap.wallpaperAsset.id : '',
     dataUrl: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.dataUrl === 'string' ? bootstrap.wallpaperAsset.dataUrl : ''
@@ -715,6 +719,9 @@
         onSetWallpaper: handleSetWallpaper,
         onClearWallpaper: handleClearWallpaper,
         getWallpaperAsset: getWallpaperAsset,
+        updateState: currentUpdateState,
+        onCheckUpdate: function() { sendToDaemon({ type: 'checkUpdate' }); },
+        onApplyUpdate: function() { sendToDaemon({ type: 'applyUpdate' }); },
         onMascotAction: function(kind) {
           var mascot = subModules.mascot;
           if (mascot && typeof mascot.triggerDemo === 'function') mascot.triggerDemo(kind);
@@ -741,6 +748,13 @@
     setWallpaperAsset: setWallpaperAsset,
     getWallpaperAsset: getWallpaperAsset,
     toggleDrawer: toggleDrawer,
+    setUpdateState: function(nextState) {
+      currentUpdateState = nextState || null;
+      if (!destroyed && subModules.settingsDrawer && typeof subModules.settingsDrawer.setUpdateState === 'function') {
+        safeRun('settingsDrawer.setUpdateState', function() { subModules.settingsDrawer.setUpdateState(currentUpdateState); });
+      }
+      return currentUpdateState;
+    },
     triggerMascotDemo: function(kind) {
       return Boolean(
         subModules.mascot &&

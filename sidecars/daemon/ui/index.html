@@ -17,13 +17,28 @@
       <div class="brand">
         <img class="brand-logo" src="/logo.svg" alt="AGY Guise" width="20" height="20" />
         <span class="title">AGY Guise</span>
-        <span class="ver" id="app-version">v0.2.0</span>
+        <button type="button" class="ver" id="app-version" title="点击检查更新">v0.2.1</button>
       </div>
       <span class="status-badge is-waiting" id="conn-badge" title="正在连接面板服务...">
         <span class="status-dot" aria-hidden="true"></span>
         <span class="status-text" id="conn-badge-text">连接中...</span>
       </span>
     </header>
+
+    <div class="update-banner is-hidden" id="update-bar" role="status" aria-live="polite">
+      <div class="update-banner-main">
+        <svg class="update-banner-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="16 12 12 8 8 12" />
+          <line x1="12" y1="16" x2="12" y2="8" />
+        </svg>
+        <span class="update-banner-text" id="update-text"></span>
+      </div>
+      <div class="update-banner-actions">
+        <button type="button" class="update-btn" id="update-apply-btn">一键更新</button>
+        <button type="button" class="update-dismiss" id="update-dismiss-btn" aria-label="暂时忽略" title="暂时忽略">×</button>
+      </div>
+    </div>
 
     <div class="conn-subbar is-hidden" id="conn-subbar" role="status" aria-live="polite">
       <span class="conn-subbar-text">请确认 AGY 已启动远程调试端口（--remote-debugging-port）</span>

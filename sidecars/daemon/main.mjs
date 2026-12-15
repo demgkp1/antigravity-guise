@@ -13,7 +13,9 @@ import {
   readWallpaper,
   writeWallpaper,
 } from '../../src/config/wallpaper-store.mjs';
+import { BUILD_VERSION } from '../../src/daemon/builder.mjs';
 import { startDaemon } from '../../src/daemon/index.mjs';
+import { createUpdateManager } from '../../src/installer/updater.mjs';
 import { parsePanelPort, startPanelServer } from '../../src/panel/server.mjs';
 
 const MAX_LOG_BYTES = 512 * 1024;
@@ -120,6 +122,7 @@ async function main() {
 
   let daemon = null;
   let panelServer = null;
+  let updateManager = null;
 
   let shuttingDown = false;
   const shutdown = async (signal) => {
@@ -127,6 +130,7 @@ async function main() {
     shuttingDown = true;
     logger.info(`Stopping AGY Guise sidecar daemon (${signal})`);
     await Promise.allSettled([
+      Promise.resolve().then(() => updateManager?.stop?.()),
       closeHttpServer(panelServer),
       daemon ? daemon.stop() : Promise.resolve(),
     ]);
@@ -135,6 +139,18 @@ async function main() {
 
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  updateManager = createUpdateManager({
+    configDir,
+    currentVersion: BUILD_VERSION,
+    logger,
+    onRestart: () => {
+      const t = setTimeout(() => {
+        void shutdown('UPDATE_RESTART');
+      }, 450);
+      if (typeof t.unref === 'function') t.unref();
+    },
+  });
 
   const envPort = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
   if (envPort && String(envPort).trim()) {
@@ -160,15 +176,20 @@ async function main() {
           daemon
             ? daemon.triggerMascotAction(action)
             : { ok: false, triggered: 0, reason: 'starting' },
+        getUpdateState: () => updateManager.getState(),
+        checkUpdate: (opts) => updateManager.checkForUpdate(opts),
+        applyUpdate: () => updateManager.performUpdate(),
       },
     });
     logger.info('AGY Guise panel server listening', { port: panelPort });
   }
 
   try {
-    daemon = await startDaemon({ configDir, logger, handleSignals: false });
+    daemon = await startDaemon({ configDir, logger, handleSignals: false, updateManager });
     if (shuttingDown) {
       await daemon.stop().catch(() => {});
+    } else {
+      updateManager.startBackgroundCheck();
     }
   } catch (err) {
     logger.error('Failed to start CDP daemon', err);

@@ -478,7 +478,7 @@
   }
 
   const state = {
-    version: '0.2.0',
+    version: '0.2.1',
     preview: false,
     csrfToken: '',
     runtime: { connected: false, port: null, targetCount: 0, targets: [] },
@@ -497,10 +497,20 @@
     wallpaperMime: '',
     wallpaperLoading: false,
     wallpaperBusy: false,
+    update: null,
+    updateDismissedTag: '',
+    restartingTimer: null,
+    updateAttempted: false,
+    updateChecking: false,
+    restartTimedOut: false,
   };
 
   const dom = {
     version: document.getElementById('app-version'),
+    updateBar: document.getElementById('update-bar'),
+    updateText: document.getElementById('update-text'),
+    updateApplyBtn: document.getElementById('update-apply-btn'),
+    updateDismissBtn: document.getElementById('update-dismiss-btn'),
     connBadge: document.getElementById('conn-badge'),
     connBadgeText: document.getElementById('conn-badge-text'),
     connSubbar: document.getElementById('conn-subbar'),
@@ -673,7 +683,7 @@
 
   function syncRuntimeStatus() {
     if (dom.version) {
-      dom.version.textContent = `v${state.version || '0.2.0'}`;
+      dom.version.textContent = `v${state.version || '0.2.1'}`;
     }
     const badge = dom.connBadge;
     const textEl = dom.connBadgeText;
@@ -705,6 +715,127 @@
     textEl.textContent = '等待页面连接';
     badge.title = '未检测到 CDP 调试连接，请确认 AGY 已启动远程调试端口（--remote-debugging-port）';
     if (subbar) subbar.classList.remove('is-hidden');
+  }
+
+  function waitForRestartReload(previousVersion) {
+    if (state.restartingTimer) return;
+    const startedAt = Date.now();
+    let sawDisconnect = false;
+    let inFlight = false;
+
+    state.restartingTimer = setInterval(async () => {
+      if (Date.now() - startedAt >= 15000) {
+        clearInterval(state.restartingTimer);
+        state.restartingTimer = null;
+        state.restartTimedOut = true;
+        if (dom.updateBar) {
+          dom.updateBar.classList.remove('is-hidden', 'is-error');
+        }
+        if (dom.updateText) {
+          dom.updateText.textContent = '更新完成，请重新打开面板生效';
+        }
+        if (dom.updateApplyBtn) {
+          dom.updateApplyBtn.disabled = true;
+          dom.updateApplyBtn.classList.add('is-hidden');
+        }
+        if (dom.updateDismissBtn) {
+          dom.updateDismissBtn.classList.remove('is-hidden');
+        }
+        return;
+      }
+
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const res = await sidecarFetch('/api/state', { method: 'GET' });
+        if (!res.ok) {
+          sawDisconnect = true;
+          return;
+        }
+        const data = await res.json();
+        const newerVersion = Boolean(data?.version && previousVersion && data.version !== previousVersion);
+        const recovered = Boolean(sawDisconnect && data?.version);
+        if (newerVersion || recovered) {
+          clearInterval(state.restartingTimer);
+          state.restartingTimer = null;
+          window.location.reload();
+        }
+      } catch {
+        sawDisconnect = true;
+      } finally {
+        inFlight = false;
+      }
+    }, 1200);
+  }
+
+  function syncUpdateUI() {
+    const u = state.update;
+    const hasUpdate = Boolean(!state.preview && u && u.hasUpdate);
+    if (dom.version) {
+      dom.version.classList.toggle('has-update', hasUpdate);
+      dom.version.title = hasUpdate && u.latestVersion
+        ? `发现新版本 v${u.latestVersion}，点击检查`
+        : '点击检查更新';
+    }
+
+    if (state.restartTimedOut) return;
+    if (!dom.updateBar || !dom.updateText || !dom.updateApplyBtn || !dom.updateDismissBtn) return;
+
+    if (state.preview || !u) {
+      dom.updateBar.classList.add('is-hidden');
+      dom.updateBar.classList.remove('is-error');
+      return;
+    }
+
+    const status = u.status;
+    if (status === 'available' && u.tag !== state.updateDismissedTag) {
+      dom.updateBar.classList.remove('is-hidden', 'is-error');
+      dom.updateText.textContent = `发现新版本 v${u.latestVersion || ''}`;
+      dom.updateApplyBtn.disabled = false;
+      dom.updateApplyBtn.textContent = '一键更新';
+      dom.updateApplyBtn.classList.remove('is-hidden');
+      dom.updateDismissBtn.classList.remove('is-hidden');
+      return;
+    }
+
+    if (status === 'updating') {
+      dom.updateBar.classList.remove('is-hidden', 'is-error');
+      dom.updateText.textContent = `正在下载并安装 v${u.latestVersion || u.installedVersion || ''}...`;
+      dom.updateApplyBtn.disabled = true;
+      dom.updateApplyBtn.textContent = '更新中...';
+      dom.updateApplyBtn.classList.remove('is-hidden');
+      dom.updateDismissBtn.classList.add('is-hidden');
+      return;
+    }
+
+    if (status === 'restarting') {
+      dom.updateBar.classList.remove('is-hidden', 'is-error');
+      dom.updateText.textContent = `已更新至 v${u.installedVersion || u.latestVersion || ''}，正在重启面板...`;
+      dom.updateApplyBtn.disabled = true;
+      dom.updateApplyBtn.textContent = '重启中...';
+      dom.updateApplyBtn.classList.remove('is-hidden');
+      dom.updateDismissBtn.classList.add('is-hidden');
+      waitForRestartReload(state.version);
+      return;
+    }
+
+    if (
+      status === 'error' &&
+      (u.hasUpdate || state.updateAttempted) &&
+      (state.updateAttempted || (u.tag || 'dismissed') !== state.updateDismissedTag)
+    ) {
+      dom.updateBar.classList.remove('is-hidden');
+      dom.updateBar.classList.add('is-error');
+      dom.updateText.textContent = `更新失败：${u.error || '请重试'}`;
+      dom.updateApplyBtn.disabled = false;
+      dom.updateApplyBtn.textContent = '重试';
+      dom.updateApplyBtn.classList.remove('is-hidden');
+      dom.updateDismissBtn.classList.remove('is-hidden');
+      return;
+    }
+
+    dom.updateBar.classList.add('is-hidden');
+    dom.updateBar.classList.remove('is-error');
   }
 
   async function fetchWallpaperAsset(expectedId) {
@@ -743,6 +874,10 @@
     state.csrfToken = data.csrfToken || state.csrfToken;
     state.runtime = data.runtime || state.runtime;
     syncRuntimeStatus();
+    if (data.update) {
+      state.update = data.update;
+    }
+    syncUpdateUI();
 
     const meta = data.wallpaperMeta || null;
     const metaId = meta && typeof meta.id === 'string' ? meta.id : '';
@@ -782,7 +917,9 @@
         return postApi(path, payload, true);
       }
       if (!res.ok) {
-        throw new Error(data?.error || `请求失败 (${res.status})`);
+        const err = new Error(data?.error || `请求失败 (${res.status})`);
+        err.data = data;
+        throw err;
       }
       return data;
     } finally {
@@ -2310,6 +2447,110 @@
     if (dom.importApplyBtn) {
       dom.importApplyBtn.addEventListener('click', () => {
         applyImportText(dom.importTextarea ? dom.importTextarea.value : '');
+      });
+    }
+
+    if (dom.version) {
+      dom.version.addEventListener('click', async () => {
+        if (state.preview) {
+          showFooterStatus('预览模式不支持检查更新', 'warn', 2600);
+          return;
+        }
+        if (state.updateChecking || state.update?.status === 'updating' || state.update?.status === 'restarting') {
+          return;
+        }
+        state.updateChecking = true;
+        state.updateDismissedTag = '';
+        state.updateAttempted = false;
+        state.restartTimedOut = false;
+        showFooterStatus('正在检查更新...', 'ok', 10000);
+        try {
+          const res = await postApi('/api/update/check', {});
+          if (res && res.update) {
+            state.update = res.update;
+          }
+          syncUpdateUI();
+          if (res?.update?.hasUpdate) {
+            showFooterStatus(`发现新版本 v${res.update.latestVersion}`, 'ok', 3500);
+          } else if (res?.update?.status === 'error') {
+            showFooterStatus(`检查更新失败：${res.update.error || '网络异常'}`, 'err', 4000);
+          } else {
+            showFooterStatus(`已是最新版本 v${state.version}`, 'ok', 2800);
+          }
+        } catch (err) {
+          showFooterStatus(`检查更新失败：${err?.message || '网络异常'}`, 'err', 4000);
+        } finally {
+          state.updateChecking = false;
+        }
+      });
+    }
+
+    if (dom.updateApplyBtn) {
+      dom.updateApplyBtn.addEventListener('click', async () => {
+        if (state.preview) {
+          showFooterStatus('预览模式不支持一键更新', 'warn', 2600);
+          return;
+        }
+        if (state.update?.status === 'updating' || state.update?.status === 'restarting') {
+          return;
+        }
+        const previousVersion = state.version;
+        state.updateAttempted = true;
+        state.restartTimedOut = false;
+        state.updateDismissedTag = '';
+        state.update = {
+          ...(state.update || {}),
+          status: 'updating',
+          error: '',
+        };
+        syncUpdateUI();
+        try {
+          const res = await postApi('/api/update/apply', {});
+          if (res && res.update) {
+            state.update = res.update;
+          }
+          if (res && (res.ok || res.update?.status === 'restarting')) {
+            if (!res.update) {
+              state.update = { ...(state.update || {}), status: 'restarting' };
+            }
+            syncUpdateUI();
+            waitForRestartReload(previousVersion);
+          } else {
+            const msg = res?.error || res?.update?.error || '请重试';
+            state.update = {
+              ...(state.update || {}),
+              status: 'error',
+              error: msg,
+            };
+            syncUpdateUI();
+            showFooterStatus(`更新失败：${msg}`, 'err', 4500);
+          }
+        } catch (err) {
+          const msg = err?.data?.error || err?.data?.update?.error || err?.message || '请重试';
+          if (err?.data?.update) {
+            state.update = err.data.update;
+          } else {
+            state.update = {
+              ...(state.update || {}),
+              status: 'error',
+              error: msg,
+            };
+          }
+          syncUpdateUI();
+          showFooterStatus(`更新失败：${msg}`, 'err', 4500);
+        }
+      });
+    }
+
+    if (dom.updateDismissBtn) {
+      dom.updateDismissBtn.addEventListener('click', () => {
+        state.updateDismissedTag = state.update?.tag || 'dismissed';
+        state.updateAttempted = false;
+        state.restartTimedOut = false;
+        if (dom.updateBar) {
+          dom.updateBar.classList.add('is-hidden');
+          dom.updateBar.classList.remove('is-error');
+        }
       });
     }
   }

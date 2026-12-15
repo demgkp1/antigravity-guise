@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIG, sanitizeConfig, stripBom } from '../config/store.mjs';
 
 export const BINDING_NAME = '__agyGuiseCall';
-export const BUILD_VERSION = '0.2.0';
+export const BUILD_VERSION = '0.2.1';
 
 const DEFAULT_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -123,6 +123,7 @@ export function buildInjectionBundle(config, options = {}) {
     defaultConfig: DEFAULT_CONFIG,
     bindingName,
     wm,
+    updateState: options.updateState || null,
   };
 
   const expression = [

@@ -822,12 +822,114 @@
     '.brand-icon svg { width: 12px; height: 12px; display: block; }',
     '.title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--d-text); line-height: 1; }',
     '.ver {',
+    '  position: relative;',
+    '  border: none;',
+    '  background: transparent;',
+    '  padding: 2px 5px;',
+    '  margin: -2px 0;',
+    '  border-radius: var(--d-r-chip);',
     '  font-family: var(--d-font-mono);',
     '  font-size: 10px;',
     '  color: var(--d-dim);',
     '  font-variant-numeric: tabular-nums;',
     '  line-height: 1;',
+    '  cursor: pointer;',
+    '  transition: color 0.14s ease, background 0.14s ease;',
     '}',
+    '.ver:hover {',
+    '  color: var(--d-text);',
+    '  background: var(--d-hover-bg);',
+    '}',
+    '.ver.has-update {',
+    '  color: var(--d-accent);',
+    '  padding-right: 12px;',
+    '}',
+    '.ver.has-update::after {',
+    '  content: "";',
+    '  position: absolute;',
+    '  top: 50%;',
+    '  right: 4px;',
+    '  width: 5px;',
+    '  height: 5px;',
+    '  border-radius: 50%;',
+    '  background: var(--d-accent);',
+    '  transform: translateY(-50%);',
+    '  box-shadow: 0 0 0 1.5px var(--d-dot-gap);',
+    '}',
+    '.update-banner {',
+    '  flex-shrink: 0;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  gap: 8px;',
+    '  padding: 6px 12px;',
+    '  border-bottom: 1px solid var(--d-hairline);',
+    '  background: color-mix(in srgb, var(--d-accent) 9%, transparent);',
+    '  color: var(--d-text);',
+    '  font-size: 11px;',
+    '  line-height: 1.3;',
+    '}',
+    '.update-banner.is-hidden { display: none; }',
+    '.update-banner.is-ok { background: color-mix(in srgb, var(--d-ok) 11%, transparent); }',
+    '.update-banner.is-err { background: color-mix(in srgb, var(--d-err) 11%, transparent); }',
+    '.update-banner-icon {',
+    '  width: 14px;',
+    '  height: 14px;',
+    '  flex-shrink: 0;',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  color: var(--d-accent);',
+    '}',
+    '.update-banner.is-ok .update-banner-icon { color: var(--d-ok); }',
+    '.update-banner.is-err .update-banner-icon { color: var(--d-err); }',
+    '.update-banner-icon svg { width: 13px; height: 13px; display: block; }',
+    '.update-banner-text {',
+    '  flex: 1;',
+    '  min-width: 0;',
+    '  white-space: nowrap;',
+    '  overflow: hidden;',
+    '  text-overflow: ellipsis;',
+    '  font-weight: 500;',
+    '}',
+    '.update-banner-actions {',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  gap: 4px;',
+    '  flex-shrink: 0;',
+    '}',
+    '.update-btn {',
+    '  height: 22px;',
+    '  padding: 0 8px;',
+    '  border-radius: var(--d-r-item);',
+    '  border: 1px solid color-mix(in srgb, var(--d-accent) 45%, transparent);',
+    '  background: var(--d-accent);',
+    '  color: var(--d-accent-fg);',
+    '  font-size: 10.5px;',
+    '  font-weight: 600;',
+    '  cursor: pointer;',
+    '  white-space: nowrap;',
+    '  transition: opacity 0.12s ease, filter 0.12s ease;',
+    '}',
+    '.update-btn:hover:not(:disabled) { filter: brightness(1.08); }',
+    '.update-btn:disabled { opacity: 0.62; cursor: not-allowed; }',
+    '.update-btn.is-hidden { display: none; }',
+    '.update-dismiss {',
+    '  width: 20px;',
+    '  height: 20px;',
+    '  border-radius: var(--d-r-ctrl);',
+    '  border: none;',
+    '  background: transparent;',
+    '  color: var(--d-muted);',
+    '  font-size: 14px;',
+    '  line-height: 1;',
+    '  cursor: pointer;',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  transition: background 0.12s ease, color 0.12s ease;',
+    '}',
+    '.update-dismiss:hover { background: var(--d-hover-bg); color: var(--d-text); }',
+    '.update-dismiss.is-hidden { display: none; }',
     '.close-btn {',
     '  width: 24px; height: 24px; border-radius: var(--d-r-ctrl);',
     '  border: none; background: transparent;',
@@ -1941,7 +2043,12 @@
     var onClearWallpaper = typeof options.onClearWallpaper === 'function' ? options.onClearWallpaper : null;
     var getWallpaperAsset = typeof options.getWallpaperAsset === 'function' ? options.getWallpaperAsset : function() { return { id: '', dataUrl: '' }; };
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.0';
+    var onCheckUpdate = typeof options.onCheckUpdate === 'function' ? options.onCheckUpdate : null;
+    var onApplyUpdate = typeof options.onApplyUpdate === 'function' ? options.onApplyUpdate : null;
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.1';
+    var updateState = options.updateState || null;
+    var updateDismissedTag = '';
+    var manualCheckPending = false;
 
     var host = null;
     var shadow = null;
@@ -2000,6 +2107,11 @@
     var exportBtn = null;
     var resetBtn = null;
     var metaHintEl = null;
+    var verBtn = null;
+    var updateBannerEl = null;
+    var updateBannerTextEl = null;
+    var updateApplyBtn = null;
+    var updateDismissBtn = null;
 
     var isOpen = false;
     var importOpen = false;
@@ -2065,6 +2177,102 @@
         footerStatusActive = false;
         renderFooterHint();
       }, durationMs || 1600);
+    }
+
+    function normalizeUpdateVer(raw) {
+      var s = raw ? String(raw).trim() : '';
+      return s.replace(/^v/i, '');
+    }
+
+    function syncUpdateBanner() {
+      if (!verBtn || !updateBannerEl) return;
+      var st = updateState && updateState.status ? updateState.status : 'idle';
+      var hasUpdate = Boolean(updateState && updateState.hasUpdate);
+      var latestLabel = normalizeUpdateVer((updateState && (updateState.latestVersion || updateState.tag)) || '');
+      var installedLabel = normalizeUpdateVer((updateState && (updateState.installedVersion || updateState.latestVersion || updateState.tag)) || '');
+      var tagKey = (updateState && (updateState.tag || updateState.latestVersion)) || '';
+
+      verBtn.classList.toggle('has-update', hasUpdate);
+      if (st === 'checking') {
+        verBtn.title = '正在检查更新...';
+      } else if (hasUpdate && latestLabel) {
+        verBtn.title = '发现新版本 v' + latestLabel + '（点击重新检查）';
+      } else {
+        verBtn.title = '点击检查更新';
+      }
+
+      var dismissed = Boolean(tagKey && updateDismissedTag && updateDismissedTag === tagKey) ||
+        Boolean(!tagKey && updateDismissedTag === '__dismissed__');
+
+      updateBannerEl.classList.remove('is-busy', 'is-ok', 'is-err');
+
+      if (st === 'updating') {
+        updateBannerEl.classList.remove('is-hidden');
+        updateBannerEl.classList.add('is-busy');
+        updateBannerTextEl.textContent = latestLabel ? ('正在更新至 v' + latestLabel + '...') : '正在下载并应用更新...';
+        updateApplyBtn.classList.remove('is-hidden');
+        updateApplyBtn.disabled = true;
+        updateApplyBtn.textContent = '更新中...';
+        updateDismissBtn.classList.add('is-hidden');
+        return;
+      }
+
+      if (st === 'restarting') {
+        updateBannerEl.classList.remove('is-hidden');
+        updateBannerEl.classList.add('is-ok');
+        updateBannerTextEl.textContent = installedLabel
+          ? ('已更新至 v' + installedLabel + '，插件即将重启生效')
+          : '已更新，插件即将重启生效';
+        updateApplyBtn.classList.add('is-hidden');
+        updateDismissBtn.classList.add('is-hidden');
+        return;
+      }
+
+      if (st === 'error' && !dismissed && (hasUpdate || (updateState && updateState.error))) {
+        updateBannerEl.classList.remove('is-hidden');
+        updateBannerEl.classList.add('is-err');
+        updateBannerTextEl.textContent = updateState.error ? ('更新出错: ' + updateState.error) : '检查或应用更新失败';
+        if (hasUpdate) {
+          updateApplyBtn.classList.remove('is-hidden');
+          updateApplyBtn.disabled = false;
+          updateApplyBtn.textContent = '重试更新';
+        } else {
+          updateApplyBtn.classList.add('is-hidden');
+        }
+        updateDismissBtn.classList.remove('is-hidden');
+        return;
+      }
+
+      if ((st === 'available' || (hasUpdate && st !== 'up-to-date' && st !== 'idle')) && !dismissed) {
+        updateBannerEl.classList.remove('is-hidden');
+        updateBannerTextEl.textContent = latestLabel ? ('发现新版本 v' + latestLabel) : '发现新版本';
+        updateApplyBtn.classList.remove('is-hidden');
+        updateApplyBtn.disabled = false;
+        updateApplyBtn.textContent = '一键更新';
+        updateDismissBtn.classList.remove('is-hidden');
+        return;
+      }
+
+      updateBannerEl.classList.add('is-hidden');
+    }
+
+    function setUpdateState(nextState) {
+      updateState = nextState && typeof nextState === 'object' ? nextState : null;
+      if (manualCheckPending && updateState) {
+        var st = updateState.status;
+        if (st === 'up-to-date') {
+          manualCheckPending = false;
+          showFooterStatus('已是最新版本', 'ok', 2200);
+        } else if (st === 'available') {
+          manualCheckPending = false;
+          var verLabel = normalizeUpdateVer(updateState.latestVersion || updateState.tag || '');
+          showFooterStatus(verLabel ? ('发现新版本 v' + verLabel) : '发现新版本', 'ok', 2400);
+        } else if (st === 'error') {
+          manualCheckPending = false;
+          showFooterStatus(updateState.error ? ('检查失败: ' + updateState.error) : '检查更新失败', 'err', 2600);
+        }
+      }
+      syncUpdateBanner();
     }
 
     function setResetIdle() {
@@ -3377,7 +3585,23 @@
       brandIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><polygon points="12 2.5 20 11.5 12 21.5 4 11.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><line x1="4" y1="11.5" x2="20" y2="11.5" stroke="currentColor" stroke-width="1.4"/></svg>';
       brand.appendChild(brandIcon);
       brand.appendChild(el('span', 'title', 'AGY Guise'));
-      brand.appendChild(el('span', 'ver', 'v' + version));
+      verBtn = el('button', 'ver', 'v' + version);
+      verBtn.type = 'button';
+      verBtn.title = '点击检查更新';
+      verBtn.setAttribute('aria-label', '检查更新（当前 v' + version + '）');
+      verBtn.addEventListener('click', function() {
+        if (!onCheckUpdate) return;
+        updateDismissedTag = '';
+        manualCheckPending = true;
+        showFooterStatus('正在检查更新...', 'ok', 6000);
+        try {
+          onCheckUpdate();
+        } catch (err) {
+          manualCheckPending = false;
+          showFooterStatus('检查更新失败', 'err', 2200);
+        }
+      });
+      brand.appendChild(verBtn);
       var closeBtn = el('button', 'close-btn', '×');
       closeBtn.type = 'button';
       closeBtn.setAttribute('aria-label', '关闭设置');
@@ -3385,6 +3609,46 @@
       header.appendChild(brand);
       header.appendChild(closeBtn);
       panel.appendChild(header);
+
+      updateBannerEl = el('div', 'update-banner is-hidden');
+      var updateBannerIcon = el('span', 'update-banner-icon');
+      updateBannerIcon.setAttribute('aria-hidden', 'true');
+      updateBannerIcon.innerHTML = '<svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5v7m0 0-2.75-2.75M8 9.5l2.75-2.75M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      updateBannerTextEl = el('span', 'update-banner-text', '');
+      var updateBannerActions = el('div', 'update-banner-actions');
+      updateApplyBtn = el('button', 'update-btn', '一键更新');
+      updateApplyBtn.type = 'button';
+      updateApplyBtn.addEventListener('click', function() {
+        if (!onApplyUpdate) return;
+        updateDismissedTag = '';
+        updateApplyBtn.disabled = true;
+        updateApplyBtn.textContent = '更新中...';
+        if (updateBannerEl) {
+          updateBannerEl.classList.remove('is-err');
+          updateBannerEl.classList.add('is-busy');
+        }
+        if (updateDismissBtn) updateDismissBtn.classList.add('is-hidden');
+        try {
+          onApplyUpdate();
+        } catch (err) {
+          showFooterStatus('启动更新失败', 'err', 2200);
+          syncUpdateBanner();
+        }
+      });
+      updateDismissBtn = el('button', 'update-dismiss', '×');
+      updateDismissBtn.type = 'button';
+      updateDismissBtn.title = '忽略本次提醒';
+      updateDismissBtn.setAttribute('aria-label', '忽略本次更新提醒');
+      updateDismissBtn.addEventListener('click', function() {
+        updateDismissedTag = (updateState && (updateState.tag || updateState.latestVersion)) || '__dismissed__';
+        syncUpdateBanner();
+      });
+      updateBannerActions.appendChild(updateApplyBtn);
+      updateBannerActions.appendChild(updateDismissBtn);
+      updateBannerEl.appendChild(updateBannerIcon);
+      updateBannerEl.appendChild(updateBannerTextEl);
+      updateBannerEl.appendChild(updateBannerActions);
+      panel.appendChild(updateBannerEl);
 
       // 3-tab navigation bar
       var tabBar = el('div', 'tab-bar');
@@ -3536,6 +3800,7 @@
       (document.documentElement || document.body).appendChild(host);
       setActiveTab(activeTab, false);
       syncPanelLayout();
+      syncUpdateBanner();
     }
 
     function onKeyDown(e) {
@@ -3580,6 +3845,9 @@
         if (!mounted) return;
         var nextCfg = config || getConfig();
         syncControls(nextCfg);
+      },
+      setUpdateState: function(nextState) {
+        setUpdateState(nextState);
       },
       open: function() {
         if (!mounted || isOpen) return;
@@ -3636,6 +3904,8 @@
         auraToneNameEl = mascotBadgeEl = habitatNameEl = mascotActionHintEl = null;
         importBarWrap = importBarInner = importInput = importFileInput = importBtn = exportBtn = null;
         resetBtn = metaHintEl = null;
+        verBtn = updateBannerEl = updateBannerTextEl = updateApplyBtn = updateDismissBtn = null;
+        manualCheckPending = false;
         buttonsByKey = createButtonBuckets();
         presetButtons = {};
         showcaseButtons = {};

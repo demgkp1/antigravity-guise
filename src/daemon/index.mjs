@@ -71,6 +71,7 @@ function resolveOptions(options = {}) {
     rootDir: options.rootDir,
     handleSignals: options.handleSignals !== false,
     logger: options.logger || null,
+    updateManager: options.updateManager || null,
   };
 }
 
@@ -143,6 +144,30 @@ function buildSetWallpaperAssetExpression(asset) {
 async function pushWallpaperToClient(client, asset) {
   if (!client || !client.connected) return false;
   const expression = buildSetWallpaperAssetExpression(asset);
+  const res = await client.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+  });
+  if (res?.exceptionDetails) {
+    return false;
+  }
+  return Boolean(res?.result?.value);
+}
+
+function buildSetUpdateStateExpression(state) {
+  const json = serializeBootstrapJson(state ?? null);
+  return `(function() {
+  if (typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.setUpdateState === 'function') {
+    window.__agyGuise.setUpdateState(${json});
+    return true;
+  }
+  return false;
+})();`;
+}
+
+async function pushUpdateStateToClient(client, state) {
+  if (!client || !client.connected) return false;
+  const expression = buildSetUpdateStateExpression(state);
   const res = await client.send('Runtime.evaluate', {
     expression,
     returnByValue: true,
@@ -412,12 +437,16 @@ export async function getStatus(options = {}) {
 
 export async function startDaemon(options = {}) {
   const opts = resolveOptions(options);
+  const updateManager = opts.updateManager || null;
   let stopped = false;
 
   let currentConfig = readConfig(opts.configPath);
   let lastConfigSerialized = JSON.stringify(currentConfig);
   const sources = loadBrowserSources(opts.rootDir);
-  let currentBundle = buildInjectionBundle(currentConfig, { sources });
+  let currentBundle = buildInjectionBundle(currentConfig, {
+    sources,
+    updateState: updateManager?.getState?.() || null,
+  });
 
   let currentPortInfo = readDevToolsActivePort(opts.portFilePath);
   let browserClient = null;
@@ -514,12 +543,44 @@ export async function startDaemon(options = {}) {
     );
   };
 
+  const pushUpdateStateToTarget = async (target, state) => {
+    if (stopped) return false;
+    const client =
+      target && typeof target.send === 'function'
+        ? target
+        : target?.client || (target?.id ? sessions.get(target.id)?.client : null);
+    if (!client || !client.connected) return false;
+    return pushUpdateStateToClient(client, state);
+  };
+
+  const pushUpdateStateToAllTargets = async (state) => {
+    if (stopped) return;
+    currentBundle = buildInjectionBundle(currentConfig, {
+      sources,
+      updateState: state ?? updateManager?.getState?.() ?? null,
+    });
+    const activeSessions = [...sessions.entries()];
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected) return;
+        try {
+          await pushUpdateStateToTarget(session.target, state ?? null);
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to push update state to target ${targetId}`, err);
+        }
+      }),
+    );
+  };
+
   const broadcastConfigUpdate = async (nextConfig) => {
     const serialized = JSON.stringify(nextConfig);
     if (serialized === lastConfigSerialized) return;
     lastConfigSerialized = serialized;
     currentConfig = nextConfig;
-    currentBundle = buildInjectionBundle(currentConfig, { sources });
+    currentBundle = buildInjectionBundle(currentConfig, {
+      sources,
+      updateState: updateManager?.getState?.() || null,
+    });
 
     const updateExpr = buildUpdateConfigExpression(currentConfig);
     const activeSessions = [...sessions.entries()];
@@ -602,6 +663,10 @@ export async function startDaemon(options = {}) {
         const nextConfig = writeConfig({ ...basePatch, bgWallpaperId: '' }, opts.configPath);
         await broadcastWallpaperAsset(null);
         await broadcastConfigUpdate(nextConfig);
+      } else if (payload.type === 'checkUpdate') {
+        await updateManager?.checkForUpdate?.({ force: true });
+      } else if (payload.type === 'applyUpdate') {
+        await updateManager?.performUpdate?.();
       }
     } catch (err) {
       logMessage(opts.logger, 'error', 'Failed to handle binding call', err);
@@ -882,6 +947,10 @@ export async function startDaemon(options = {}) {
     broadcastConfigUpdate(nextConfig).catch(() => {});
   }, opts.configPath);
 
+  const unsubscribeUpdate = updateManager?.subscribe?.((state) => {
+    void pushUpdateStateToAllTargets(state);
+  });
+
   const pollTimer = setInterval(() => {
     reconcileTargets().catch(() => {});
   }, TARGET_POLL_INTERVAL_MS);
@@ -896,6 +965,11 @@ export async function startDaemon(options = {}) {
       clearInterval(pollTimer);
       portWatcher.close();
       configWatcher.close();
+      if (typeof unsubscribeUpdate === 'function') {
+        try {
+          unsubscribeUpdate();
+        } catch {}
+      }
       closeAllSessions();
 
       const existingPid = readJsonFileSafe(opts.pidPath);
