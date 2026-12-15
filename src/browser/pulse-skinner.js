@@ -167,6 +167,77 @@
     },
   };
 
+  const LIGHT_THEMES = new Set(['light', 'paper', 'washi-light', 'eclipse-light']);
+  const KNOWN_THEMES = new Set([
+    'obsidian',
+    'warm',
+    'light',
+    'midnight',
+    'forest',
+    'paper',
+    'washi',
+    'washi-light',
+    'eclipse',
+    'eclipse-light',
+    'impasto',
+  ]);
+
+  const THEME_COBALT_OVERRIDES = {
+    warm: { primary: '#D97757', emphasis: '#E59377' },
+    forest: { primary: '#10B981', emphasis: '#34D399' },
+    washi: {
+      primary: '#F67D62',
+      emphasis: '#F7966B',
+      c2: '#F2BE42',
+      c3: '#E0923A',
+      c4: '#D95B43',
+    },
+    'washi-light': {
+      primary: '#B03016',
+      emphasis: '#A83212',
+      c2: '#C98A14',
+      c3: '#5A6B78',
+      c4: '#8C260C',
+    },
+    eclipse: {
+      primary: '#F2BF4E',
+      emphasis: '#8AB8D8',
+      c2: '#FBD97D',
+      c3: '#8AB8D8',
+      c4: '#D99E2C',
+    },
+    'eclipse-light': {
+      primary: '#236479',
+      emphasis: '#1F5B70',
+      c2: '#7E8DC6',
+      c3: '#D8CCE4',
+      c4: '#E8A88A',
+    },
+    impasto: {
+      primary: '#D4AE5E',
+      emphasis: '#E3C88A',
+      c2: '#5E9C94',
+      c3: '#4A78AE',
+      c4: '#B8693F',
+    },
+  };
+
+  const COMPUTED_THEME_VAR_MAP = [
+    ['background', '--background'],
+    ['card', '--card'],
+    ['popoverBg', '--guise-menu-bg'],
+    ['chipBg', '--guise-pill-bg'],
+    ['chipBorder', '--card-border'],
+    ['foreground', '--foreground'],
+    ['label', '--secondary-foreground'],
+    ['muted', '--muted-foreground'],
+    ['subtle', '--placeholder'],
+    ['border', '--guise-menu-bd'],
+    ['separator', '--border'],
+    ['insetSheen', '--guise-sp'],
+    ['cardShadow', '--guise-cx'],
+  ];
+
   const CORNER_RADII = {
     sharp: { chip: '6px', card: '8px', item: '5px' },
     balanced: { chip: '999px', card: '12px', item: '7px' },
@@ -192,6 +263,30 @@
     if (!HEX_RGB_RE.test(trimmed)) return null;
     const val = parseInt(trimmed.slice(1), 16);
     return [(val >> 16) & 255, (val >> 8) & 255, val & 255];
+  }
+
+  function parseCssColorRgb(color) {
+    if (typeof color !== 'string') return null;
+    const trimmed = color.trim();
+    const hex6 = parseHexRgb(trimmed);
+    if (hex6) return hex6;
+    if (/^#[0-9a-fA-F]{8}$/.test(trimmed)) {
+      const val = parseInt(trimmed.slice(1, 7), 16);
+      return [(val >> 16) & 255, (val >> 8) & 255, val & 255];
+    }
+    if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+      return [
+        parseInt(trimmed[1] + trimmed[1], 16),
+        parseInt(trimmed[2] + trimmed[2], 16),
+        parseInt(trimmed[3] + trimmed[3], 16),
+      ];
+    }
+    const rgbMatch = trimmed.match(
+      /^rgba?\(\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)(?:\s*[,/]\s*[0-9.%]+)?\s*\)$/i
+    );
+    if (!rgbMatch) return null;
+    const rgb = [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    return rgb.every((n) => Number.isFinite(n)) ? rgb : null;
   }
 
   function rgbToHex(rgb) {
@@ -254,6 +349,16 @@
     return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
   }
 
+  function deriveAccentVisuals(primaryRgb, emphasisRgb, isLight) {
+    const borderRgb = isLight ? primaryRgb : (emphasisRgb || primaryRgb);
+    return {
+      glow: rgbaStr(primaryRgb, isLight ? 0.24 : 0.34),
+      tint: rgbaStr(primaryRgb, isLight ? 0.11 : 0.16),
+      borderGlow: rgbaStr(borderRgb, isLight ? 0.36 : 0.42),
+      contrastText: relativeLuminance(primaryRgb) > 0.38 ? '#0F172A' : '#FFFFFF',
+    };
+  }
+
   function deriveCustomPulseAccent(hex, isLight) {
     const rgb = parseHexRgb(hex);
     if (!rgb) return null;
@@ -273,17 +378,70 @@
     const c4Rgb = isLight
       ? hslToRgb(h + 75, Math.max(0.25, Math.min(0.90, s)), 0.68)
       : hslToRgb(h + 75, Math.max(0.20, Math.min(0.85, s)), 0.82);
-    const contrastText = relativeLuminance(primaryRgb) > 0.38 ? '#0F172A' : '#FFFFFF';
+    return Object.assign(
+      {
+        primary: rgbToHex(primaryRgb),
+        emphasis: rgbToHex(emphasisRgb),
+        c2: rgbToHex(c2Rgb),
+        c3: rgbToHex(c3Rgb),
+        c4: rgbToHex(c4Rgb),
+      },
+      deriveAccentVisuals(primaryRgb, emphasisRgb, isLight)
+    );
+  }
+
+  function normalizeTheme(theme) {
+    const raw = typeof theme === 'string' ? theme.trim().toLowerCase() : '';
+    return KNOWN_THEMES.has(raw) ? raw : 'obsidian';
+  }
+
+  function getBaseThemePalette(themeId) {
+    if (LIGHT_THEMES.has(themeId)) return THEME_PALETTES.light;
+    if (themeId === 'warm') return THEME_PALETTES.warm;
+    return THEME_PALETTES.obsidian;
+  }
+
+  function readComputedTokens() {
+    if (
+      typeof document === 'undefined' ||
+      !document.documentElement ||
+      document.documentElement.getAttribute?.('data-agy-guise') !== '1' ||
+      typeof getComputedStyle !== 'function'
+    ) {
+      return null;
+    }
+    let style;
+    try {
+      style = getComputedStyle(document.documentElement);
+    } catch {
+      return null;
+    }
+    if (!style || typeof style.getPropertyValue !== 'function') return null;
+
+    const readVar = (name) => {
+      try {
+        const val = style.getPropertyValue(name);
+        return typeof val === 'string' ? val.trim() : '';
+      } catch {
+        return '';
+      }
+    };
+
+    const theme = {};
+    for (const [key, varName] of COMPUTED_THEME_VAR_MAP) {
+      const val = readVar(varName);
+      if (!val) continue;
+      if (key === 'separator' && val.toLowerCase() === 'transparent') continue;
+      theme[key] = val;
+    }
+
     return {
-      primary: rgbToHex(primaryRgb),
-      emphasis: rgbToHex(emphasisRgb),
-      c2: rgbToHex(c2Rgb),
-      c3: rgbToHex(c3Rgb),
-      c4: rgbToHex(c4Rgb),
-      glow: rgbaStr(primaryRgb, isLight ? 0.24 : 0.34),
-      tint: rgbaStr(primaryRgb, isLight ? 0.11 : 0.16),
-      borderGlow: rgbaStr(isLight ? primaryRgb : emphasisRgb, isLight ? 0.36 : 0.42),
-      contrastText,
+      theme,
+      primary: readVar('--primary'),
+      link: readVar('--link'),
+      c2: readVar('--guise-prism-c2'),
+      c3: readVar('--guise-prism-c3'),
+      c4: readVar('--guise-prism-c4'),
     };
   }
 
@@ -298,12 +456,14 @@
   function resolveConfig(getConfig) {
     const raw = typeof getConfig === 'function' ? getConfig() : null;
     const cfg = raw && typeof raw === 'object' ? raw : {};
-    const theme = THEME_PALETTES[cfg.theme] ? cfg.theme : 'obsidian';
-    const accentGroup = THEME_PALETTES[theme].isLight ? ACCENT_PALETTES.light : ACCENT_PALETTES.dark;
-    const accent = accentGroup[cfg.accent] ? cfg.accent : 'cobalt';
+    const theme = normalizeTheme(cfg.theme);
+    const accentGroup = LIGHT_THEMES.has(theme) ? ACCENT_PALETTES.light : ACCENT_PALETTES.dark;
+    const rawAccent = typeof cfg.accent === 'string' ? cfg.accent.trim().toLowerCase() : '';
+    const accent = Object.prototype.hasOwnProperty.call(accentGroup, rawAccent) ? rawAccent : 'cobalt';
     const rawCustomAccent = typeof cfg.customAccent === 'string' ? cfg.customAccent.trim() : '';
     const customAccent = parseHexRgb(rawCustomAccent) ? rawCustomAccent.toUpperCase() : '';
-    const corners = CORNER_RADII[cfg.corners] ? cfg.corners : 'balanced';
+    const rawCorners = typeof cfg.corners === 'string' ? cfg.corners.trim().toLowerCase() : '';
+    const corners = Object.prototype.hasOwnProperty.call(CORNER_RADII, rawCorners) ? rawCorners : 'balanced';
     const rawBlur = typeof cfg.surfaceBlur === 'string' ? cfg.surfaceBlur.trim().toLowerCase() : 'standard';
     const surfaceBlur = Object.prototype.hasOwnProperty.call(SURFACE_BLUR_FILTERS, rawBlur) ? rawBlur : 'standard';
     const pulseSkin = cfg.pulseSkin !== false;
@@ -311,18 +471,54 @@
     return { theme, accent, customAccent, corners, surfaceBlur, pulseSkin, pulseCompact };
   }
 
+  function resolveAccentPalette(themeId, accentKey, customPalette, isLight, computed) {
+    if (customPalette) return customPalette;
+    const accentGroup = isLight ? ACCENT_PALETTES.light : ACCENT_PALETTES.dark;
+    const resolvedAccentKey = Object.prototype.hasOwnProperty.call(accentGroup, accentKey) ? accentKey : 'cobalt';
+    const a = Object.assign({}, accentGroup[resolvedAccentKey]);
+
+    if (resolvedAccentKey === 'cobalt' && Object.prototype.hasOwnProperty.call(THEME_COBALT_OVERRIDES, themeId)) {
+      Object.assign(a, THEME_COBALT_OVERRIDES[themeId]);
+      const primaryRgb = parseCssColorRgb(a.primary);
+      if (primaryRgb) {
+        Object.assign(a, deriveAccentVisuals(primaryRgb, parseCssColorRgb(a.emphasis), isLight));
+      }
+    }
+
+    if (computed) {
+      if (computed.c2) a.c2 = computed.c2;
+      if (computed.c3) a.c3 = computed.c3;
+      if (computed.c4) a.c4 = computed.c4;
+      if (computed.link) a.emphasis = computed.link;
+      if (computed.primary) {
+        a.primary = computed.primary;
+        const primaryRgb = parseCssColorRgb(computed.primary);
+        if (primaryRgb) {
+          Object.assign(a, deriveAccentVisuals(primaryRgb, parseCssColorRgb(a.emphasis), isLight));
+        }
+      }
+    }
+
+    return a;
+  }
+
   function buildPulseCss(resolved) {
-    const t = THEME_PALETTES[resolved.theme];
-    const accentGroup = t.isLight ? ACCENT_PALETTES.light : ACCENT_PALETTES.dark;
-    const customPalette = resolved.customAccent
-      ? deriveCustomPulseAccent(resolved.customAccent, t.isLight)
+    const cfg = resolved && typeof resolved === 'object' ? resolved : {};
+    const themeId = normalizeTheme(cfg.theme);
+    const computed = readComputedTokens();
+    const t = Object.assign({}, getBaseThemePalette(themeId), computed ? computed.theme : null);
+    const customPalette = cfg.customAccent
+      ? deriveCustomPulseAccent(cfg.customAccent, t.isLight)
       : null;
-    const a = customPalette || accentGroup[resolved.accent];
-    const r = CORNER_RADII[resolved.corners];
-    const blurFilter = SURFACE_BLUR_FILTERS[resolved.surfaceBlur] || SURFACE_BLUR_FILTERS.standard;
-    const popoverBg = resolvePopoverBg(t, resolved.surfaceBlur);
+    const a = resolveAccentPalette(themeId, cfg.accent, customPalette, t.isLight, computed);
+    const cornersKey = Object.prototype.hasOwnProperty.call(CORNER_RADII, cfg.corners)
+      ? cfg.corners
+      : 'balanced';
+    const r = CORNER_RADII[cornersKey];
+    const blurFilter = SURFACE_BLUR_FILTERS[cfg.surfaceBlur] || SURFACE_BLUR_FILTERS.standard;
+    const popoverBg = resolvePopoverBg(t, cfg.surfaceBlur);
     const accentContrast = a.contrastText || (t.isLight ? '#FFFFFF' : '#0F172A');
-    const compactCss = resolved.pulseCompact
+    const compactCss = cfg.pulseCompact
       ? `
 .bar {
   gap: 3px !important;

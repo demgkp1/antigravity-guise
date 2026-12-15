@@ -9,12 +9,14 @@ import {
   DEFAULT_CONFIG,
   HABITAT_MODES,
   normalizeCustomAccent,
+  normalizeWallpaperId,
+  sanitizeBgPalette,
   sanitizeConfig,
 } from '../src/config/store.mjs';
 
 describe('store extended config schema', () => {
-  it('exposes 30 DEFAULT_CONFIG keys and expected defaults for extended and ripple keys', () => {
-    assert.equal(Object.keys(DEFAULT_CONFIG).length, 30);
+  it('exposes 41 DEFAULT_CONFIG keys and expected defaults for extended and ripple keys', () => {
+    assert.equal(Object.keys(DEFAULT_CONFIG).length, 41);
     assert.deepEqual(
       {
         customAccent: DEFAULT_CONFIG.customAccent,
@@ -287,5 +289,161 @@ describe('store extended config schema', () => {
     );
     assert.ok(projectHeaderMatch, 'expected project-header surface rule');
     assert.doesNotMatch(projectHeaderMatch[1], /font-size\s*:/);
+  });
+
+  it('supports extended themes (midnight, forest, paper, AgyTheme dual modes) and all 11 background/wallpaper/palette fields', () => {
+    assert.deepEqual(CONFIG_ENUMS.theme, [
+      'obsidian',
+      'warm',
+      'light',
+      'midnight',
+      'forest',
+      'paper',
+      'washi',
+      'washi-light',
+      'eclipse',
+      'eclipse-light',
+      'impasto',
+    ]);
+    for (const theme of CONFIG_ENUMS.theme) {
+      assert.equal(sanitizeConfig({ theme: ` ${theme.toUpperCase()} ` }).theme, theme);
+    }
+    assert.equal(sanitizeConfig({ theme: 'invalid-theme' }).theme, 'obsidian');
+
+    assert.deepEqual(
+      {
+        bgMode: DEFAULT_CONFIG.bgMode,
+        bgShader: DEFAULT_CONFIG.bgShader,
+        bgShaderSpeed: DEFAULT_CONFIG.bgShaderSpeed,
+        bgShaderQuality: DEFAULT_CONFIG.bgShaderQuality,
+        bgWallpaperId: DEFAULT_CONFIG.bgWallpaperId,
+        bgOpacity: DEFAULT_CONFIG.bgOpacity,
+        bgBlur: DEFAULT_CONFIG.bgBlur,
+        bgAutoPalette: DEFAULT_CONFIG.bgAutoPalette,
+        bgTintStrength: DEFAULT_CONFIG.bgTintStrength,
+        bgTone: DEFAULT_CONFIG.bgTone,
+        bgPalette: DEFAULT_CONFIG.bgPalette,
+      },
+      {
+        bgMode: 'none',
+        bgShader: 'eclipse',
+        bgShaderSpeed: 'normal',
+        bgShaderQuality: 'balanced',
+        bgWallpaperId: '',
+        bgOpacity: 55,
+        bgBlur: 4,
+        bgAutoPalette: true,
+        bgTintStrength: 75,
+        bgTone: 'auto',
+        bgPalette: null,
+      },
+    );
+
+    const validPalette = {
+      mode: 'DARK',
+      primary: '#abc',
+      secondary: '#7c3aed',
+      surface: '#10172b',
+      c1: '#4285f4',
+      c2: '#9b72cb',
+      c3: '#ea4335',
+      c4: '#fbbc04',
+      ignored: 'should-be-stripped',
+    };
+
+    const sanitized = sanitizeConfig({
+      bgMode: 'WALLPAPER',
+      bgShader: 'WASHI',
+      bgShaderSpeed: 'VIVID',
+      bgShaderQuality: 'HIGH',
+      bgWallpaperId: 'wp-012345abcdef',
+      bgOpacity: 82,
+      bgBlur: 12,
+      bgAutoPalette: false,
+      bgTintStrength: 60,
+      bgTone: 'LIGHT',
+      bgPalette: validPalette,
+    });
+
+    assert.equal(sanitized.bgMode, 'wallpaper');
+    assert.equal(sanitized.bgShader, 'washi');
+    assert.equal(sanitized.bgShaderSpeed, 'vivid');
+    assert.equal(sanitized.bgShaderQuality, 'high');
+    assert.equal(sanitized.bgWallpaperId, 'wp-012345abcdef');
+    assert.equal(sanitized.bgOpacity, 82);
+    assert.equal(sanitized.bgBlur, 12);
+    assert.equal(sanitized.bgAutoPalette, false);
+    assert.equal(sanitized.bgTintStrength, 60);
+    assert.equal(sanitized.bgTone, 'light');
+    assert.deepEqual(sanitized.bgPalette, {
+      mode: 'dark',
+      primary: '#AABBCC',
+      secondary: '#7C3AED',
+      surface: '#10172B',
+      c1: '#4285F4',
+      c2: '#9B72CB',
+      c3: '#EA4335',
+      c4: '#FBBC04',
+    });
+
+    // Range clamping and invalid fallbacks
+    assert.equal(sanitizeConfig({ bgOpacity: 2 }).bgOpacity, 10);
+    assert.equal(sanitizeConfig({ bgOpacity: 99 }).bgOpacity, 95);
+    assert.equal(sanitizeConfig({ bgOpacity: 'bad' }).bgOpacity, 55);
+    assert.equal(sanitizeConfig({ bgBlur: -5 }).bgBlur, 0);
+    assert.equal(sanitizeConfig({ bgBlur: 40 }).bgBlur, 24);
+    assert.equal(sanitizeConfig({ bgBlur: 'bad' }).bgBlur, 4);
+    assert.equal(sanitizeConfig({ bgTintStrength: -1 }).bgTintStrength, 0);
+    assert.equal(sanitizeConfig({ bgTintStrength: 200 }).bgTintStrength, 100);
+    assert.equal(sanitizeConfig({ bgTintStrength: 'bad' }).bgTintStrength, 75);
+
+    assert.equal(normalizeWallpaperId('wp-abc_123'), 'wp-abc_123');
+    assert.equal(normalizeWallpaperId(''), '');
+    assert.equal(normalizeWallpaperId('bad/path', 'wp-fallback'), 'wp-fallback');
+    assert.equal(normalizeWallpaperId('a'.repeat(65), 'wp-fallback'), 'wp-fallback');
+    assert.equal(normalizeWallpaperId(null, 'wp-fallback'), 'wp-fallback');
+
+    assert.equal(sanitizeBgPalette(null, sanitized.bgPalette), null);
+    assert.equal(sanitizeBgPalette('', sanitized.bgPalette), null);
+    assert.equal(sanitizeBgPalette('none', sanitized.bgPalette), null);
+    assert.equal(sanitizeBgPalette('clear', sanitized.bgPalette), null);
+    assert.deepEqual(
+      sanitizeBgPalette({ mode: 'dark', primary: 'not-hex' }, sanitized.bgPalette),
+      sanitized.bgPalette,
+    );
+    assert.equal(sanitizeBgPalette(['invalid'], null), null);
+  });
+
+  it('validates the 5 AgyTheme themes and 3 bgShader scenes and falls back on invalid values', () => {
+    const newThemes = ['washi', 'washi-light', 'eclipse', 'eclipse-light', 'impasto'];
+    const newShaders = ['washi', 'eclipse', 'impasto'];
+
+    assert.equal(CONFIG_ENUMS.theme.length, 11);
+    assert.deepEqual(CONFIG_ENUMS.bgShader, ['washi', 'eclipse', 'impasto']);
+
+    for (const theme of newThemes) {
+      assert.equal(sanitizeConfig({ theme }).theme, theme);
+      assert.equal(sanitizeConfig({ theme: ` ${theme.toUpperCase()} ` }).theme, theme);
+    }
+
+    for (const bgShader of newShaders) {
+      assert.equal(sanitizeConfig({ bgShader }).bgShader, bgShader);
+      assert.equal(sanitizeConfig({ bgShader: ` ${bgShader.toUpperCase()} ` }).bgShader, bgShader);
+    }
+
+    assert.equal(sanitizeConfig({ theme: 'washi-dark' }).theme, 'obsidian');
+    assert.equal(sanitizeConfig({ theme: 'crayon' }).theme, 'obsidian');
+    assert.equal(sanitizeConfig({ theme: 42 }, { theme: 'eclipse-light' }).theme, 'eclipse-light');
+    assert.equal(sanitizeConfig({ bgShader: 'unknown-shader' }).bgShader, 'eclipse');
+    assert.equal(sanitizeConfig({ bgShader: 'crayon' }).bgShader, 'eclipse');
+    assert.equal(sanitizeConfig({ bgShader: null }, { bgShader: 'washi' }).bgShader, 'washi');
+
+    assert.equal(sanitizeConfig({ bgShader: 'nebula' }).bgShader, 'eclipse');
+    for (const legacyShader of ['nebula', 'aurora', 'liquid', 'waves', 'particles']) {
+      assert.equal(sanitizeConfig({ bgShader: legacyShader }).bgShader, 'eclipse');
+      assert.equal(sanitizeConfig({}, { bgShader: legacyShader }).bgShader, 'eclipse');
+    }
+
+    assert.equal(sanitizeConfig({ theme: 'impasto-light' }).theme, DEFAULT_CONFIG.theme);
   });
 });

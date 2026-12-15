@@ -605,7 +605,7 @@ describe('Niri WM window controls adaptation', () => {
       };
       const hostEl = { getClientRects: () => [] };
       const bootstrap = {
-        version: '0.1.5',
+        version: '0.2.0',
         codeHash: 'test-hash',
         css: '',
         config: { ...DEFAULT_CONFIG, prismRim: false },

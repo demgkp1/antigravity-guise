@@ -6,8 +6,10 @@ import {
   getConfigPath,
   normalizeCustomAccent,
   normalizeMascotValue,
+  normalizeWallpaperId,
   readConfig,
   resetConfig,
+  sanitizeBgPalette,
   writeConfig,
 } from '../src/config/store.mjs';
 import { getDevToolsActivePortPath, readDevToolsActivePort } from '../src/cdp/discovery.mjs';
@@ -89,6 +91,19 @@ Settings (${VALID_KEYS.size} flat keys):
   ripplePointer   true | false (default: ${DEFAULT_CONFIG.ripplePointer})
   reducedMotion   ${CONFIG_ENUMS.reducedMotion.join(' | ')} (default: ${DEFAULT_CONFIG.reducedMotion})
 
+  [Background & Wallpaper / 背景与壁纸]
+  bgMode          ${CONFIG_ENUMS.bgMode.join(' | ')} (default: ${DEFAULT_CONFIG.bgMode})
+  bgShader        ${CONFIG_ENUMS.bgShader.join(' | ')} (default: ${DEFAULT_CONFIG.bgShader})
+  bgShaderSpeed   ${CONFIG_ENUMS.bgShaderSpeed.join(' | ')} (default: ${DEFAULT_CONFIG.bgShaderSpeed})
+  bgShaderQuality ${CONFIG_ENUMS.bgShaderQuality.join(' | ')} (default: ${DEFAULT_CONFIG.bgShaderQuality})
+  bgWallpaperId   <id> | clear (default: ${JSON.stringify(DEFAULT_CONFIG.bgWallpaperId)})
+  bgOpacity       ${CONFIG_RANGES.bgOpacity.min}..${CONFIG_RANGES.bgOpacity.max} (default: ${DEFAULT_CONFIG.bgOpacity})
+  bgBlur          ${CONFIG_RANGES.bgBlur.min}..${CONFIG_RANGES.bgBlur.max} (default: ${DEFAULT_CONFIG.bgBlur})
+  bgAutoPalette   true | false (default: ${DEFAULT_CONFIG.bgAutoPalette})
+  bgTintStrength  ${CONFIG_RANGES.bgTintStrength.min}..${CONFIG_RANGES.bgTintStrength.max} (default: ${DEFAULT_CONFIG.bgTintStrength})
+  bgTone          ${CONFIG_ENUMS.bgTone.join(' | ')} (default: ${DEFAULT_CONFIG.bgTone})
+  bgPalette       <json> | clear (default: null)
+
   [Mascot / 桌宠]
   mascot          ${CONFIG_ENUMS.mascot.join(' | ')} | r:<slots>[+m] (default: ${DEFAULT_CONFIG.mascot})
   mascotHabitat   ${CONFIG_ENUMS.mascotHabitat.join(' | ')} (default: ${DEFAULT_CONFIG.mascotHabitat})`);
@@ -125,6 +140,41 @@ function parseSettingValue(key, rawValue) {
     throw new Error(
       `Invalid value "${rawValue}" for "mascot". Expected one of: ${CONFIG_ENUMS.mascot.join(', ')}, or custom r:<slots>[+m].`,
     );
+  }
+
+  if (key === 'bgWallpaperId') {
+    const trimmed = String(rawValue).trim();
+    if (!trimmed || trimmed.toLowerCase() === 'clear' || trimmed.toLowerCase() === 'none') {
+      return '';
+    }
+    const normalized = normalizeWallpaperId(trimmed, null);
+    if (normalized === null) {
+      throw new Error(
+        `Invalid value "${rawValue}" for "bgWallpaperId". Expected 1-64 ASCII letters/digits/_/- or clear.`,
+      );
+    }
+    return normalized;
+  }
+
+  if (key === 'bgPalette') {
+    const trimmed = String(rawValue).trim();
+    if (!trimmed || ['clear', 'none', 'null'].includes(trimmed.toLowerCase())) {
+      return null;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      throw new Error(`Invalid JSON "${rawValue}" for "bgPalette". Expected palette JSON object or clear.`);
+    }
+    const sentinel = Symbol('invalid');
+    const normalized = sanitizeBgPalette(parsed, sentinel);
+    if (normalized === sentinel) {
+      throw new Error(
+        `Invalid palette object for "bgPalette". Expected { mode, primary, secondary, surface, c1, c2, c3, c4 }.`,
+      );
+    }
+    return normalized;
   }
 
   if (key in CONFIG_RANGES) {

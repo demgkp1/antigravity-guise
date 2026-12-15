@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIG, sanitizeConfig, stripBom } from '../config/store.mjs';
 
 export const BINDING_NAME = '__agyGuiseCall';
-export const BUILD_VERSION = '0.1.5';
+export const BUILD_VERSION = '0.2.0';
 
 const DEFAULT_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -19,6 +19,8 @@ const JS_FILES = [
   ['src', 'browser', 'pulse-skinner.js'],
   ['src', 'browser', 'dual-mascot-rig.js'],
   ['src', 'browser', 'mascot.js'],
+  ['src', 'browser', 'wallpaper-palette.js'],
+  ['src', 'browser', 'scene-bg.js'],
   ['src', 'browser', 'aura.js'],
   ['src', 'browser', 'ripple-field.js'],
   ['src', 'browser', 'stream-feather.js'],

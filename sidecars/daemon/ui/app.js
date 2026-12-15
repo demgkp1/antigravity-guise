@@ -94,10 +94,71 @@
     },
   ];
 
+  const SHOWCASE_THEMES = [
+    {
+      id: 'washi',
+      label: '宣墨 · 暗卷',
+      subtitle: '松烟墨块 · 古卷流金',
+      dots: ['#141417', '#F67D62', '#F2BE42'],
+      patch: { theme: 'washi', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 74, bgBlur: 0 },
+    },
+    {
+      id: 'washi-light',
+      label: '御窑 · 宣纸',
+      subtitle: '暖宣水墨 · 朱砂印泥',
+      dots: ['#FAF7F0', '#B03016', '#5A6B78'],
+      patch: { theme: 'washi-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 68, bgBlur: 0 },
+    },
+    {
+      id: 'eclipse',
+      label: '星空 · 日蚀',
+      subtitle: '墨曜深空 · 日全食冕',
+      dots: ['#0E1018', '#F2BF4E', '#8AB8D8'],
+      patch: { theme: 'eclipse', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 72, bgBlur: 0 },
+    },
+    {
+      id: 'eclipse-light',
+      label: '镜湖 · 破晓',
+      subtitle: '乌尤尼破晓 · 海玻璃青',
+      dots: ['#F9EEF3', '#236479', '#D8CCE4'],
+      patch: { theme: 'eclipse-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 70, bgBlur: 0 },
+    },
+    {
+      id: 'impasto',
+      label: '厚涂 · 夜画',
+      subtitle: '夜曲油彩 · 普鲁士蓝映赭金',
+      dots: ['#12161C', '#D4AE5E', '#5E9C94'],
+      patch: { theme: 'impasto', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'impasto', bgOpacity: 72, bgBlur: 0 },
+    },
+  ];
+
+  function isLightTheme(themeName) {
+    return (
+      themeName === 'light' ||
+      themeName === 'paper' ||
+      themeName === 'washi-light' ||
+      themeName === 'eclipse-light'
+    );
+  }
+
   const THEMES = [
-    { id: 'obsidian', label: '曜石', hint: 'Obsidian' },
-    { id: 'warm', label: '暖夜', hint: 'Warm' },
-    { id: 'light', label: '晴空', hint: 'Light' },
+    { id: 'obsidian', label: '黑曜石', hint: 'Obsidian' },
+    { id: 'warm', label: '暖灰', hint: 'Warm' },
+    { id: 'light', label: '极简白', hint: 'Light' },
+    { id: 'midnight', label: '午夜蓝', hint: 'Midnight' },
+    { id: 'forest', label: '苍松墨', hint: 'Forest' },
+    { id: 'paper', label: '柔纸白', hint: 'Paper' },
+  ];
+
+  const BG_MODES = [
+    { id: 'none', label: '纯色' },
+    { id: 'wallpaper', label: '自定义壁纸' },
+  ];
+
+  const BG_TONES = [
+    { id: 'auto', label: '跟随图片' },
+    { id: 'dark', label: '深色' },
+    { id: 'light', label: '浅色' },
   ];
 
   const ACCENTS = [
@@ -417,7 +478,7 @@
   }
 
   const state = {
-    version: '0.1.5',
+    version: '0.2.0',
     preview: false,
     csrfToken: '',
     runtime: { connected: false, port: null, targetCount: 0, targets: [] },
@@ -431,6 +492,11 @@
     statusActive: false,
     exportOpen: false,
     importOpen: false,
+    wallpaperId: '',
+    wallpaperDataUrl: '',
+    wallpaperMime: '',
+    wallpaperLoading: false,
+    wallpaperBusy: false,
   };
 
   const dom = {
@@ -490,8 +556,11 @@
       reducedMotion: {},
       mascot: {},
       mascotHabitat: {},
+      bgMode: {},
+      bgTone: {},
     },
     presetButtons: {},
+    showcaseButtons: {},
     mascotRoleButtons: {},
     mascotActionButtons: {},
     switchesByKey: {},
@@ -523,6 +592,26 @@
     rippleInteractiveOnlyInner: null,
     pulseSubWrap: null,
     pulseSubInner: null,
+    bgWallpaperWrap: null,
+    bgWallpaperInner: null,
+    bgCommonWrap: null,
+    bgCommonInner: null,
+    bgBlurWrap: null,
+    bgBlurInner: null,
+    bgToneWrap: null,
+    bgToneInner: null,
+    bgTintStrengthWrap: null,
+    bgTintStrengthInner: null,
+    wallpaperDropZone: null,
+    wallpaperPreviewImg: null,
+    wallpaperEmptyEl: null,
+    wallpaperMetaEl: null,
+    wallpaperPickBtn: null,
+    wallpaperClearBtn: null,
+    wallpaperFileInput: null,
+    bgPaletteRow: null,
+    bgPaletteSwatchesEl: null,
+    bgPaletteBadgeEl: null,
   };
 
   function renderFooterHint() {
@@ -553,7 +642,21 @@
 
   function syncThemeAttrs(cfg) {
     const root = document.documentElement;
-    root.setAttribute('data-theme', cfg.theme || 'obsidian');
+    const themeName = cfg.theme || 'obsidian';
+    const baseLight = isLightTheme(themeName);
+    let effectiveLight = baseLight;
+    if (cfg.bgMode === 'wallpaper' && cfg.bgAutoPalette !== false && cfg.bgPalette) {
+      const tone = cfg.bgTone || 'auto';
+      effectiveLight = tone === 'light'
+        ? true
+        : (tone === 'dark' ? false : cfg.bgPalette.mode === 'light');
+    }
+    root.setAttribute('data-theme', themeName);
+    if (effectiveLight) {
+      root.setAttribute('data-effective-light', '1');
+    } else {
+      root.removeAttribute('data-effective-light');
+    }
     root.setAttribute('data-accent', cfg.accent || 'cobalt');
     root.setAttribute('data-corners', cfg.corners || 'balanced');
     root.setAttribute('data-blur', cfg.surfaceBlur || 'standard');
@@ -570,7 +673,7 @@
 
   function syncRuntimeStatus() {
     if (dom.version) {
-      dom.version.textContent = `v${state.version || '0.1.5'}`;
+      dom.version.textContent = `v${state.version || '0.2.0'}`;
     }
     const badge = dom.connBadge;
     const textEl = dom.connBadgeText;
@@ -604,6 +707,31 @@
     if (subbar) subbar.classList.remove('is-hidden');
   }
 
+  async function fetchWallpaperAsset(expectedId) {
+    if (state.wallpaperLoading) return;
+    state.wallpaperLoading = true;
+    try {
+      const res = await sidecarFetch('/api/wallpaper', { method: 'GET' });
+      const data = await res.json();
+      if (!res.ok) return;
+      const wp = data?.wallpaper || null;
+      if (wp && wp.dataUrl) {
+        state.wallpaperId = wp.id || expectedId || '';
+        state.wallpaperDataUrl = wp.dataUrl;
+        state.wallpaperMime = wp.mime || '';
+      } else {
+        state.wallpaperId = '';
+        state.wallpaperDataUrl = '';
+        state.wallpaperMime = '';
+      }
+      syncWallpaperPreview(state.config);
+    } catch {
+      // Ignore transient wallpaper fetch failure; next poll retries if id differs
+    } finally {
+      state.wallpaperLoading = false;
+    }
+  }
+
   async function fetchState(applyConfig) {
     const res = await sidecarFetch('/api/state', { method: 'GET' });
     const data = await res.json();
@@ -615,6 +743,19 @@
     state.csrfToken = data.csrfToken || state.csrfToken;
     state.runtime = data.runtime || state.runtime;
     syncRuntimeStatus();
+
+    const meta = data.wallpaperMeta || null;
+    const metaId = meta && typeof meta.id === 'string' ? meta.id : '';
+    if (!metaId) {
+      if (state.wallpaperId || state.wallpaperDataUrl) {
+        state.wallpaperId = '';
+        state.wallpaperDataUrl = '';
+        state.wallpaperMime = '';
+        syncWallpaperPreview(state.config);
+      }
+    } else if (metaId !== state.wallpaperId || !state.wallpaperDataUrl) {
+      void fetchWallpaperAsset(metaId);
+    }
 
     if (applyConfig && data.config && typeof data.config === 'object') {
       state.config = data.config;
@@ -671,7 +812,7 @@
       spec.input.value = String(clamped);
     }
     spec.input.style.setProperty('--pct', `${pct.toFixed(1)}%`);
-    spec.valueEl.textContent = `${clamped}%`;
+    spec.valueEl.textContent = `${clamped}${spec.unit || '%'}`;
   }
 
   function isPresetActive(preset, cfg, encodedMascot, customHex) {
@@ -688,6 +829,13 @@
       }
     }
     return true;
+  }
+
+  function isShowcaseActive(item, cfg) {
+    if (!cfg) return false;
+    return cfg.bgMode === 'shader' &&
+      cfg.theme === item.patch.theme &&
+      cfg.bgShader === item.patch.bgShader;
   }
 
   function syncAccentDisplay(cfg, customHex) {
@@ -733,6 +881,65 @@
     return Boolean(raw);
   }
 
+  function syncWallpaperPreview(cfg) {
+    const c = cfg || state.config || {};
+    const hasWp = Boolean(state.wallpaperDataUrl);
+    if (controls.wallpaperDropZone) {
+      controls.wallpaperDropZone.classList.toggle('has-image', hasWp);
+    }
+    if (controls.wallpaperPreviewImg) {
+      if (hasWp) {
+        if (controls.wallpaperPreviewImg.src !== state.wallpaperDataUrl) {
+          controls.wallpaperPreviewImg.src = state.wallpaperDataUrl;
+        }
+        controls.wallpaperPreviewImg.classList.remove('is-hidden');
+      } else {
+        controls.wallpaperPreviewImg.removeAttribute('src');
+        controls.wallpaperPreviewImg.classList.add('is-hidden');
+      }
+    }
+    if (controls.wallpaperEmptyEl) {
+      controls.wallpaperEmptyEl.classList.toggle('is-hidden', hasWp);
+    }
+    if (controls.wallpaperPickBtn) {
+      controls.wallpaperPickBtn.textContent = hasWp ? '更换图片' : '选择图片';
+      controls.wallpaperPickBtn.disabled = state.wallpaperBusy;
+    }
+    if (controls.wallpaperClearBtn) {
+      const canClear = hasWp || Boolean(c.bgWallpaperId);
+      controls.wallpaperClearBtn.disabled = state.wallpaperBusy || !canClear;
+    }
+    if (controls.wallpaperMetaEl) {
+      controls.wallpaperMetaEl.textContent = c.bgWallpaperId || state.wallpaperId || '';
+    }
+
+    if (controls.bgPaletteRow && controls.bgPaletteSwatchesEl && controls.bgPaletteBadgeEl) {
+      const pal = c.bgPalette && typeof c.bgPalette === 'object' ? c.bgPalette : null;
+      if (pal && pal.surface && pal.primary && pal.secondary && pal.c1 && pal.c3) {
+        controls.bgPaletteRow.classList.remove('is-hidden');
+        const keys = [
+          ['surface', '背景基底'],
+          ['primary', '主强调色'],
+          ['secondary', '辅强调色'],
+          ['c1', '棱镜色 1'],
+          ['c3', '棱镜色 3'],
+        ];
+        controls.bgPaletteSwatchesEl.replaceChildren();
+        keys.forEach(([k, label]) => {
+          const sw = el('span', 'palette-swatch');
+          sw.style.backgroundColor = pal[k];
+          sw.title = `${label}: ${pal[k]}`;
+          controls.bgPaletteSwatchesEl.appendChild(sw);
+        });
+        controls.bgPaletteBadgeEl.textContent = pal.mode === 'light' ? '偏浅' : '偏深';
+      } else {
+        controls.bgPaletteRow.classList.add('is-hidden');
+        controls.bgPaletteSwatchesEl.replaceChildren();
+        controls.bgPaletteBadgeEl.textContent = '';
+      }
+    }
+  }
+
   function syncControls(cfg) {
     const c = cfg || {};
     syncThemeAttrs(c);
@@ -763,6 +970,14 @@
       const matched = isPresetActive(preset, c, encodedMascot, customHex);
       btn.classList.toggle('active', matched);
       btn.setAttribute('aria-pressed', matched ? 'true' : 'false');
+    });
+
+    SHOWCASE_THEMES.forEach((item) => {
+      const card = controls.showcaseButtons[item.id];
+      if (!card) return;
+      const matched = isShowcaseActive(item, c);
+      card.classList.toggle('active', matched);
+      card.setAttribute('aria-pressed', matched ? 'true' : 'false');
     });
 
     syncAccentDisplay(c, customHex);
@@ -820,6 +1035,8 @@
     const rippleStyleVal = c.rippleStyle || 'ripple';
     const ripplePointerOn = c.ripplePointer !== false;
     const pulseOn = Boolean(c.pulseSkin);
+    const bgMode = c.bgMode || 'none';
+    const bgAutoPalette = c.bgAutoPalette !== false;
 
     setCollapseState(controls.auraSubWrap, controls.auraSubInner, auraOn);
     setCollapseState(controls.rippleSubWrap, controls.rippleSubInner, rippleOn);
@@ -827,6 +1044,13 @@
     setCollapseState(controls.rippleInteractiveOnlyWrap, controls.rippleInteractiveOnlyInner, rippleOn && ripplePointerOn);
     setCollapseState(controls.auraToneWrap, controls.auraToneInner, auraOn || rippleOn);
     setCollapseState(controls.pulseSubWrap, controls.pulseSubInner, pulseOn);
+    setCollapseState(controls.bgWallpaperWrap, controls.bgWallpaperInner, bgMode === 'wallpaper');
+    setCollapseState(controls.bgCommonWrap, controls.bgCommonInner, bgMode !== 'none');
+    setCollapseState(controls.bgBlurWrap, controls.bgBlurInner, bgMode === 'wallpaper');
+    setCollapseState(controls.bgToneWrap, controls.bgToneInner, bgMode === 'wallpaper' && bgAutoPalette);
+    setCollapseState(controls.bgTintStrengthWrap, controls.bgTintStrengthInner, bgMode === 'wallpaper' && bgAutoPalette);
+
+    syncWallpaperPreview(c);
 
     if (state.exportOpen && dom.exportTextarea) {
       dom.exportTextarea.value = JSON.stringify(c, null, 2);
@@ -935,11 +1159,11 @@
     return row;
   }
 
-  function buildSlider(title, key, min, max, fallback) {
+  function buildSlider(title, key, min, max, fallback, unit = '%') {
     const row = el('div', 'slider-row');
     const head = el('div', 'slider-head');
     head.appendChild(el('span', 'row-title', title));
-    const valueEl = el('span', 'slider-val', `${fallback}%`);
+    const valueEl = el('span', 'slider-val', `${fallback}${unit}`);
     head.appendChild(valueEl);
 
     const input = el('input', 'slider');
@@ -950,7 +1174,7 @@
     input.value = String(fallback);
     input.setAttribute('aria-label', title);
 
-    const spec = { input, valueEl, min, max, fallback };
+    const spec = { input, valueEl, min, max, fallback, unit };
     controls.slidersByKey[key] = spec;
 
     const startDrag = () => {
@@ -1005,6 +1229,46 @@
       });
       controls.presetButtons[preset.id] = btn;
       grid.appendChild(btn);
+    });
+    return grid;
+  }
+
+  function buildShowcaseGrid() {
+    const grid = el('div', 'showcase-grid');
+    grid.setAttribute('aria-label', 'AgyTheme 示例主题');
+    SHOWCASE_THEMES.forEach((item) => {
+      const card = el('button', 'showcase-card');
+      card.type = 'button';
+      card.setAttribute('aria-pressed', 'false');
+      card.setAttribute('aria-label', `${item.label} - ${item.subtitle}`);
+
+      const strip = el('span', 'showcase-strip');
+      strip.setAttribute('aria-hidden', 'true');
+      strip.style.background = `linear-gradient(90deg, ${item.dots[0]} 0%, ${item.dots[1]} 55%, ${item.dots[2]} 100%)`;
+
+      const body = el('span', 'showcase-body');
+      const head = el('span', 'showcase-head');
+      head.appendChild(el('span', 'showcase-title', item.label));
+
+      const dots = el('span', 'showcase-dots');
+      dots.setAttribute('aria-hidden', 'true');
+      item.dots.forEach((hex) => {
+        const dot = el('span', 'showcase-dot');
+        dot.style.backgroundColor = hex;
+        dots.appendChild(dot);
+      });
+      head.appendChild(dots);
+
+      body.appendChild(head);
+      body.appendChild(el('span', 'showcase-sub', item.subtitle));
+
+      card.appendChild(strip);
+      card.appendChild(body);
+      card.addEventListener('click', () => {
+        commitPatch({ ...item.patch }, `已应用「${item.label}」`);
+      });
+      controls.showcaseButtons[item.id] = card;
+      grid.appendChild(card);
     });
     return grid;
   }
@@ -1475,6 +1739,225 @@
     return block;
   }
 
+  function handleWallpaperFile(file) {
+    if (!file || state.wallpaperBusy) return;
+    if (file.type && !/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+      showFooterStatus('仅支持 PNG / JPG / WebP / GIF 图片', 'err', 2200);
+      return;
+    }
+    const paletteApi = window.__agyGuisePalette;
+    if (!paletteApi || typeof paletteApi.compressImageFile !== 'function') {
+      showFooterStatus('取色模块未就绪', 'err', 2200);
+      return;
+    }
+    state.wallpaperBusy = true;
+    syncWallpaperPreview(state.config);
+    showFooterStatus('正在处理壁纸...', 'ok', 3000);
+
+    paletteApi.compressImageFile(file, { maxEdge: 1920, quality: 0.86 }, async (err, result) => {
+      if (err || !result || !result.dataUrl) {
+        state.wallpaperBusy = false;
+        syncWallpaperPreview(state.config);
+        showFooterStatus(err?.message || '图片处理失败', 'err', 2400);
+        return;
+      }
+      try {
+        const patch = {
+          bgMode: 'wallpaper',
+          bgPalette: result.palette || null,
+          bgAutoPalette: isSwitchChecked('bgAutoPalette', state.config),
+        };
+        const res = await postApi('/api/wallpaper', {
+          dataUrl: result.dataUrl,
+          patch,
+        });
+        if (res && res.wallpaper) {
+          state.wallpaperId = res.wallpaper.id || '';
+          state.wallpaperMime = res.wallpaper.mime || '';
+          state.wallpaperDataUrl = result.dataUrl;
+        }
+        if (res && res.config) {
+          state.config = res.config;
+        } else {
+          state.config = { ...state.config, ...patch, bgWallpaperId: state.wallpaperId };
+        }
+        syncControls(state.config);
+        showFooterStatus('已应用壁纸并提取配色', 'ok', 1800);
+      } catch (uploadErr) {
+        showFooterStatus(uploadErr?.message || '上传壁纸失败', 'err', 2400);
+      } finally {
+        state.wallpaperBusy = false;
+        syncWallpaperPreview(state.config);
+      }
+    });
+  }
+
+  async function handleClearWallpaper() {
+    if (state.wallpaperBusy) return;
+    state.wallpaperBusy = true;
+    syncWallpaperPreview(state.config);
+    try {
+      const patch = {
+        bgMode: 'none',
+        bgPalette: null,
+        bgWallpaperId: '',
+      };
+      const res = await postApi('/api/wallpaper', {
+        clear: true,
+        patch,
+      });
+      state.wallpaperId = '';
+      state.wallpaperDataUrl = '';
+      state.wallpaperMime = '';
+      if (res && res.config) {
+        state.config = res.config;
+      } else {
+        state.config = { ...state.config, ...patch };
+      }
+      syncControls(state.config);
+      showFooterStatus('已清除壁纸', 'ok', 1600);
+    } catch (err) {
+      showFooterStatus(err?.message || '清除壁纸失败', 'err', 2200);
+    } finally {
+      state.wallpaperBusy = false;
+      syncWallpaperPreview(state.config);
+    }
+  }
+
+  function buildBackgroundGroup() {
+    const grpBg = buildGroup('主题背景与壁纸');
+
+    const modeRow = el('div', 'bg-mode-row');
+    modeRow.appendChild(el('span', 'row-title', '背景模式'));
+    modeRow.appendChild(buildSegmentedControl('bgMode', '背景模式', BG_MODES, true, false));
+    grpBg.card.appendChild(wrapCardRow(modeRow, false));
+
+    const wpSubBox = el('div', 'aura-sub-box');
+    const wpIndent = el('div', 'sub-indent');
+    const wpBlock = el('div', 'wp-block');
+
+    const dropZone = el('div', 'wp-dropzone');
+    dropZone.setAttribute('role', 'button');
+    dropZone.tabIndex = 0;
+    dropZone.setAttribute('aria-label', '选择或拖拽壁纸图片');
+
+    const previewImg = el('img', 'wp-preview-img is-hidden');
+    previewImg.alt = '当前壁纸预览';
+    const emptyEl = el('div', 'wp-empty');
+    emptyEl.appendChild(el('span', 'wp-empty-title', '点击或拖拽本地图片到此处'));
+    emptyEl.appendChild(el('span', 'wp-empty-sub', '支持 PNG / JPG / WebP / GIF'));
+    dropZone.appendChild(previewImg);
+    dropZone.appendChild(emptyEl);
+
+    const fileInput = el('input', 'hidden-file-input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/png,image/jpeg,image/webp,image/gif';
+
+    const openPicker = () => {
+      if (!state.wallpaperBusy) fileInput.click();
+    };
+    dropZone.addEventListener('click', openPicker);
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPicker();
+      }
+    });
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('is-dragover');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('is-dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('is-dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleWallpaperFile(file);
+    });
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (file) handleWallpaperFile(file);
+      fileInput.value = '';
+    });
+
+    const actionsRow = el('div', 'wp-actions');
+    const btnGroup = el('div', 'wp-btn-group');
+    const pickBtn = el('button', 'mini-btn mini-btn-primary', '选择图片');
+    pickBtn.type = 'button';
+    pickBtn.addEventListener('click', openPicker);
+    const clearBtn = el('button', 'mini-btn', '清除壁纸');
+    clearBtn.type = 'button';
+    clearBtn.disabled = true;
+    clearBtn.addEventListener('click', () => {
+      void handleClearWallpaper();
+    });
+    btnGroup.appendChild(pickBtn);
+    btnGroup.appendChild(clearBtn);
+    const metaEl = el('span', 'wp-meta', '');
+    actionsRow.appendChild(btnGroup);
+    actionsRow.appendChild(metaEl);
+
+    const paletteRow = el('div', 'palette-preview-row is-hidden');
+    const paletteSwatchesEl = el('div', 'palette-swatches');
+    paletteSwatchesEl.setAttribute('aria-label', '提取的壁纸色卡');
+    const paletteBadgeEl = el('span', 'palette-mode-badge', '');
+    paletteRow.appendChild(paletteSwatchesEl);
+    paletteRow.appendChild(paletteBadgeEl);
+
+    controls.wallpaperDropZone = dropZone;
+    controls.wallpaperPreviewImg = previewImg;
+    controls.wallpaperEmptyEl = emptyEl;
+    controls.wallpaperFileInput = fileInput;
+    controls.wallpaperPickBtn = pickBtn;
+    controls.wallpaperClearBtn = clearBtn;
+    controls.wallpaperMetaEl = metaEl;
+    controls.bgPaletteRow = paletteRow;
+    controls.bgPaletteSwatchesEl = paletteSwatchesEl;
+    controls.bgPaletteBadgeEl = paletteBadgeEl;
+
+    wpBlock.appendChild(dropZone);
+    wpBlock.appendChild(fileInput);
+    wpBlock.appendChild(actionsRow);
+    wpBlock.appendChild(paletteRow);
+    wpIndent.appendChild(wpBlock);
+    wpIndent.appendChild(buildToggle('自动适配图片配色', '根据壁纸色调动态调整界面主色与明暗层次', 'bgAutoPalette', true));
+
+    const toneBlock = buildCollapseBlock(buildSegmentedRow('明暗基调', 'bgTone', BG_TONES, { stackOnNarrow: true }));
+    controls.bgToneWrap = toneBlock.wrap;
+    controls.bgToneWrap.classList.add('sub-collapse-row');
+    controls.bgToneInner = toneBlock.inner;
+    wpIndent.appendChild(controls.bgToneWrap);
+
+    const tintBlock = buildCollapseBlock(buildSlider('配色融合强度', 'bgTintStrength', 0, 100, 75, '%'));
+    controls.bgTintStrengthWrap = tintBlock.wrap;
+    controls.bgTintStrengthWrap.classList.add('sub-collapse-row');
+    controls.bgTintStrengthInner = tintBlock.inner;
+    wpIndent.appendChild(controls.bgTintStrengthWrap);
+
+    wpSubBox.appendChild(wpIndent);
+    const wpCollapse = buildCollapseBlock(wpSubBox);
+    controls.bgWallpaperWrap = wpCollapse.wrap;
+    controls.bgWallpaperInner = wpCollapse.inner;
+    grpBg.card.appendChild(controls.bgWallpaperWrap);
+
+    const commonWrap = wrapCardRow(el('div', 'aura-sub-box'), true);
+    const commonInnerBox = commonWrap.firstChild;
+    commonInnerBox.style.padding = '4px 0';
+    commonInnerBox.appendChild(buildSlider('背景透出度', 'bgOpacity', 10, 95, 55, '%'));
+    const blurBlock = buildCollapseBlock(buildSlider('背景模糊', 'bgBlur', 0, 24, 4, 'px'));
+    controls.bgBlurWrap = blurBlock.wrap;
+    controls.bgBlurInner = blurBlock.inner;
+    commonInnerBox.appendChild(controls.bgBlurWrap);
+    const commonBlock = buildCollapseBlock(commonWrap);
+    controls.bgCommonWrap = commonBlock.wrap;
+    controls.bgCommonInner = commonBlock.inner;
+    grpBg.card.appendChild(controls.bgCommonWrap);
+
+    return grpBg;
+  }
+
   function buildAppearanceTab() {
     const pane = dom.tabPanels.appearance;
     pane.replaceChildren();
@@ -1483,12 +1966,18 @@
     grpPreset.card.appendChild(buildPresetGrid());
     pane.appendChild(grpPreset.group);
 
+    const grpShowcase = buildGroup('AgyTheme 示例主题');
+    grpShowcase.card.appendChild(buildShowcaseGrid());
+    pane.appendChild(grpShowcase.group);
+
     const grpColor = buildGroup('主题与色彩');
     grpColor.card.appendChild(buildThemeCards());
     grpColor.card.appendChild(wrapCardRow(buildAccentRow(), true));
     grpColor.card.appendChild(wrapCardRow(buildSegmentedRow('圆角', 'corners', CORNERS, { cornerIcons: true, stackOnNarrow: true }), true));
     grpColor.card.appendChild(wrapCardRow(buildSegmentedRow('气泡风格', 'bubbleStyle', BUBBLE_STYLES, { stackOnNarrow: true }), true));
     pane.appendChild(grpColor.group);
+
+    pane.appendChild(buildBackgroundGroup().group);
 
     const grpRead = buildGroup('排版与材质');
     grpRead.card.appendChild(wrapCardRow(buildSegmentedRow('字体', 'fontFamily', FONT_FAMILIES, { stackOnNarrow: true }), false));

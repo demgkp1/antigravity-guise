@@ -20,6 +20,8 @@ function createMockBrowserTree(rootDir) {
     'src/browser/pulse-skinner.js': '__modules.pulse = true;',
     'src/browser/dual-mascot-rig.js': '__modules.dualMascotRig = true;',
     'src/browser/mascot.js': '__modules.mascot = true;',
+    'src/browser/wallpaper-palette.js': '__modules.wallpaperPalette = true;',
+    'src/browser/scene-bg.js': '__modules.sceneBg = true;',
     'src/browser/aura.js': '__modules.aura = true;',
     'src/browser/ripple-field.js': '__modules.rippleField = true;',
     'src/browser/stream-feather.js': '__modules.streamFeather = true;',
@@ -69,7 +71,17 @@ describe('builder', () => {
         codeHash: b1.codeHash,
         bindingName: BINDING_NAME,
         theme: 'obsidian',
-        modules: ['pulse', 'dualMascotRig', 'mascot', 'aura', 'rippleField', 'streamFeather', 'drawer'],
+        modules: [
+          'pulse',
+          'dualMascotRig',
+          'mascot',
+          'wallpaperPalette',
+          'sceneBg',
+          'aura',
+          'rippleField',
+          'streamFeather',
+          'drawer',
+        ],
       });
 
       // Verify bundled JS file markers preserve runtime.js last after all submodules
@@ -77,6 +89,8 @@ describe('builder', () => {
         '// --- src/browser/pulse-skinner.js ---',
         '// --- src/browser/dual-mascot-rig.js ---',
         '// --- src/browser/mascot.js ---',
+        '// --- src/browser/wallpaper-palette.js ---',
+        '// --- src/browser/scene-bg.js ---',
         '// --- src/browser/aura.js ---',
         '// --- src/browser/ripple-field.js ---',
         '// --- src/browser/stream-feather.js ---',

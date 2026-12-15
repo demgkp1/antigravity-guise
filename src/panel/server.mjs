@@ -10,10 +10,18 @@ import {
   sanitizeConfig,
   writeConfig,
 } from '../config/store.mjs';
+import {
+  clearWallpaper,
+  computeWallpaperId,
+  readWallpaper,
+  validateWallpaperDataUrl,
+  writeWallpaper,
+} from '../config/wallpaper-store.mjs';
 
 const LOOPBACK = '127.0.0.1';
 const LOCAL_AUTHORITY = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/i;
 const MAX_BODY = 32 * 1024;
+const MAX_WALLPAPER_BODY = 4 * 1024 * 1024;
 const ALLOWED_MASCOT_ACTIONS = new Set([
   'feedDonut',
   'feedCoffee',
@@ -32,14 +40,16 @@ const STATIC_ASSETS = new Map([
   ['/app.js', [resolve(UI_DIR, 'app.js'), 'application/javascript']],
   ['/style.css', [resolve(UI_DIR, 'style.css'), 'text/css']],
   ['/logo.svg', [LOGO_FILE, 'image/svg+xml']],
+  ['/wallpaper-palette.js', [resolve(PACKAGE_ROOT, 'src', 'browser', 'wallpaper-palette.js'), 'application/javascript']],
 ]);
 
 const API_METHODS = new Map([
-  ['/api/state', 'GET'],
-  ['/api/config', 'POST'],
-  ['/api/reset', 'POST'],
-  ['/api/import', 'POST'],
-  ['/api/mascot-action', 'POST'],
+  ['/api/state', ['GET']],
+  ['/api/config', ['POST']],
+  ['/api/reset', ['POST']],
+  ['/api/import', ['POST']],
+  ['/api/mascot-action', ['POST']],
+  ['/api/wallpaper', ['GET', 'POST']],
 ]);
 
 // Zero-dependency preload bridge compatible with Antigravity Aux Pane across
@@ -92,9 +102,9 @@ async function readPackageVersion() {
   if (cachedVersion) return cachedVersion;
   try {
     const raw = JSON.parse(await readFile(PKG_FILE, 'utf8'));
-    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.1.5';
+    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.2.0';
   } catch {
-    cachedVersion = '0.1.5';
+    cachedVersion = '0.2.0';
   }
   return cachedVersion;
 }
@@ -131,19 +141,23 @@ function checkCaller(req, { preview, api, authenticated }) {
   reject(403, 'FORBIDDEN_ORIGIN', '不接受跨源面板请求。');
 }
 
-async function readJsonBody(req) {
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+async function readJsonBody(req, maxBytes = MAX_BODY) {
   const contentType = req.headers['content-type']?.split(';')[0].trim().toLowerCase();
   if (contentType !== 'application/json') {
     reject(415, 'UNSUPPORTED_MEDIA_TYPE', '请求体必须为 JSON。');
   }
-  if (Number(req.headers['content-length']) > MAX_BODY) {
+  if (Number(req.headers['content-length']) > maxBytes) {
     reject(413, 'PAYLOAD_TOO_LARGE', '请求体过大。');
   }
   let size = 0;
   const chunks = [];
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > MAX_BODY) reject(413, 'PAYLOAD_TOO_LARGE', '请求体过大。');
+    if (size > maxBytes) reject(413, 'PAYLOAD_TOO_LARGE', '请求体过大。');
     chunks.push(chunk);
   }
   let data;
@@ -168,6 +182,9 @@ const DEFAULT_ACTIONS = {
   readConfig: () => readConfig(),
   writeConfig: (patch) => writeConfig(patch),
   resetConfig: () => resetConfig(),
+  readWallpaper: () => readWallpaper(),
+  writeWallpaper: (dataUrl) => writeWallpaper(dataUrl),
+  clearWallpaper: () => clearWallpaper(),
   getRuntimeState: () => ({
     connected: false,
     port: null,
@@ -175,12 +192,14 @@ const DEFAULT_ACTIONS = {
     targets: [],
   }),
   onConfigUpdated: () => {},
+  onWallpaperUpdated: () => {},
   triggerMascotAction: async () => ({ ok: false, triggered: 0, reason: 'daemon-not-attached' }),
 };
 
 function createPanelHandler({ preview, uiToken, actions }) {
   const csrfToken = randomBytes(32).toString('base64url');
   let memoryConfig = preview ? sanitizeConfig(DEFAULT_CONFIG) : null;
+  let previewWallpaper = null;
 
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -193,23 +212,24 @@ function createPanelHandler({ preview, uiToken, actions }) {
     const query = new URLSearchParams(qIdx === -1 ? '' : rawUrl.slice(qIdx + 1));
 
     try {
-      const apiMethod = API_METHODS.get(path);
+      const allowedMethods = API_METHODS.get(path);
+      const isApi = Boolean(allowedMethods);
       const tokenCandidate = req.headers['x-sidecar-token'] || query.get('token');
       const authenticated = matchesSecret(tokenCandidate, uiToken);
 
-      checkCaller(req, { preview, api: Boolean(apiMethod), authenticated });
+      checkCaller(req, { preview, api: isApi, authenticated });
 
-      if (!apiMethod && path !== '/preload.js' && !STATIC_ASSETS.has(path)) {
+      if (!isApi && path !== '/preload.js' && !STATIC_ASSETS.has(path)) {
         reject(404, 'NOT_FOUND', '接口不存在。');
       }
 
-      const expectedMethod = apiMethod || 'GET';
-      if (req.method !== expectedMethod) {
-        res.setHeader('Allow', expectedMethod);
+      const expectedMethods = allowedMethods || ['GET'];
+      if (!expectedMethods.includes(req.method)) {
+        res.setHeader('Allow', expectedMethods.join(', '));
         reject(405, 'METHOD_NOT_ALLOWED', '不支持此请求方法。');
       }
 
-      if (!apiMethod) {
+      if (!isApi) {
         const asset = STATIC_ASSETS.get(path);
         const content = asset
           ? await readFile(asset[0])
@@ -234,11 +254,25 @@ function createPanelHandler({ preview, uiToken, actions }) {
         reject(400, 'INVALID_QUERY', '接口不接受多余查询参数。');
       }
 
-      if (apiMethod === 'GET') {
-        const [version, config, runtime] = await Promise.all([
+      if (req.method === 'GET') {
+        if (path === '/api/wallpaper') {
+          const wp = preview
+            ? previewWallpaper
+            : await Promise.resolve(actions.readWallpaper());
+          sendJson(res, 200, {
+            ok: true,
+            wallpaper: wp
+              ? { id: wp.id, mime: wp.mime, dataUrl: wp.dataUrl, updatedAt: wp.updatedAt }
+              : null,
+          });
+          return;
+        }
+
+        const [version, config, runtime, wp] = await Promise.all([
           readPackageVersion(),
           preview ? memoryConfig : Promise.resolve(actions.readConfig()),
           Promise.resolve(actions.getRuntimeState()),
+          preview ? previewWallpaper : Promise.resolve(actions.readWallpaper()),
         ]);
         sendJson(res, 200, {
           version,
@@ -246,6 +280,7 @@ function createPanelHandler({ preview, uiToken, actions }) {
           platform: process.platform,
           config,
           defaults: DEFAULT_CONFIG,
+          wallpaperMeta: wp ? { id: wp.id, mime: wp.mime, updatedAt: wp.updatedAt } : null,
           runtime: {
             connected: Boolean(runtime?.connected),
             port: runtime?.port ?? null,
@@ -261,9 +296,80 @@ function createPanelHandler({ preview, uiToken, actions }) {
         reject(401, 'UNAUTHORIZED', '宿主令牌无效，请从 AGY 重新打开面板。');
       }
 
-      const body = await readJsonBody(req);
+      const body = await readJsonBody(
+        req,
+        path === '/api/wallpaper' ? MAX_WALLPAPER_BODY : MAX_BODY,
+      );
       if (!matchesSecret(body.csrfToken, csrfToken)) {
         reject(403, 'INVALID_CSRF', '面板令牌无效，请刷新后重试。');
+      }
+
+      if (path === '/api/wallpaper') {
+        if (body.clear === true) {
+          const basePatch = isPlainObject(body.patch) ? { ...body.patch } : {};
+          const currentConfig = preview
+            ? memoryConfig
+            : await Promise.resolve(actions.readConfig());
+          if (typeof basePatch.bgMode !== 'string' && currentConfig?.bgMode === 'wallpaper') {
+            basePatch.bgMode = 'none';
+          }
+          basePatch.bgWallpaperId = '';
+
+          let nextConfig;
+          if (preview) {
+            previewWallpaper = null;
+            memoryConfig = sanitizeConfig({ ...memoryConfig, ...basePatch });
+            nextConfig = memoryConfig;
+          } else {
+            await actions.clearWallpaper();
+            nextConfig = await actions.writeConfig(basePatch);
+            await actions.onWallpaperUpdated(null);
+            await actions.onConfigUpdated(nextConfig);
+          }
+          sendJson(res, 200, { ok: true, wallpaper: null, config: nextConfig });
+          return;
+        }
+
+        const checked = validateWallpaperDataUrl(body.dataUrl);
+        if (!checked.ok) {
+          reject(400, checked.error, checked.error);
+        }
+
+        const basePatch = isPlainObject(body.patch) ? body.patch : {};
+        let saved;
+        let nextConfig;
+        if (preview) {
+          saved = {
+            id: computeWallpaperId(checked.dataUrl),
+            mime: checked.mime,
+            dataUrl: checked.dataUrl,
+            byteLength: checked.byteLength,
+            updatedAt: new Date().toISOString(),
+          };
+          previewWallpaper = saved;
+          const nextPatch = Object.assign({}, basePatch, {
+            bgWallpaperId: saved.id,
+            bgMode: typeof basePatch.bgMode === 'string' ? basePatch.bgMode : 'wallpaper',
+          });
+          memoryConfig = sanitizeConfig({ ...memoryConfig, ...nextPatch });
+          nextConfig = memoryConfig;
+        } else {
+          saved = await actions.writeWallpaper(checked.dataUrl);
+          const nextPatch = Object.assign({}, basePatch, {
+            bgWallpaperId: saved.id,
+            bgMode: typeof basePatch.bgMode === 'string' ? basePatch.bgMode : 'wallpaper',
+          });
+          nextConfig = await actions.writeConfig(nextPatch);
+          await actions.onWallpaperUpdated(saved);
+          await actions.onConfigUpdated(nextConfig);
+        }
+
+        sendJson(res, 200, {
+          ok: true,
+          wallpaper: { id: saved.id, mime: saved.mime, updatedAt: saved.updatedAt },
+          config: nextConfig,
+        });
+        return;
       }
 
       if (path === '/api/config') {

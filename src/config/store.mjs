@@ -23,7 +23,19 @@ export const HABITAT_MODES = Object.freeze([
 ]);
 
 export const CONFIG_ENUMS = Object.freeze({
-  theme: Object.freeze(['obsidian', 'warm', 'light']),
+  theme: Object.freeze([
+    'obsidian',
+    'warm',
+    'light',
+    'midnight',
+    'forest',
+    'paper',
+    'washi',
+    'washi-light',
+    'eclipse',
+    'eclipse-light',
+    'impasto',
+  ]),
   accent: Object.freeze(['cobalt', 'iris', 'amber', 'mono']),
   corners: Object.freeze(['sharp', 'balanced', 'soft']),
   fontFamily: Object.freeze(['default', 'system', 'serif', 'mono']),
@@ -42,12 +54,20 @@ export const CONFIG_ENUMS = Object.freeze({
   reducedMotion: Object.freeze(['system', 'on', 'off']),
   mascot: Object.freeze(['off', 'crab', 'minis', 'quad', 'quad-minis']),
   mascotHabitat: HABITAT_MODES,
+  bgMode: Object.freeze(['none', 'shader', 'wallpaper']),
+  bgShader: Object.freeze(['washi', 'eclipse', 'impasto']),
+  bgShaderSpeed: Object.freeze(['calm', 'normal', 'vivid']),
+  bgShaderQuality: Object.freeze(['low', 'balanced', 'high']),
+  bgTone: Object.freeze(['auto', 'dark', 'light']),
 });
 
 export const CONFIG_RANGES = Object.freeze({
   chatFontScale: Object.freeze({ min: 90, max: 120, default: 100 }),
   auraBrightness: Object.freeze({ min: 0, max: 100, default: 65 }),
   auraHeight: Object.freeze({ min: 16, max: 48, default: 32 }),
+  bgOpacity: Object.freeze({ min: 10, max: 95, default: 55 }),
+  bgBlur: Object.freeze({ min: 0, max: 24, default: 4 }),
+  bgTintStrength: Object.freeze({ min: 0, max: 100, default: 75 }),
 });
 
 /**
@@ -85,6 +105,17 @@ export const DEFAULT_CONFIG = Object.freeze({
   mascotHabitat: 'auto',
   pulseSkin: true,
   pulseCompact: false,
+  bgMode: 'none',
+  bgShader: 'eclipse',
+  bgShaderSpeed: 'normal',
+  bgShaderQuality: 'balanced',
+  bgWallpaperId: '',
+  bgOpacity: 55,
+  bgBlur: 4,
+  bgAutoPalette: true,
+  bgTintStrength: 75,
+  bgTone: 'auto',
+  bgPalette: null,
 });
 
 export function getDefaultConfigDir() {
@@ -171,6 +202,42 @@ export function normalizeCustomAccent(val, fallback = '') {
   return `#${hex.toUpperCase()}`;
 }
 
+const WALLPAPER_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+export function normalizeWallpaperId(val, fallback = '') {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  if (trimmed === '') return '';
+  return WALLPAPER_ID_RE.test(trimmed) ? trimmed : fallback;
+}
+
+export function sanitizeBgPalette(raw, fallback = null) {
+  if (raw === null) return null;
+  if (typeof raw === 'string') {
+    const lower = raw.trim().toLowerCase();
+    if (lower === '' || lower === 'none' || lower === 'clear') return null;
+    return fallback;
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return fallback;
+  }
+  const mode = typeof raw.mode === 'string' ? raw.mode.trim().toLowerCase() : '';
+  if (mode !== 'dark' && mode !== 'light') {
+    return fallback;
+  }
+  const primary = normalizeCustomAccent(raw.primary, '');
+  const secondary = normalizeCustomAccent(raw.secondary, '');
+  const surface = normalizeCustomAccent(raw.surface, '');
+  const c1 = normalizeCustomAccent(raw.c1, '');
+  const c2 = normalizeCustomAccent(raw.c2, '');
+  const c3 = normalizeCustomAccent(raw.c3, '');
+  const c4 = normalizeCustomAccent(raw.c4, '');
+  if (!primary || !secondary || !surface || !c1 || !c2 || !c3 || !c4) {
+    return fallback;
+  }
+  return { mode, primary, secondary, surface, c1, c2, c3, c4 };
+}
+
 function pickEnum(value, allowed, fallback) {
   if (typeof value === 'string') {
     const normalized = value.trim().toLowerCase();
@@ -198,7 +265,12 @@ function pickInt(value, range, fallback) {
 }
 
 export function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
-  const safeBase = { ...DEFAULT_CONFIG, ...(base && typeof base === 'object' ? base : {}) };
+  const rawBase = { ...DEFAULT_CONFIG, ...(base && typeof base === 'object' ? base : {}) };
+  const safeBase = {
+    ...rawBase,
+    theme: pickEnum(rawBase.theme, CONFIG_ENUMS.theme, DEFAULT_CONFIG.theme),
+    bgShader: pickEnum(rawBase.bgShader, CONFIG_ENUMS.bgShader, DEFAULT_CONFIG.bgShader),
+  };
   const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 
   return {
@@ -232,6 +304,17 @@ export function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
     mascotHabitat: pickEnum(input.mascotHabitat, CONFIG_ENUMS.mascotHabitat, safeBase.mascotHabitat),
     pulseSkin: pickBool(input.pulseSkin, safeBase.pulseSkin),
     pulseCompact: pickBool(input.pulseCompact, safeBase.pulseCompact),
+    bgMode: pickEnum(input.bgMode, CONFIG_ENUMS.bgMode, safeBase.bgMode),
+    bgShader: pickEnum(input.bgShader, CONFIG_ENUMS.bgShader, safeBase.bgShader),
+    bgShaderSpeed: pickEnum(input.bgShaderSpeed, CONFIG_ENUMS.bgShaderSpeed, safeBase.bgShaderSpeed),
+    bgShaderQuality: pickEnum(input.bgShaderQuality, CONFIG_ENUMS.bgShaderQuality, safeBase.bgShaderQuality),
+    bgWallpaperId: normalizeWallpaperId(input.bgWallpaperId, safeBase.bgWallpaperId),
+    bgOpacity: pickInt(input.bgOpacity, CONFIG_RANGES.bgOpacity, safeBase.bgOpacity),
+    bgBlur: pickInt(input.bgBlur, CONFIG_RANGES.bgBlur, safeBase.bgBlur),
+    bgAutoPalette: pickBool(input.bgAutoPalette, safeBase.bgAutoPalette),
+    bgTintStrength: pickInt(input.bgTintStrength, CONFIG_RANGES.bgTintStrength, safeBase.bgTintStrength),
+    bgTone: pickEnum(input.bgTone, CONFIG_ENUMS.bgTone, safeBase.bgTone),
+    bgPalette: sanitizeBgPalette(input.bgPalette, safeBase.bgPalette),
   };
 }
 

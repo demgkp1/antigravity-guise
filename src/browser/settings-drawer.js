@@ -95,39 +95,128 @@
     }
   ];
 
-  var THEMES = [
-    { id: 'obsidian', label: '黑曜', hint: 'Obsidian' },
-    { id: 'warm', label: '暖炭', hint: 'Warm' },
-    { id: 'light', label: '清亮', hint: 'Light' }
+  var SHOWCASE_THEMES = [
+    {
+      id: 'washi',
+      label: '宣墨 · 暗卷',
+      subtitle: '松烟墨块 · 古卷流金',
+      dots: ['#141417', '#F67D62', '#F2BE42'],
+      patch: { theme: 'washi', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 74, bgBlur: 0 }
+    },
+    {
+      id: 'washi-light',
+      label: '御窑 · 宣纸',
+      subtitle: '暖宣水墨 · 朱砂印泥',
+      dots: ['#FAF7F0', '#B03016', '#5A6B78'],
+      patch: { theme: 'washi-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 68, bgBlur: 0 }
+    },
+    {
+      id: 'eclipse',
+      label: '星空 · 日蚀',
+      subtitle: '墨曜深空 · 日全食冕',
+      dots: ['#0E1018', '#F2BF4E', '#8AB8D8'],
+      patch: { theme: 'eclipse', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 72, bgBlur: 0 }
+    },
+    {
+      id: 'eclipse-light',
+      label: '镜湖 · 破晓',
+      subtitle: '乌尤尼破晓 · 海玻璃青',
+      dots: ['#F9EEF3', '#236479', '#D8CCE4'],
+      patch: { theme: 'eclipse-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 70, bgBlur: 0 }
+    },
+    {
+      id: 'impasto',
+      label: '厚涂 · 夜画',
+      subtitle: '夜曲油彩 · 普鲁士蓝映赭金',
+      dots: ['#12161C', '#D4AE5E', '#5E9C94'],
+      patch: { theme: 'impasto', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'impasto', bgOpacity: 72, bgBlur: 0 }
+    }
   ];
 
-  // 缩略图配色对齐 src/browser/skin/tokens.css 中的 --guise-tonal-0 .. --guise-tonal-4
+  function isLightTheme(themeName) {
+    return themeName === 'light' ||
+      themeName === 'paper' ||
+      themeName === 'washi-light' ||
+      themeName === 'eclipse-light';
+  }
+
+  var THEMES = [
+    { id: 'obsidian', label: '黑曜石', hint: 'Obsidian' },
+    { id: 'warm', label: '暖灰', hint: 'Warm' },
+    { id: 'light', label: '极简白', hint: 'Light' },
+    { id: 'midnight', label: '午夜蓝', hint: 'Midnight' },
+    { id: 'forest', label: '苍松墨', hint: 'Forest' },
+    { id: 'paper', label: '柔纸白', hint: 'Paper' }
+  ];
+
+  // 缩略图配色对齐 src/browser/skin/tokens.css 中的 --shell-canvas / --sidebar / --background / --card / --muted / --primary
   var THEME_PREVIEW = {
     obsidian: {
       canvas: '#08090C',
-      sidebar: '#0D0F14',
-      surface: '#13161E',
-      bar1: '#1A1E29',
-      bar2: '#202534',
-      border: 'rgba(255, 255, 255, 0.08)'
+      sidebar: '#09090B',
+      surface: '#0B0B0E',
+      bar1: '#141418',
+      bar2: '#1C1C22',
+      primary: '#3B82F6',
+      border: 'rgba(218, 228, 255, 0.08)'
     },
     warm: {
       canvas: '#0E0D0C',
-      sidebar: '#141312',
-      surface: '#1B1917',
-      bar1: '#23201D',
-      bar2: '#2B2723',
-      border: 'rgba(255, 245, 232, 0.09)'
+      sidebar: '#10100F',
+      surface: '#141413',
+      bar1: '#1B1A18',
+      bar2: '#22201D',
+      primary: '#D97757',
+      border: 'rgba(245, 240, 230, 0.09)'
     },
     light: {
       canvas: '#E6EDF7',
-      sidebar: '#E6EDF7',
-      surface: '#FFFFFF',
-      bar1: '#DCE6F4',
-      bar2: '#EDF3FB',
+      sidebar: '#E8EEF6',
+      surface: '#F4F7FB',
+      bar1: '#FFFFFF',
+      bar2: '#E9EFF8',
+      primary: '#2563EB',
       border: 'rgba(15, 23, 42, 0.10)'
+    },
+    midnight: {
+      canvas: '#060913',
+      sidebar: '#070B16',
+      surface: '#090D1A',
+      bar1: '#11182C',
+      bar2: '#17213B',
+      primary: '#3B82F6',
+      border: 'rgba(165, 191, 255, 0.12)'
+    },
+    forest: {
+      canvas: '#070C09',
+      sidebar: '#080E0B',
+      surface: '#0A110E',
+      bar1: '#121E18',
+      bar2: '#182820',
+      primary: '#10B981',
+      border: 'rgba(181, 230, 204, 0.12)'
+    },
+    paper: {
+      canvas: '#EAE6DD',
+      sidebar: '#EFECE6',
+      surface: '#F7F5F0',
+      bar1: '#FCFBF8',
+      bar2: '#EDE9E0',
+      primary: '#2563EB',
+      border: 'rgba(41, 37, 36, 0.12)'
     }
   };
+
+  var BG_MODES = [
+    { id: 'none', label: '纯色' },
+    { id: 'wallpaper', label: '自定义壁纸' }
+  ];
+
+  var BG_TONES = [
+    { id: 'auto', label: '跟随图片' },
+    { id: 'dark', label: '深色' },
+    { id: 'light', label: '浅色' }
+  ];
 
   var ACCENTS = [
     { id: 'cobalt', label: 'Cobalt', dot: '#3B82F6' },
@@ -296,8 +385,11 @@
   function normalizeHex(v) {
     if (typeof v !== 'string') return '';
     var s = v.trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+    if (s.charAt(0) === '#') s = s.slice(1);
     if (/^[0-9a-fA-F]{6}$/.test(s)) return '#' + s.toUpperCase();
+    if (/^[0-9a-fA-F]{3}$/.test(s)) {
+      return '#' + (s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2)).toUpperCase();
+    }
     return '';
   }
 
@@ -484,7 +576,7 @@
     '  --d-scrollbar-hover: rgba(245, 240, 230, 0.30);',
     '  --d-input-bg: rgba(0, 0, 0, 0.24);',
     '}',
-    ':host([data-theme="light"]) {',
+    ':host([data-theme="light"]), :host([data-effective-light="1"]) {',
     '  --d-bg: rgba(242, 245, 249, 0.94);',
     '  --d-bg-solid: rgba(242, 245, 249, 0.98);',
     '  --d-bg-opaque: #F2F5F9;',
@@ -524,15 +616,127 @@
     '  --d-ok: #059669;',
     '  --d-err: #DC2626;',
     '}',
+    ':host([data-theme="midnight"]) {',
+    '  --d-bg: rgba(10, 15, 30, 0.92);',
+    '  --d-bg-solid: rgba(10, 15, 30, 0.98);',
+    '  --d-bg-opaque: #0A0F1E;',
+    '  --d-dot-gap: #10172B;',
+    '  --d-border: rgba(165, 191, 255, 0.14);',
+    '  --d-scrollbar: rgba(165, 191, 255, 0.18);',
+    '  --d-scrollbar-hover: rgba(165, 191, 255, 0.32);',
+    '}',
+    ':host([data-theme="forest"]) {',
+    '  --d-bg: rgba(11, 19, 15, 0.92);',
+    '  --d-bg-solid: rgba(11, 19, 15, 0.98);',
+    '  --d-bg-opaque: #0B130F;',
+    '  --d-dot-gap: #111D17;',
+    '  --d-border: rgba(181, 230, 204, 0.14);',
+    '  --d-scrollbar: rgba(181, 230, 204, 0.18);',
+    '  --d-scrollbar-hover: rgba(181, 230, 204, 0.32);',
+    '}',
+    ':host([data-theme="paper"]) {',
+    '  --d-bg: rgba(247, 245, 240, 0.95);',
+    '  --d-bg-solid: rgba(247, 245, 240, 0.98);',
+    '  --d-bg-opaque: #F7F5F0;',
+    '  --d-dot-gap: #FCFBF8;',
+    '  --d-card-bg: #FCFBF8;',
+    '  --d-card-border: rgba(41, 37, 36, 0.09);',
+    '  --d-divider: rgba(41, 37, 36, 0.07);',
+    '  --d-border: rgba(41, 37, 36, 0.13);',
+    '  --d-text: #1C1917;',
+    '  --d-muted: #5C554C;',
+    '  --d-dim: #736B60;',
+    '}',
+    ':host([data-theme="washi"]) {',
+    '  --d-bg: rgba(20, 20, 23, 0.92);',
+    '  --d-bg-solid: rgba(20, 20, 23, 0.98);',
+    '  --d-bg-opaque: #141417;',
+    '  --d-dot-gap: #1C1C21;',
+    '  --d-card-bg: rgba(246, 238, 224, 0.032);',
+    '  --d-card-border: rgba(242, 190, 66, 0.14);',
+    '  --d-divider: rgba(246, 238, 224, 0.065);',
+    '  --d-border: rgba(242, 190, 66, 0.18);',
+    '  --d-text: #F4EFE6;',
+    '  --d-muted: #B6ADA0;',
+    '  --d-dim: #8A8175;',
+    '  --d-scrollbar: rgba(242, 190, 66, 0.18);',
+    '  --d-scrollbar-hover: rgba(242, 190, 66, 0.32);',
+    '}',
+    ':host([data-theme="washi-light"]) {',
+    '  --d-bg: rgba(250, 247, 240, 0.95);',
+    '  --d-bg-solid: rgba(250, 247, 240, 0.98);',
+    '  --d-bg-opaque: #FAF7F0;',
+    '  --d-dot-gap: #FFFFFF;',
+    '  --d-card-bg: #FFFFFF;',
+    '  --d-card-border: rgba(90, 107, 120, 0.14);',
+    '  --d-divider: rgba(90, 107, 120, 0.09);',
+    '  --d-border: rgba(90, 107, 120, 0.20);',
+    '  --d-text: #1F1B18;',
+    '  --d-muted: #5A534C;',
+    '  --d-dim: #7C7369;',
+    '  --d-scrollbar: rgba(90, 107, 120, 0.20);',
+    '  --d-scrollbar-hover: rgba(90, 107, 120, 0.34);',
+    '}',
+    ':host([data-theme="eclipse"]) {',
+    '  --d-bg: rgba(14, 16, 24, 0.92);',
+    '  --d-bg-solid: rgba(14, 16, 24, 0.98);',
+    '  --d-bg-opaque: #0E1018;',
+    '  --d-dot-gap: #151926;',
+    '  --d-card-bg: rgba(138, 184, 216, 0.036);',
+    '  --d-card-border: rgba(138, 184, 216, 0.13);',
+    '  --d-divider: rgba(138, 184, 216, 0.07);',
+    '  --d-border: rgba(138, 184, 216, 0.18);',
+    '  --d-text: #EEF3FA;',
+    '  --d-muted: #98ACC4;',
+    '  --d-dim: #6E829E;',
+    '  --d-scrollbar: rgba(138, 184, 216, 0.20);',
+    '  --d-scrollbar-hover: rgba(138, 184, 216, 0.34);',
+    '}',
+    ':host([data-theme="eclipse-light"]) {',
+    '  --d-bg: rgba(249, 238, 243, 0.95);',
+    '  --d-bg-solid: rgba(249, 238, 243, 0.98);',
+    '  --d-bg-opaque: #F9EEF3;',
+    '  --d-dot-gap: #FFFFFF;',
+    '  --d-card-bg: rgba(255, 255, 255, 0.88);',
+    '  --d-card-border: rgba(35, 100, 121, 0.13);',
+    '  --d-divider: rgba(35, 100, 121, 0.085);',
+    '  --d-border: rgba(35, 100, 121, 0.19);',
+    '  --d-text: #162B35;',
+    '  --d-muted: #46616E;',
+    '  --d-dim: #6A8390;',
+    '  --d-scrollbar: rgba(35, 100, 121, 0.18);',
+    '  --d-scrollbar-hover: rgba(35, 100, 121, 0.32);',
+    '}',
+    ':host([data-theme="impasto"]) {',
+    '  --d-bg: rgba(18, 22, 28, 0.92);',
+    '  --d-bg-solid: rgba(18, 22, 28, 0.98);',
+    '  --d-bg-opaque: #12161C;',
+    '  --d-dot-gap: #1A2028;',
+    '  --d-card-bg: rgba(94, 156, 148, 0.042);',
+    '  --d-card-border: rgba(94, 156, 148, 0.14);',
+    '  --d-divider: rgba(241, 238, 230, 0.07);',
+    '  --d-border: rgba(94, 156, 148, 0.20);',
+    '  --d-text: #F1EEE6;',
+    '  --d-muted: #9BB0B8;',
+    '  --d-dim: #6D828C;',
+    '  --d-scrollbar: rgba(94, 156, 148, 0.20);',
+    '  --d-scrollbar-hover: rgba(94, 156, 148, 0.34);',
+    '}',
     ':host([data-accent="cobalt"]) { --d-accent: #3B82F6; --d-accent-fg: #F8FAFC; }',
     ':host([data-theme="warm"][data-accent="cobalt"]) { --d-accent: #D97757; --d-accent-fg: #F8FAFC; }',
-    ':host([data-theme="light"][data-accent="cobalt"]) { --d-accent: #2563EB; --d-accent-fg: #FFFFFF; }',
+    ':host([data-theme="forest"][data-accent="cobalt"]) { --d-accent: #10B981; --d-accent-fg: #051610; }',
+    ':host([data-theme="light"][data-accent="cobalt"]), :host([data-theme="paper"][data-accent="cobalt"]), :host([data-effective-light="1"][data-accent="cobalt"]) { --d-accent: #2563EB; --d-accent-fg: #FFFFFF; }',
+    ':host([data-theme="washi"][data-accent="cobalt"]) { --d-accent: #F67D62; --d-accent-fg: #141417; }',
+    ':host([data-theme="washi-light"][data-accent="cobalt"]) { --d-accent: #B03016; --d-accent-fg: #FAF7F0; }',
+    ':host([data-theme="eclipse"][data-accent="cobalt"]) { --d-accent: #F2BF4E; --d-accent-fg: #0E1018; }',
+    ':host([data-theme="eclipse-light"][data-accent="cobalt"]) { --d-accent: #236479; --d-accent-fg: #FFFFFF; }',
+    ':host([data-theme="impasto"][data-accent="cobalt"]) { --d-accent: #D4AE5E; --d-accent-fg: #1A1406; }',
     ':host([data-accent="iris"]) { --d-accent: #8B5CF6; --d-accent-fg: #F8FAFC; }',
-    ':host([data-theme="light"][data-accent="iris"]) { --d-accent: #7C3AED; --d-accent-fg: #FFFFFF; }',
+    ':host([data-theme="light"][data-accent="iris"]), :host([data-theme="paper"][data-accent="iris"]), :host([data-effective-light="1"][data-accent="iris"]) { --d-accent: #7C3AED; --d-accent-fg: #FFFFFF; }',
     ':host([data-accent="amber"]) { --d-accent: #F59E0B; --d-accent-fg: #0B0B0E; }',
-    ':host([data-theme="light"][data-accent="amber"]) { --d-accent: #D97706; --d-accent-fg: #FFFFFF; }',
+    ':host([data-theme="light"][data-accent="amber"]), :host([data-theme="paper"][data-accent="amber"]), :host([data-effective-light="1"][data-accent="amber"]) { --d-accent: #D97706; --d-accent-fg: #FFFFFF; }',
     ':host([data-accent="mono"]) { --d-accent: #E2E8F0; --d-accent-fg: #0B0B0E; }',
-    ':host([data-theme="light"][data-accent="mono"]) { --d-accent: #1E293B; --d-accent-fg: #F8FAFC; }',
+    ':host([data-theme="light"][data-accent="mono"]), :host([data-theme="paper"][data-accent="mono"]), :host([data-effective-light="1"][data-accent="mono"]) { --d-accent: #1E293B; --d-accent-fg: #F8FAFC; }',
     '* { box-sizing: border-box; }',
     'button, input { font-family: inherit; }',
     '::selection { background: color-mix(in srgb, var(--d-accent) 32%, transparent); color: var(--d-text); }',
@@ -776,6 +980,87 @@
     '  border-color: color-mix(in srgb, var(--d-accent) 52%, var(--d-chip-active-border));',
     '  box-shadow: inset 0 1px 0 var(--d-specular);',
     '}',
+    '.showcase-grid {',
+    '  padding: 8px 9px;',
+    '  display: grid;',
+    '  grid-template-columns: repeat(2, minmax(0, 1fr));',
+    '  gap: 6px;',
+    '}',
+    '.showcase-card {',
+    '  position: relative;',
+    '  border: 1px solid var(--d-card-border);',
+    '  background: var(--d-chip-bg);',
+    '  color: var(--d-text);',
+    '  padding: 0 0 7px;',
+    '  border-radius: var(--d-r-ctrl);',
+    '  cursor: pointer;',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  align-items: stretch;',
+    '  gap: 5px;',
+    '  text-align: left;',
+    '  overflow: hidden;',
+    '  min-width: 0;',
+    '  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;',
+    '}',
+    '.showcase-card:hover {',
+    '  border-color: var(--d-border);',
+    '  background: var(--d-hover-bg);',
+    '}',
+    '.showcase-card.active {',
+    '  background: color-mix(in srgb, var(--d-accent) 13%, var(--d-chip-active-bg));',
+    '  border-color: var(--d-accent);',
+    '  box-shadow: inset 0 1px 0 var(--d-specular), 0 0 0 1px color-mix(in srgb, var(--d-accent) 24%, transparent);',
+    '}',
+    '.showcase-strip {',
+    '  display: block;',
+    '  width: 100%;',
+    '  height: 5px;',
+    '  opacity: 0.92;',
+    '}',
+    '.showcase-body {',
+    '  padding: 1px 8px 0;',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  gap: 3px;',
+    '  min-width: 0;',
+    '}',
+    '.showcase-head {',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: space-between;',
+    '  gap: 6px;',
+    '  min-width: 0;',
+    '}',
+    '.showcase-title {',
+    '  font-size: 11.5px;',
+    '  font-weight: 500;',
+    '  line-height: 1.25;',
+    '  color: var(--d-text);',
+    '  white-space: nowrap;',
+    '  overflow: hidden;',
+    '  text-overflow: ellipsis;',
+    '}',
+    '.showcase-dots {',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  gap: 2.5px;',
+    '  flex-shrink: 0;',
+    '}',
+    '.showcase-dot {',
+    '  width: 6px;',
+    '  height: 6px;',
+    '  border-radius: 50%;',
+    '  border: 1px solid var(--d-swatch-border);',
+    '}',
+    '.showcase-sub {',
+    '  font-size: 10px;',
+    '  line-height: 1.25;',
+    '  color: var(--d-muted);',
+    '  white-space: nowrap;',
+    '  overflow: hidden;',
+    '  text-overflow: ellipsis;',
+    '}',
     '.theme-block { padding: 8px 12px; }',
     '.theme-grid {',
     '  display: grid;',
@@ -824,7 +1109,7 @@
     '  width: 5px;',
     '  height: 5px;',
     '  border-radius: 50%;',
-    '  background: var(--tp-bar2);',
+    '  background: var(--tp-bar1);',
     '}',
     '.theme-thumb-main {',
     '  position: relative;',
@@ -852,8 +1137,8 @@
     '  height: 4px;',
     '  width: 36%;',
     '  border-radius: 999px;',
-    '  background: var(--d-accent);',
-    '  box-shadow: 0 0 6px color-mix(in srgb, var(--d-accent) 55%, transparent);',
+    '  background: var(--tp-primary, var(--d-accent));',
+    '  box-shadow: 0 0 6px color-mix(in srgb, var(--tp-primary, var(--d-accent)) 55%, transparent);',
     '}',
     '.theme-name {',
     '  font-size: 11px;',
@@ -967,10 +1252,16 @@
     '.swatch-dot[data-accent-key="amber"] { --swatch-color: #F59E0B; }',
     '.swatch-dot[data-accent-key="mono"] { --swatch-color: #E2E8F0; }',
     ':host([data-theme="warm"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #D97757; }',
-    ':host([data-theme="light"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #2563EB; }',
-    ':host([data-theme="light"]) .swatch-dot[data-accent-key="iris"] { --swatch-color: #7C3AED; }',
-    ':host([data-theme="light"]) .swatch-dot[data-accent-key="amber"] { --swatch-color: #D97706; }',
-    ':host([data-theme="light"]) .swatch-dot[data-accent-key="mono"] { --swatch-color: #1E293B; }',
+    ':host([data-theme="forest"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #10B981; }',
+    ':host([data-theme="light"]) .swatch-dot[data-accent-key="cobalt"], :host([data-theme="paper"]) .swatch-dot[data-accent-key="cobalt"], :host([data-effective-light="1"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #2563EB; }',
+    ':host([data-theme="light"]) .swatch-dot[data-accent-key="iris"], :host([data-theme="paper"]) .swatch-dot[data-accent-key="iris"], :host([data-effective-light="1"]) .swatch-dot[data-accent-key="iris"] { --swatch-color: #7C3AED; }',
+    ':host([data-theme="light"]) .swatch-dot[data-accent-key="amber"], :host([data-theme="paper"]) .swatch-dot[data-accent-key="amber"], :host([data-effective-light="1"]) .swatch-dot[data-accent-key="amber"] { --swatch-color: #D97706; }',
+    ':host([data-theme="light"]) .swatch-dot[data-accent-key="mono"], :host([data-theme="paper"]) .swatch-dot[data-accent-key="mono"], :host([data-effective-light="1"]) .swatch-dot[data-accent-key="mono"] { --swatch-color: #1E293B; }',
+    ':host([data-theme="washi"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #F67D62; }',
+    ':host([data-theme="washi-light"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #B03016; }',
+    ':host([data-theme="eclipse"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #F2BF4E; }',
+    ':host([data-theme="eclipse-light"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #236479; }',
+    ':host([data-theme="impasto"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #D4AE5E; }',
     '.swatch-custom-slot {',
     '  position: relative;',
     '  width: 24px;',
@@ -1042,7 +1333,7 @@
     '  background: color-mix(in srgb, var(--d-accent) 85%, var(--d-bg-opaque));',
     '  border-color: color-mix(in srgb, var(--d-accent) 92%, transparent);',
     '}',
-    ':host([data-theme="light"]) .switch[aria-checked="true"] {',
+    ':host([data-theme="light"]) .switch[aria-checked="true"], :host([data-effective-light="1"]) .switch[aria-checked="true"] {',
     '  background: color-mix(in srgb, var(--d-accent) 85%, var(--d-bg-opaque));',
     '  border-color: var(--d-accent);',
     '}',
@@ -1262,7 +1553,7 @@
     '.role-chip[data-role="d"] { --role-dot: #d7dfef; }',
     '.role-chip[data-role="w"] { --role-dot: #4e6fff; }',
     '.role-chip[data-role="m"] { --role-dot: #f2b84b; }',
-    ':host([data-theme="light"]) .role-chip[data-role="d"] { --role-dot: #64748B; }',
+    ':host([data-theme="light"]) .role-chip[data-role="d"], :host([data-effective-light="1"]) .role-chip[data-role="d"] { --role-dot: #64748B; }',
     '.habitat-block {',
     '  padding: 8px 12px 9px;',
     '  display: flex;',
@@ -1442,6 +1733,107 @@
     '  font-family: var(--d-font-sans);',
     '  color: var(--d-err);',
     '}',
+    '.bg-mode-block {',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  gap: 6px;',
+    '  padding: 2px 0;',
+    '}',
+    '.wallpaper-drop {',
+    '  position: relative;',
+    '  border: 1px dashed var(--d-border);',
+    '  border-radius: var(--d-r-ctrl);',
+    '  background: var(--d-input-bg);',
+    '  min-height: 76px;',
+    '  overflow: hidden;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  cursor: pointer;',
+    '  transition: border-color 0.15s ease, background 0.15s ease;',
+    '}',
+    '.wallpaper-drop:hover, .wallpaper-drop.is-dragover {',
+    '  border-color: var(--d-accent);',
+    '  background: color-mix(in srgb, var(--d-accent) 8%, var(--d-input-bg));',
+    '}',
+    '.wallpaper-thumb {',
+    '  width: 100%;',
+    '  height: 82px;',
+    '  object-fit: cover;',
+    '  display: block;',
+    '}',
+    '.wallpaper-thumb.is-hidden { display: none; }',
+    '.wallpaper-empty {',
+    '  padding: 12px 10px;',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  align-items: center;',
+    '  gap: 3px;',
+    '  text-align: center;',
+    '}',
+    '.wallpaper-empty.is-hidden { display: none; }',
+    '.wallpaper-empty-title {',
+    '  font-size: 11.5px;',
+    '  font-weight: 500;',
+    '  color: var(--d-text);',
+    '}',
+    '.wallpaper-empty-sub {',
+    '  font-size: 10px;',
+    '  color: var(--d-dim);',
+    '}',
+    '.wallpaper-actions {',
+    '  display: flex;',
+    '  align-items: center;',
+    '  gap: 6px;',
+    '  margin-top: 2px;',
+    '}',
+    '.wallpaper-btn {',
+    '  flex: 1;',
+    '  height: 24px;',
+    '  padding: 0 8px;',
+    '  border-radius: var(--d-r-item);',
+    '  border: 1px solid var(--d-card-border);',
+    '  background: var(--d-seg-bg);',
+    '  color: var(--d-text);',
+    '  font-size: 11px;',
+    '  font-weight: 500;',
+    '  cursor: pointer;',
+    '  transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;',
+    '}',
+    '.wallpaper-btn:hover:not(:disabled) { background: var(--d-hover-bg); border-color: var(--d-border); }',
+    '.wallpaper-btn:disabled { opacity: 0.42; cursor: not-allowed; }',
+    '.wallpaper-btn-clear { flex: 0 0 auto; color: var(--d-muted); }',
+    '.wallpaper-file-input { display: none; }',
+    '.palette-strip {',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: space-between;',
+    '  gap: 8px;',
+    '  padding: 4px 0 2px;',
+    '}',
+    '.palette-strip.is-hidden { display: none; }',
+    '.palette-dots {',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  gap: 5px;',
+    '}',
+    '.palette-dot {',
+    '  width: 14px;',
+    '  height: 14px;',
+    '  border-radius: 50%;',
+    '  border: 1px solid var(--d-swatch-border);',
+    '  flex-shrink: 0;',
+    '}',
+    '.palette-mode-badge {',
+    '  font-size: 10px;',
+    '  font-weight: 500;',
+    '  color: var(--d-muted);',
+    '  padding: 2px 6px;',
+    '  border-radius: 999px;',
+    '  background: var(--d-seg-bg);',
+    '  border: 1px solid var(--d-card-border);',
+    '  white-space: nowrap;',
+    '}',
     '@media (prefers-reduced-motion: reduce) {',
     '  *, *::before, *::after {',
     '    transition-duration: 0.001ms !important;',
@@ -1463,6 +1855,8 @@
       accent: {},
       corners: {},
       bubbleStyle: {},
+      bgMode: {},
+      bgTone: {},
       fontFamily: {},
       readingWidth: {},
       surfaceBlur: {},
@@ -1543,8 +1937,11 @@
     var onPreviewConfig = typeof options.onPreviewConfig === 'function' ? options.onPreviewConfig : null;
     var onPatchConfig = typeof options.onPatchConfig === 'function' ? options.onPatchConfig : function() {};
     var onResetConfig = typeof options.onResetConfig === 'function' ? options.onResetConfig : function() {};
+    var onSetWallpaper = typeof options.onSetWallpaper === 'function' ? options.onSetWallpaper : null;
+    var onClearWallpaper = typeof options.onClearWallpaper === 'function' ? options.onClearWallpaper : null;
+    var getWallpaperAsset = typeof options.getWallpaperAsset === 'function' ? options.getWallpaperAsset : function() { return { id: '', dataUrl: '' }; };
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.1.5';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.0';
 
     var host = null;
     var shadow = null;
@@ -1566,6 +1963,24 @@
     var auraToneInner = null;
     var pulseSubWrap = null;
     var pulseSubInner = null;
+
+    var bgWallpaperWrap = null;
+    var bgWallpaperInner = null;
+    var bgCommonWrap = null;
+    var bgCommonInner = null;
+    var bgBlurWrap = null;
+    var bgBlurInner = null;
+    var bgAdaptiveSubWrap = null;
+    var bgAdaptiveSubInner = null;
+    var bgWallpaperFileInput = null;
+    var bgWallpaperDropEl = null;
+    var bgWallpaperThumbEl = null;
+    var bgWallpaperEmptyEl = null;
+    var bgWallpaperPickBtn = null;
+    var bgWallpaperClearBtn = null;
+    var bgPaletteRowEl = null;
+    var bgPaletteDotsEl = [];
+    var bgPaletteModeEl = null;
 
     var accentNameEl = null;
     var accentClearBtn = null;
@@ -1591,6 +2006,7 @@
     var currentConfig = {};
     var buttonsByKey = createButtonBuckets();
     var presetButtons = {};
+    var showcaseButtons = {};
     var mascotRoleButtons = {};
     var mascotActionButtons = {};
     var switchesByKey = {};
@@ -1735,7 +2151,21 @@
 
     function syncThemeAttrs(cfg) {
       if (!host) return;
-      host.setAttribute('data-theme', cfg.theme || 'obsidian');
+      var themeName = cfg.theme || 'obsidian';
+      var baseLight = isLightTheme(themeName);
+      var effectiveLight = baseLight;
+      if (cfg.bgMode === 'wallpaper' && cfg.bgAutoPalette !== false && cfg.bgPalette) {
+        var tone = cfg.bgTone || 'auto';
+        effectiveLight = tone === 'light'
+          ? true
+          : (tone === 'dark' ? false : cfg.bgPalette.mode === 'light');
+      }
+      host.setAttribute('data-theme', themeName);
+      if (effectiveLight) {
+        host.setAttribute('data-effective-light', '1');
+      } else {
+        host.removeAttribute('data-effective-light');
+      }
       host.setAttribute('data-accent', cfg.accent || 'cobalt');
       host.setAttribute('data-corners', cfg.corners || 'balanced');
       host.setAttribute('data-blur', cfg.surfaceBlur || 'standard');
@@ -1757,7 +2187,7 @@
         spec.input.value = String(clamped);
       }
       spec.input.style.setProperty('--pct', pct.toFixed(1) + '%');
-      spec.valueEl.textContent = clamped + '%';
+      spec.valueEl.textContent = clamped + (spec.unit || '%');
     }
 
     function setActiveTab(tabId, moveFocus) {
@@ -1797,6 +2227,13 @@
         }
       }
       return true;
+    }
+
+    function isShowcaseActive(item, cfg) {
+      if (!cfg) return false;
+      return cfg.bgMode === 'shader' &&
+        cfg.theme === item.patch.theme &&
+        cfg.bgShader === item.patch.bgShader;
     }
 
     function syncAccentDisplay(cfg, customHex) {
@@ -1859,6 +2296,14 @@
         btn.setAttribute('aria-pressed', matched ? 'true' : 'false');
       });
 
+      SHOWCASE_THEMES.forEach(function(item) {
+        var card = showcaseButtons[item.id];
+        if (!card) return;
+        var matched = isShowcaseActive(item, currentConfig);
+        card.classList.toggle('active', matched);
+        card.setAttribute('aria-pressed', matched ? 'true' : 'false');
+      });
+
       syncAccentDisplay(currentConfig, customHex);
 
       if (auraToneNameEl) {
@@ -1917,6 +2362,55 @@
       setCollapseState(rippleInteractiveOnlyWrap, rippleInteractiveOnlyInner, rippleOn && ripplePointerOn);
       setCollapseState(auraToneWrap, auraToneInner, auraOn || rippleOn);
       setCollapseState(pulseSubWrap, pulseSubInner, pulseOn);
+
+      var bgModeVal = currentConfig.bgMode || 'none';
+      var bgAutoPaletteOn = currentConfig.bgAutoPalette !== false;
+      setCollapseState(bgWallpaperWrap, bgWallpaperInner, bgModeVal === 'wallpaper');
+      setCollapseState(bgAdaptiveSubWrap, bgAdaptiveSubInner, bgModeVal === 'wallpaper' && bgAutoPaletteOn);
+      setCollapseState(bgCommonWrap, bgCommonInner, bgModeVal !== 'none');
+      setCollapseState(bgBlurWrap, bgBlurInner, bgModeVal === 'wallpaper');
+
+      var wpAsset = getWallpaperAsset();
+      var hasWp = Boolean(wpAsset && wpAsset.dataUrl);
+      if (bgWallpaperThumbEl) {
+        if (hasWp) {
+          if (bgWallpaperThumbEl.getAttribute('src') !== wpAsset.dataUrl) {
+            bgWallpaperThumbEl.src = wpAsset.dataUrl;
+          }
+          bgWallpaperThumbEl.classList.remove('is-hidden');
+        } else {
+          bgWallpaperThumbEl.removeAttribute('src');
+          bgWallpaperThumbEl.classList.add('is-hidden');
+        }
+      }
+      if (bgWallpaperEmptyEl) {
+        bgWallpaperEmptyEl.classList.toggle('is-hidden', hasWp);
+      }
+      if (bgWallpaperPickBtn) {
+        bgWallpaperPickBtn.textContent = hasWp ? '更换图片' : '选择图片';
+      }
+      if (bgWallpaperClearBtn) {
+        bgWallpaperClearBtn.disabled = !hasWp;
+      }
+
+      var pal = currentConfig.bgPalette;
+      if (bgPaletteRowEl) {
+        if (pal && typeof pal === 'object') {
+          var palKeys = ['surface', 'primary', 'secondary', 'c1', 'c3'];
+          for (var pi = 0; pi < bgPaletteDotsEl.length; pi++) {
+            var dotEl = bgPaletteDotsEl[pi];
+            var hexVal = normalizeHex(pal[palKeys[pi]]) || '#3B82F6';
+            dotEl.style.backgroundColor = hexVal;
+            dotEl.title = palKeys[pi] + ': ' + hexVal;
+          }
+          if (bgPaletteModeEl) {
+            bgPaletteModeEl.textContent = pal.mode === 'light' ? '偏浅' : '偏深';
+          }
+          bgPaletteRowEl.classList.remove('is-hidden');
+        } else {
+          bgPaletteRowEl.classList.add('is-hidden');
+        }
+      }
     }
 
     function buildGroup(title) {
@@ -1951,6 +2445,47 @@
       return grid;
     }
 
+    function buildShowcaseGrid() {
+      var grid = el('div', 'showcase-grid');
+      grid.setAttribute('aria-label', 'AgyTheme 示例主题');
+      SHOWCASE_THEMES.forEach(function(item) {
+        var card = el('button', 'showcase-card');
+        card.type = 'button';
+        card.setAttribute('aria-pressed', 'false');
+        card.setAttribute('aria-label', item.label + ' - ' + item.subtitle);
+
+        var strip = el('span', 'showcase-strip');
+        strip.setAttribute('aria-hidden', 'true');
+        strip.style.background = 'linear-gradient(90deg, ' + item.dots[0] + ' 0%, ' + item.dots[1] + ' 55%, ' + item.dots[2] + ' 100%)';
+
+        var body = el('span', 'showcase-body');
+        var head = el('span', 'showcase-head');
+        head.appendChild(el('span', 'showcase-title', item.label));
+
+        var dots = el('span', 'showcase-dots');
+        dots.setAttribute('aria-hidden', 'true');
+        for (var i = 0; i < item.dots.length; i++) {
+          var dot = el('span', 'showcase-dot');
+          dot.style.backgroundColor = item.dots[i];
+          dots.appendChild(dot);
+        }
+        head.appendChild(dots);
+
+        body.appendChild(head);
+        body.appendChild(el('span', 'showcase-sub', item.subtitle));
+
+        card.appendChild(strip);
+        card.appendChild(body);
+        card.addEventListener('click', function() {
+          invokePatch(Object.assign({}, item.patch));
+          showFooterStatus('已应用「' + item.label + '」', 'ok', 1600);
+        });
+        showcaseButtons[item.id] = card;
+        grid.appendChild(card);
+      });
+      return grid;
+    }
+
     function buildThemeCards() {
       var block = el('div', 'theme-block');
       var grid = el('div', 'theme-grid');
@@ -1973,6 +2508,7 @@
         card.style.setProperty('--tp-surface', pal.surface);
         card.style.setProperty('--tp-bar1', pal.bar1);
         card.style.setProperty('--tp-bar2', pal.bar2);
+        card.style.setProperty('--tp-primary', pal.primary);
         card.style.setProperty('--tp-border', pal.border);
 
         var thumb = el('span', 'theme-thumb');
@@ -2301,11 +2837,12 @@
       return row;
     }
 
-    function buildSlider(title, key, min, max, fallback) {
+    function buildSlider(title, key, min, max, fallback, unit) {
+      var unitSuffix = typeof unit === 'string' ? unit : '%';
       var row = el('div', 'slider-row');
       var head = el('div', 'slider-head');
       head.appendChild(el('span', 'row-title', title));
-      var valueEl = el('span', 'slider-val', fallback + '%');
+      var valueEl = el('span', 'slider-val', fallback + unitSuffix);
       head.appendChild(valueEl);
 
       var input = el('input', 'slider');
@@ -2316,7 +2853,7 @@
       input.value = String(fallback);
       input.setAttribute('aria-label', title);
 
-      var spec = { input: input, valueEl: valueEl, min: min, max: max, fallback: fallback };
+      var spec = { input: input, valueEl: valueEl, min: min, max: max, fallback: fallback, unit: unitSuffix };
       slidersByKey[key] = spec;
 
       function startDrag() {
@@ -2525,6 +3062,174 @@
       showFooterStatus('已导入配置', 'ok', 1600);
     }
 
+    function handleWallpaperFile(file) {
+      if (!file) return;
+      if (file.type && !/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+        showFooterStatus('仅支持 PNG/JPG/WebP/GIF', 'err', 2000);
+        return;
+      }
+      var palMod = (typeof __modules !== 'undefined' && __modules && __modules.wallpaperPalette)
+        ? __modules.wallpaperPalette
+        : (typeof window !== 'undefined' && window.__agyGuisePalette ? window.__agyGuisePalette : null);
+      if (!palMod || typeof palMod.compressImageFile !== 'function') {
+        showFooterStatus('取色模块未就绪', 'err', 2000);
+        return;
+      }
+      showFooterStatus('正在处理壁纸...', 'ok', 4000);
+      palMod.compressImageFile(file, { maxEdge: 1920, quality: 0.86 }, function(err, res) {
+        if (err || !res || !res.dataUrl) {
+          showFooterStatus('壁纸处理失败', 'err', 2200);
+          return;
+        }
+        var nextPatch = { bgMode: 'wallpaper', bgPalette: res.palette || null };
+        if (onSetWallpaper) {
+          onSetWallpaper(res.dataUrl, res.palette || null, nextPatch);
+        } else {
+          invokePatch(nextPatch);
+        }
+        showFooterStatus('已更新壁纸', 'ok', 1600);
+      });
+    }
+
+    function buildBgSection() {
+      var grpBg = buildGroup('主题背景与壁纸');
+
+      var modeBlock = el('div', 'bg-mode-block');
+      var modeHead = el('div', 'row');
+      modeHead.appendChild(el('span', 'row-title', '背景模式'));
+      modeBlock.appendChild(modeHead);
+      modeBlock.appendChild(buildSegmentedControl('bgMode', '背景模式', BG_MODES, true, null));
+      grpBg.card.appendChild(wrapCardRow(modeBlock, false));
+
+      var wpSubBox = el('div', 'aura-sub-box');
+      var wpIndent = el('div', 'sub-indent');
+
+      bgWallpaperFileInput = el('input', 'wallpaper-file-input');
+      bgWallpaperFileInput.type = 'file';
+      bgWallpaperFileInput.accept = 'image/png,image/jpeg,image/webp,image/gif';
+      bgWallpaperFileInput.tabIndex = -1;
+      bgWallpaperFileInput.setAttribute('aria-hidden', 'true');
+      bgWallpaperFileInput.addEventListener('change', function() {
+        var f = bgWallpaperFileInput.files && bgWallpaperFileInput.files[0];
+        bgWallpaperFileInput.value = '';
+        if (f) handleWallpaperFile(f);
+      });
+      wpIndent.appendChild(bgWallpaperFileInput);
+
+      bgWallpaperDropEl = el('div', 'wallpaper-drop');
+      bgWallpaperDropEl.setAttribute('role', 'button');
+      bgWallpaperDropEl.tabIndex = 0;
+      bgWallpaperDropEl.setAttribute('aria-label', '选择或拖拽上传壁纸图片');
+
+      bgWallpaperThumbEl = el('img', 'wallpaper-thumb is-hidden');
+      bgWallpaperThumbEl.alt = '当前壁纸预览';
+
+      bgWallpaperEmptyEl = el('div', 'wallpaper-empty');
+      bgWallpaperEmptyEl.appendChild(el('span', 'wallpaper-empty-title', '点击或拖拽图片到此处'));
+      bgWallpaperEmptyEl.appendChild(el('span', 'wallpaper-empty-sub', '支持 PNG、JPG、WebP、GIF'));
+
+      bgWallpaperDropEl.appendChild(bgWallpaperThumbEl);
+      bgWallpaperDropEl.appendChild(bgWallpaperEmptyEl);
+
+      bgWallpaperDropEl.addEventListener('click', function() {
+        if (bgWallpaperFileInput) bgWallpaperFileInput.click();
+      });
+      bgWallpaperDropEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (bgWallpaperFileInput) bgWallpaperFileInput.click();
+        }
+      });
+      bgWallpaperDropEl.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        bgWallpaperDropEl.classList.add('is-dragover');
+      });
+      bgWallpaperDropEl.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        bgWallpaperDropEl.classList.remove('is-dragover');
+      });
+      bgWallpaperDropEl.addEventListener('drop', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        bgWallpaperDropEl.classList.remove('is-dragover');
+        var files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) handleWallpaperFile(files[0]);
+      });
+      wpIndent.appendChild(bgWallpaperDropEl);
+
+      var wpActions = el('div', 'wallpaper-actions');
+      bgWallpaperPickBtn = el('button', 'wallpaper-btn', '选择图片');
+      bgWallpaperPickBtn.type = 'button';
+      bgWallpaperPickBtn.addEventListener('click', function() {
+        if (bgWallpaperFileInput) bgWallpaperFileInput.click();
+      });
+      bgWallpaperClearBtn = el('button', 'wallpaper-btn wallpaper-btn-clear', '清除');
+      bgWallpaperClearBtn.type = 'button';
+      bgWallpaperClearBtn.disabled = true;
+      bgWallpaperClearBtn.addEventListener('click', function() {
+        var clearPatch = { bgMode: 'none', bgPalette: null };
+        if (onClearWallpaper) {
+          onClearWallpaper(clearPatch);
+        } else {
+          invokePatch(clearPatch);
+        }
+        showFooterStatus('已清除壁纸', 'ok', 1600);
+      });
+      wpActions.appendChild(bgWallpaperPickBtn);
+      wpActions.appendChild(bgWallpaperClearBtn);
+      wpIndent.appendChild(wpActions);
+
+      bgPaletteRowEl = el('div', 'palette-strip is-hidden');
+      var dotsWrap = el('div', 'palette-dots');
+      bgPaletteDotsEl = [];
+      for (var d = 0; d < 5; d++) {
+        var dot = el('span', 'palette-dot');
+        bgPaletteDotsEl.push(dot);
+        dotsWrap.appendChild(dot);
+      }
+      bgPaletteModeEl = el('span', 'palette-mode-badge', '偏深');
+      bgPaletteRowEl.appendChild(dotsWrap);
+      bgPaletteRowEl.appendChild(bgPaletteModeEl);
+      wpIndent.appendChild(bgPaletteRowEl);
+
+      wpIndent.appendChild(buildToggle('自动适配图片配色', '根据壁纸取色自动生成和谐表面与高亮', 'bgAutoPalette', true));
+
+      var adaptiveSubBox = el('div', 'bg-mode-block');
+      var toneHead = el('div', 'row');
+      toneHead.appendChild(el('span', 'row-title', '明暗基调'));
+      adaptiveSubBox.appendChild(toneHead);
+      adaptiveSubBox.appendChild(buildSegmentedControl('bgTone', '明暗基调', BG_TONES, true, null));
+      adaptiveSubBox.appendChild(buildSlider('配色融合强度', 'bgTintStrength', 0, 100, 75, '%'));
+      var adaptiveBlock = buildCollapseBlock(adaptiveSubBox);
+      bgAdaptiveSubWrap = adaptiveBlock.wrap;
+      bgAdaptiveSubInner = adaptiveBlock.inner;
+      wpIndent.appendChild(bgAdaptiveSubWrap);
+
+      wpSubBox.appendChild(wpIndent);
+      var wpBlock = buildCollapseBlock(wpSubBox);
+      bgWallpaperWrap = wpBlock.wrap;
+      bgWallpaperInner = wpBlock.inner;
+      grpBg.card.appendChild(bgWallpaperWrap);
+
+      var commonSubBox = el('div', 'aura-sub-box');
+      var commonIndent = el('div', 'sub-indent');
+      commonIndent.appendChild(buildSlider('背景透出度', 'bgOpacity', 10, 95, 55, '%'));
+      var bgBlurBlock = buildCollapseBlock(buildSlider('背景模糊', 'bgBlur', 0, 24, 4, 'px'));
+      bgBlurWrap = bgBlurBlock.wrap;
+      bgBlurWrap.classList.add('sub-collapse-row');
+      bgBlurInner = bgBlurBlock.inner;
+      commonIndent.appendChild(bgBlurWrap);
+      commonSubBox.appendChild(commonIndent);
+      var commonBlock = buildCollapseBlock(commonSubBox);
+      bgCommonWrap = commonBlock.wrap;
+      bgCommonInner = commonBlock.inner;
+      grpBg.card.appendChild(bgCommonWrap);
+
+      return grpBg.group;
+    }
+
     function buildAppearanceTab() {
       var pane = el('div', 'tab-panel');
       pane.id = 'agy-panel-appearance';
@@ -2535,12 +3240,18 @@
       grpPreset.card.appendChild(buildPresetGrid());
       pane.appendChild(grpPreset.group);
 
+      var grpShowcase = buildGroup('AgyTheme 示例主题');
+      grpShowcase.card.appendChild(buildShowcaseGrid());
+      pane.appendChild(grpShowcase.group);
+
       var grpColor = buildGroup('主题与色彩');
       grpColor.card.appendChild(buildThemeCards());
       grpColor.card.appendChild(wrapCardRow(buildCornerSeg(), true));
       grpColor.card.appendChild(wrapCardRow(buildAccentRow(), true));
       grpColor.card.appendChild(wrapCardRow(buildSegmentedRow('气泡', 'bubbleStyle', BUBBLE_STYLES), true));
       pane.appendChild(grpColor.group);
+
+      pane.appendChild(buildBgSection());
 
       var grpRead = buildGroup('阅读与材质');
       grpRead.card.appendChild(wrapCardRow(buildSegmentedRow('字体', 'fontFamily', FONT_FAMILIES), false));
@@ -2916,12 +3627,18 @@
         rippleCharsetWrap = rippleCharsetInner = null;
         rippleInteractiveOnlyWrap = rippleInteractiveOnlyInner = null;
         auraToneWrap = auraToneInner = pulseSubWrap = pulseSubInner = null;
+        bgWallpaperWrap = bgWallpaperInner = null;
+        bgCommonWrap = bgCommonInner = bgBlurWrap = bgBlurInner = bgAdaptiveSubWrap = bgAdaptiveSubInner = null;
+        bgWallpaperFileInput = bgWallpaperDropEl = bgWallpaperThumbEl = bgWallpaperEmptyEl = null;
+        bgWallpaperPickBtn = bgWallpaperClearBtn = bgPaletteRowEl = bgPaletteModeEl = null;
+        bgPaletteDotsEl = [];
         accentNameEl = accentClearBtn = customAccentBtn = customAccentPip = customAccentInput = null;
         auraToneNameEl = mascotBadgeEl = habitatNameEl = mascotActionHintEl = null;
         importBarWrap = importBarInner = importInput = importFileInput = importBtn = exportBtn = null;
         resetBtn = metaHintEl = null;
         buttonsByKey = createButtonBuckets();
         presetButtons = {};
+        showcaseButtons = {};
         mascotRoleButtons = {};
         mascotActionButtons = {};
         switchesByKey = {};

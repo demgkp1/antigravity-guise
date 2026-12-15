@@ -18,6 +18,11 @@ import {
   writeConfig,
 } from '../config/store.mjs';
 import {
+  clearWallpaper,
+  readWallpaper,
+  writeWallpaper,
+} from '../config/wallpaper-store.mjs';
+import {
   BINDING_NAME,
   TEARDOWN_EXPRESSION,
   buildInjectionBundle,
@@ -119,6 +124,33 @@ function buildUpdateConfigExpression(config) {
   }
   return false;
 })();`;
+}
+
+function buildSetWallpaperAssetExpression(asset) {
+  const idJson = serializeBootstrapJson(asset && typeof asset.id === 'string' ? asset.id : '');
+  const dataUrlJson = serializeBootstrapJson(
+    asset && typeof asset.dataUrl === 'string' ? asset.dataUrl : '',
+  );
+  return `(function() {
+  if (typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.setWallpaperAsset === 'function') {
+    window.__agyGuise.setWallpaperAsset(${idJson}, ${dataUrlJson});
+    return true;
+  }
+  return false;
+})();`;
+}
+
+async function pushWallpaperToClient(client, asset) {
+  if (!client || !client.connected) return false;
+  const expression = buildSetWallpaperAssetExpression(asset);
+  const res = await client.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+  });
+  if (res?.exceptionDetails) {
+    return false;
+  }
+  return Boolean(res?.result?.value);
 }
 
 async function registerPersistentScript(client, expression, previousIdentifier = null) {
@@ -242,6 +274,10 @@ export async function runOnce(options = {}) {
         failed += 1;
       } else {
         injected += 1;
+        const asset = readWallpaper(opts.configDir);
+        if (asset || config.bgWallpaperId) {
+          await pushWallpaperToClient(client, asset).catch(() => {});
+        }
       }
       results.push({ id: target.id, title: target.title, url: target.url, ...outcome });
     } catch (err) {
@@ -454,6 +490,30 @@ export async function startDaemon(options = {}) {
     }
   };
 
+  const pushWallpaperToTarget = async (target, asset) => {
+    if (stopped) return false;
+    const client =
+      target && typeof target.send === 'function'
+        ? target
+        : target?.client || (target?.id ? sessions.get(target.id)?.client : null);
+    if (!client || !client.connected) return false;
+    return pushWallpaperToClient(client, asset);
+  };
+
+  const broadcastWallpaperAsset = async (asset) => {
+    const activeSessions = [...sessions.entries()];
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected) return;
+        try {
+          await pushWallpaperToTarget(session.target, asset);
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to push wallpaper to target ${targetId}`, err);
+        }
+      }),
+    );
+  };
+
   const broadcastConfigUpdate = async (nextConfig) => {
     const serialized = JSON.stringify(nextConfig);
     if (serialized === lastConfigSerialized) return;
@@ -482,11 +542,21 @@ export async function startDaemon(options = {}) {
             returnByValue: true,
           });
           if (res?.result?.value !== true) {
-            await evaluateWithDeferRetry(
+            const reinjectOutcome = await evaluateWithDeferRetry(
               session.client,
               currentBundle.expression,
               () => stopped,
             );
+            if (
+              reinjectOutcome.status !== 'error' &&
+              reinjectOutcome.status !== 'aborted' &&
+              reinjectOutcome.status !== 'skipped-non-host'
+            ) {
+              const asset = readWallpaper(opts.configDir);
+              if (asset) {
+                await pushWallpaperToTarget(session.target, asset).catch(() => {});
+              }
+            }
           }
         } catch (err) {
           logMessage(opts.logger, 'warn', `Failed to update config on target ${targetId}`, err);
@@ -513,6 +583,24 @@ export async function startDaemon(options = {}) {
         await broadcastConfigUpdate(nextConfig);
       } else if (payload.type === 'resetConfig') {
         const nextConfig = resetConfig(opts.configPath);
+        await broadcastConfigUpdate(nextConfig);
+      } else if (payload.type === 'setWallpaper') {
+        const saved = writeWallpaper(payload.dataUrl, opts.configDir);
+        const basePatch =
+          payload.patch && typeof payload.patch === 'object' && !Array.isArray(payload.patch)
+            ? payload.patch
+            : {};
+        const nextConfig = writeConfig({ ...basePatch, bgWallpaperId: saved.id }, opts.configPath);
+        await broadcastWallpaperAsset(saved);
+        await broadcastConfigUpdate(nextConfig);
+      } else if (payload.type === 'clearWallpaper') {
+        clearWallpaper(opts.configDir);
+        const basePatch =
+          payload.patch && typeof payload.patch === 'object' && !Array.isArray(payload.patch)
+            ? payload.patch
+            : {};
+        const nextConfig = writeConfig({ ...basePatch, bgWallpaperId: '' }, opts.configPath);
+        await broadcastWallpaperAsset(null);
         await broadcastConfigUpdate(nextConfig);
       }
     } catch (err) {
@@ -580,6 +668,12 @@ export async function startDaemon(options = {}) {
       if (outcome.status === 'injected' || outcome.status === 'updated') {
         retryBackoff.delete(target.id);
         logMessage(opts.logger, 'info', `Injected target ${target.id} (${outcome.status})`);
+        const initialAsset = readWallpaper(opts.configDir);
+        if (initialAsset || currentConfig.bgWallpaperId) {
+          void pushWallpaperToTarget(target, initialAsset).catch((err) => {
+            logMessage(opts.logger, 'warn', `Failed to push initial wallpaper to target ${target.id}`, err);
+          });
+        }
         client.on('Page.loadEventFired', () => {
           if (stopped || !client.connected || sessions.get(target.id) !== session) return;
           if (session.loadCheckTimer) {
@@ -613,6 +707,12 @@ export async function startDaemon(options = {}) {
                   'info',
                   `Re-injected target ${target.id} after load (${reloadOutcome.status})`,
                 );
+                const reloadAsset = readWallpaper(opts.configDir);
+                if (reloadAsset || currentConfig.bgWallpaperId) {
+                  void pushWallpaperToTarget(target, reloadAsset).catch((err) => {
+                    logMessage(opts.logger, 'warn', `Failed to push wallpaper after reload to target ${target.id}`, err);
+                  });
+                }
               } else {
                 closeTargetSession(target.id);
                 recordTargetRetry(target, reloadOutcome.status, reloadOutcome.error);
@@ -855,6 +955,10 @@ export async function startDaemon(options = {}) {
     async broadcastNow(nextConfig) {
       if (stopped || !nextConfig || typeof nextConfig !== 'object') return;
       await broadcastConfigUpdate(sanitizeConfig(nextConfig));
+    },
+    async broadcastWallpaperNow(asset) {
+      if (stopped) return;
+      await broadcastWallpaperAsset(asset ?? null);
     },
     async triggerMascotAction(action) {
       if (stopped) {

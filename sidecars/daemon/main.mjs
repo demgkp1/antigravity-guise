@@ -8,6 +8,11 @@ import {
   resetConfig,
   writeConfig,
 } from '../../src/config/store.mjs';
+import {
+  clearWallpaper,
+  readWallpaper,
+  writeWallpaper,
+} from '../../src/config/wallpaper-store.mjs';
 import { startDaemon } from '../../src/daemon/index.mjs';
 import { parsePanelPort, startPanelServer } from '../../src/panel/server.mjs';
 
@@ -142,11 +147,15 @@ async function main() {
         readConfig: () => readConfig(configPath),
         writeConfig: (patch) => writeConfig(patch, configPath),
         resetConfig: () => resetConfig(configPath),
+        readWallpaper: () => readWallpaper(configDir),
+        writeWallpaper: (dataUrl) => writeWallpaper(dataUrl, configDir),
+        clearWallpaper: () => clearWallpaper(configDir),
         getRuntimeState: () =>
           daemon
             ? daemon.getState()
             : { connected: false, port: null, targetCount: 0, targets: [] },
         onConfigUpdated: (cfg) => (daemon ? daemon.broadcastNow(cfg) : undefined),
+        onWallpaperUpdated: (asset) => (daemon ? daemon.broadcastWallpaperNow(asset) : undefined),
         triggerMascotAction: (action) =>
           daemon
             ? daemon.triggerMascotAction(action)

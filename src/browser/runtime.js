@@ -34,7 +34,7 @@
 
   function mountRuntime() {
 
-  var version = bootstrap.version || '0.1.5';
+  var version = bootstrap.version || '0.2.0';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';
@@ -79,7 +79,18 @@
     mascot: 'quad-minis',
     mascotHabitat: 'auto',
     pulseSkin: true,
-    pulseCompact: false
+    pulseCompact: false,
+    bgMode: 'none',
+    bgShader: 'eclipse',
+    bgShaderSpeed: 'normal',
+    bgShaderQuality: 'balanced',
+    bgWallpaperId: '',
+    bgOpacity: 55,
+    bgBlur: 4,
+    bgAutoPalette: true,
+    bgTintStrength: 75,
+    bgTone: 'auto',
+    bgPalette: null
   };
   var DEFAULTS = Object.assign(
     {},
@@ -91,15 +102,74 @@
     '--primary', '--primary-foreground', '--link', '--color-primary',
     '--guise-prism', '--guise-prism-c1', '--guise-prism-c2', '--guise-prism-c3', '--guise-prism-c4'
   ];
-  var ROOT_STYLE_PROPS = ['--guise-chat-scale', '--guise-blur'].concat(CUSTOM_ACCENT_PROPS);
+  var ADAPTIVE_PROP_MAP = [
+    ['--guise-tonal-0', 'tonal0'],
+    ['--guise-tonal-1', 'tonal1'],
+    ['--guise-tonal-2', 'tonal2'],
+    ['--guise-tonal-3', 'tonal3'],
+    ['--guise-tonal-4', 'tonal4'],
+    ['--body-background', 'bodyBackground'],
+    ['--shell', 'shell'],
+    ['--shell-canvas', 'shellCanvas'],
+    ['--background', 'background'],
+    ['--content', 'content'],
+    ['--sidebar', 'sidebar'],
+    ['--card', 'card'],
+    ['--card-border', 'cardBorder'],
+    ['--border', 'border'],
+    ['--muted', 'muted'],
+    ['--secondary', 'secondary'],
+    ['--popover', 'popover'],
+    ['--popover-foreground', 'popoverForeground'],
+    ['--foreground', 'foreground'],
+    ['--secondary-foreground', 'secondaryForeground'],
+    ['--muted-foreground', 'mutedForeground'],
+    ['--placeholder', 'placeholder'],
+    ['--scrim', 'scrim'],
+    ['--guise-cg', 'cg'],
+    ['--guise-pill-bg', 'pillBg'],
+    ['--guise-bubble', 'bubble'],
+    ['--guise-popover-bg', 'popoverBg'],
+    ['--guise-menu-bg', 'menuBg'],
+    ['--guise-menu-bd', 'menuBd'],
+    ['--guise-code-bg', 'codeBg'],
+    ['--primary', 'primary'],
+    ['--primary-foreground', 'primaryForeground'],
+    ['--link', 'link'],
+    ['--color-primary', 'primary'],
+    ['--guise-prism', 'prism'],
+    ['--guise-prism-c1', 'c1'],
+    ['--guise-prism-c2', 'c2'],
+    ['--guise-prism-c3', 'c3'],
+    ['--guise-prism-c4', 'c4']
+  ];
+  var ADAPTIVE_STYLE_PROPS = ADAPTIVE_PROP_MAP.map(function(pair) { return pair[0]; }).concat(['color-scheme']);
+  var ROOT_STYLE_PROPS = [
+    '--guise-chat-scale', '--guise-blur',
+    '--guise-bg-opacity', '--guise-bg-blur',
+    '--guise-surface-alpha', '--guise-reading-veil', '--guise-edge-veil', '--guise-sidebar-alpha',
+    '--guise-side-panel-alpha'
+  ].concat(ADAPTIVE_STYLE_PROPS);
   var TITLEBAR_FALLBACKS = {
-    obsidian: { color: '#09090b', symbolColor: '#c4c4ce' },
-    warm: { color: '#10100f', symbolColor: '#cec8bc' },
-    light: { color: '#e8eef6', symbolColor: '#334155' }
+    obsidian: { color: '#09090B', symbolColor: '#C4C4CE' },
+    warm: { color: '#10100F', symbolColor: '#CEC8BC' },
+    light: { color: '#E8EEF6', symbolColor: '#334155' },
+    midnight: { color: '#0A0E1A', symbolColor: '#C2CBE0' },
+    forest: { color: '#0B110E', symbolColor: '#BFD0C6' },
+    paper: { color: '#EFECE6', symbolColor: '#3A352F' },
+    washi: { color: '#0C0C0E', symbolColor: '#DDD8D0' },
+    'washi-light': { color: '#ECE6DA', symbolColor: '#3E3831' },
+    eclipse: { color: '#07080C', symbolColor: '#C9C8C6' },
+    'eclipse-light': { color: '#F2E6EC', symbolColor: '#504B66' },
+    impasto: { color: '#0B0E12', symbolColor: '#F1EEE6' }
   };
   var PRISM_SELECTOR = '.surface-composer-card, [data-testid="queued-messages-card"]';
 
   var currentConfig = mergeConfig(DEFAULTS, bootstrap.config);
+  var wallpaperAsset = {
+    id: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.id === 'string' ? bootstrap.wallpaperAsset.id : '',
+    dataUrl: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.dataUrl === 'string' ? bootstrap.wallpaperAsset.dataUrl : ''
+  };
   var root = document.documentElement;
   var MIRRORED_ATTRS = [
     'data-theme', 'data-ag-cs-theme', 'data-ag-cs-accent', 'data-ag-cs-palette',
@@ -207,8 +277,11 @@
   function normalizeHex(v) {
     if (typeof v !== 'string') return '';
     var s = v.trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+    if (s.charAt(0) === '#') s = s.slice(1);
     if (/^[0-9a-fA-F]{6}$/.test(s)) return '#' + s.toUpperCase();
+    if (/^[0-9a-fA-F]{3}$/.test(s)) {
+      return '#' + (s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2)).toUpperCase();
+    }
     return '';
   }
 
@@ -293,13 +366,44 @@
   }
 
   function applyRootAttrs() {
-    var isLight = currentConfig.theme === 'light';
+    var baseIsLight = currentConfig.theme === 'light' || currentConfig.theme === 'paper' ||
+      currentConfig.theme === 'washi-light' || currentConfig.theme === 'eclipse-light';
+    var paletteMod = mods.wallpaperPalette || window.__agyGuisePalette || null;
+    var useAdaptive = currentConfig.bgMode === 'wallpaper' &&
+      Boolean(currentConfig.bgAutoPalette) &&
+      Boolean(currentConfig.bgPalette) &&
+      Boolean(paletteMod && typeof paletteMod.deriveAdaptiveVars === 'function');
+    var adaptive = useAdaptive
+      ? safeRun('wallpaperPalette.deriveAdaptiveVars', function() {
+        return paletteMod.deriveAdaptiveVars(currentConfig.bgPalette, {
+          tintStrength: currentConfig.bgTintStrength,
+          toneMode: currentConfig.bgTone || 'auto',
+          baseIsLight: baseIsLight
+        });
+      })
+      : null;
+
+    var isLight = adaptive ? Boolean(adaptive.isLight) : baseIsLight;
     var csTheme = isLight ? 'light' : 'dark';
     var csPalette = currentConfig.theme === 'warm' ? 'warm' : 'obsidian';
     var motionMode = currentConfig.reducedMotion || 'system';
     var fontScale = Number(currentConfig.chatFontScale);
     if (!isFinite(fontScale)) fontScale = 100;
     fontScale = Math.max(90, Math.min(120, fontScale));
+
+    var bgMode = currentConfig.bgMode || 'none';
+    var bgActive = (bgMode === 'shader') || (bgMode === 'wallpaper' && Boolean(wallpaperAsset.dataUrl));
+    var bgOpacity = Number(currentConfig.bgOpacity);
+    if (!isFinite(bgOpacity)) bgOpacity = 55;
+    bgOpacity = Math.max(10, Math.min(95, bgOpacity));
+    var bgBlur = Number(currentConfig.bgBlur);
+    if (!isFinite(bgBlur)) bgBlur = 4;
+    bgBlur = Math.max(0, Math.min(24, bgBlur));
+    var surfaceAlpha = 0.88 - ((bgOpacity - 10) / 85) * 0.76;
+    var readingVeil = Math.min(0.92, surfaceAlpha + 0.14);
+    var edgeVeil = Math.max(0.04, surfaceAlpha - 0.12);
+    var sidebarAlpha = Math.max(0.22, Math.min(0.78, surfaceAlpha * 0.82 + 0.14));
+    var sidePanelAlpha = Math.max(0.36, Math.min(0.86, surfaceAlpha * 0.78 + 0.26));
 
     root.setAttribute('data-agy-guise', '1');
     root.setAttribute('data-guise-theme', currentConfig.theme);
@@ -317,6 +421,10 @@
     root.setAttribute('data-guise-ripple-pointer', currentConfig.ripplePointer === false ? 'off' : 'on');
     root.setAttribute('data-guise-feather', currentConfig.streamFeather ? 'on' : 'off');
     root.setAttribute('data-guise-mascot', currentConfig.mascot);
+    root.setAttribute('data-guise-bg-mode', bgMode);
+    root.setAttribute('data-guise-bg-active', bgActive ? '1' : '0');
+    root.setAttribute('data-guise-bg-shader', currentConfig.bgShader || 'eclipse');
+    root.setAttribute('data-guise-adaptive-palette', adaptive ? '1' : '0');
     if (wm) {
       root.setAttribute('data-guise-wm', wm);
     } else {
@@ -338,23 +446,51 @@
       root.removeAttribute('data-ag-cs-ignore-rm');
     }
 
+    var bodyEl = document.body;
+    function setBoth(prop, val, prio) {
+      root.style.setProperty(prop, val, prio || '');
+      if (bodyEl) bodyEl.style.setProperty(prop, val, prio || '');
+    }
+    function removeBoth(prop) {
+      root.style.removeProperty(prop);
+      if (bodyEl) bodyEl.style.removeProperty(prop);
+    }
+
     root.style.setProperty('--guise-chat-scale', String(fontScale / 100));
     root.style.setProperty('--guise-blur', BLUR_PX_MAP[currentConfig.surfaceBlur] || '16px');
+    root.style.setProperty('--guise-bg-opacity', String(Number((bgOpacity / 100).toFixed(3))));
+    root.style.setProperty('--guise-bg-blur', String(bgBlur) + 'px');
+    setBoth('--guise-surface-alpha', surfaceAlpha.toFixed(3));
+    setBoth('--guise-reading-veil', readingVeil.toFixed(3));
+    setBoth('--guise-edge-veil', edgeVeil.toFixed(3));
+    setBoth('--guise-sidebar-alpha', sidebarAlpha.toFixed(3));
+    setBoth('--guise-side-panel-alpha', sidePanelAlpha.toFixed(3));
+
+    if (adaptive) {
+      setBoth('color-scheme', isLight ? 'light' : 'dark', 'important');
+      ADAPTIVE_PROP_MAP.forEach(function(pair) {
+        if (adaptive[pair[1]]) {
+          setBoth(pair[0], adaptive[pair[1]], 'important');
+        }
+      });
+    } else {
+      ADAPTIVE_STYLE_PROPS.forEach(function(prop) { removeBoth(prop); });
+    }
 
     var customHex = normalizeHex(currentConfig.customAccent);
     if (customHex) {
       var vars = deriveCustomAccentVars(customHex, isLight);
-      root.style.setProperty('--primary', vars.primary, 'important');
-      root.style.setProperty('--primary-foreground', vars.primaryForeground, 'important');
-      root.style.setProperty('--link', vars.link, 'important');
-      root.style.setProperty('--color-primary', vars.primary, 'important');
-      root.style.setProperty('--guise-prism', vars.prism, 'important');
-      root.style.setProperty('--guise-prism-c1', vars.c1, 'important');
-      root.style.setProperty('--guise-prism-c2', vars.c2, 'important');
-      root.style.setProperty('--guise-prism-c3', vars.c3, 'important');
-      root.style.setProperty('--guise-prism-c4', vars.c4, 'important');
-    } else {
-      CUSTOM_ACCENT_PROPS.forEach(function(prop) { root.style.removeProperty(prop); });
+      setBoth('--primary', vars.primary, 'important');
+      setBoth('--primary-foreground', vars.primaryForeground, 'important');
+      setBoth('--link', vars.link, 'important');
+      setBoth('--color-primary', vars.primary, 'important');
+      setBoth('--guise-prism', vars.prism, 'important');
+      setBoth('--guise-prism-c1', vars.c1, 'important');
+      setBoth('--guise-prism-c2', vars.c2, 'important');
+      setBoth('--guise-prism-c3', vars.c3, 'important');
+      setBoth('--guise-prism-c4', vars.c4, 'important');
+    } else if (!adaptive) {
+      CUSTOM_ACCENT_PROPS.forEach(function(prop) { removeBoth(prop); });
     }
 
     syncTitleBar();
@@ -366,9 +502,13 @@
       'data-guise-font', 'data-guise-read-width', 'data-guise-blur', 'data-guise-motion',
       'data-guise-bubble', 'data-guise-prism', 'data-guise-aura', 'data-guise-ripple',
       'data-guise-ripple-style', 'data-guise-ripple-pointer', 'data-guise-feather', 'data-guise-mascot',
-      'data-guise-wm'
+      'data-guise-wm', 'data-guise-bg-mode', 'data-guise-bg-active', 'data-guise-bg-shader',
+      'data-guise-adaptive-palette'
     ].forEach(function(a) { root.removeAttribute(a); });
-    ROOT_STYLE_PROPS.forEach(function(prop) { root.style.removeProperty(prop); });
+    ROOT_STYLE_PROPS.forEach(function(prop) {
+      root.style.removeProperty(prop);
+      if (document.body) document.body.style.removeProperty(prop);
+    });
     MIRRORED_ATTRS.forEach(function(attr) {
       if (Object.prototype.hasOwnProperty.call(originalMirroredAttrs, attr) && originalMirroredAttrs[attr] !== null) {
         root.setAttribute(attr, originalMirroredAttrs[attr]);
@@ -473,9 +613,65 @@
     return getConfig();
   }
 
+  function getWallpaperAsset() {
+    return { id: wallpaperAsset.id, dataUrl: wallpaperAsset.dataUrl };
+  }
+
+  function setWallpaperAsset(id, dataUrl) {
+    if (destroyed) return getWallpaperAsset();
+    wallpaperAsset = {
+      id: typeof id === 'string' ? id : '',
+      dataUrl: typeof dataUrl === 'string' ? dataUrl : ''
+    };
+    applyRootAttrs();
+    if (subModules.sceneBg) {
+      if (typeof subModules.sceneBg.setWallpaperAsset === 'function') {
+        safeRun('sceneBg.setWallpaperAsset', function() { subModules.sceneBg.setWallpaperAsset(getWallpaperAsset()); });
+      }
+      if (typeof subModules.sceneBg.update === 'function') {
+        safeRun('sceneBg.update', function() { subModules.sceneBg.update(getConfig()); });
+      }
+    }
+    return getWallpaperAsset();
+  }
+
   function handlePreviewConfig(patch) { updateConfig(patch); }
   function handlePatchConfig(patch) { updateConfig(patch); sendToDaemon({ type: 'patchConfig', patch: patch }); }
-  function handleResetConfig() { updateConfig(DEFAULTS); sendToDaemon({ type: 'resetConfig' }); }
+  function handleResetConfig() {
+    wallpaperAsset = { id: '', dataUrl: '' };
+    if (subModules.sceneBg && typeof subModules.sceneBg.setWallpaperAsset === 'function') {
+      safeRun('sceneBg.setWallpaperAsset', function() { subModules.sceneBg.setWallpaperAsset(getWallpaperAsset()); });
+    }
+    updateConfig(DEFAULTS);
+    sendToDaemon({ type: 'resetConfig' });
+  }
+  function handleSetWallpaper(dataUrl, palette, patch) {
+    var nextPatch = Object.assign({}, patch || {});
+    var wpId = typeof nextPatch.bgWallpaperId === 'string' && nextPatch.bgWallpaperId
+      ? nextPatch.bgWallpaperId
+      : ('wp-' + Date.now());
+    nextPatch.bgWallpaperId = wpId;
+    if (!nextPatch.bgMode) nextPatch.bgMode = 'wallpaper';
+    if (palette !== undefined && nextPatch.bgPalette === undefined) nextPatch.bgPalette = palette;
+    wallpaperAsset = {
+      id: wpId,
+      dataUrl: typeof dataUrl === 'string' ? dataUrl : ''
+    };
+    if (subModules.sceneBg && typeof subModules.sceneBg.setWallpaperAsset === 'function') {
+      safeRun('sceneBg.setWallpaperAsset', function() { subModules.sceneBg.setWallpaperAsset(getWallpaperAsset()); });
+    }
+    updateConfig(nextPatch);
+    sendToDaemon({ type: 'setWallpaper', dataUrl: wallpaperAsset.dataUrl, palette: palette || null, patch: nextPatch });
+  }
+  function handleClearWallpaper(patch) {
+    var nextPatch = Object.assign({ bgWallpaperId: '', bgPalette: null }, patch || {});
+    wallpaperAsset = { id: '', dataUrl: '' };
+    if (subModules.sceneBg && typeof subModules.sceneBg.setWallpaperAsset === 'function') {
+      safeRun('sceneBg.setWallpaperAsset', function() { subModules.sceneBg.setWallpaperAsset(getWallpaperAsset()); });
+    }
+    updateConfig(nextPatch);
+    sendToDaemon({ type: 'clearWallpaper', patch: nextPatch });
+  }
   function toggleDrawer() {
     if (subModules.settingsDrawer && typeof subModules.settingsDrawer.toggle === 'function') {
       safeRun('settingsDrawer.toggle', function() { subModules.settingsDrawer.toggle(); });
@@ -504,6 +700,7 @@
   syncPrismTracker(Boolean(currentConfig.prismRim));
 
   [
+    ['sceneBg', 'createSceneBg', function() { return { getConfig: getConfig, getWallpaperAsset: getWallpaperAsset }; }],
     ['pulseSkinner', 'createPulseSkinner', function() { return { getConfig: getConfig }; }],
     ['mascot', 'createMascot', function() { return { getConfig: getConfig }; }],
     ['aura', 'createAura', function() { return { getConfig: getConfig }; }],
@@ -515,6 +712,9 @@
         onPreviewConfig: handlePreviewConfig,
         onPatchConfig: handlePatchConfig,
         onResetConfig: handleResetConfig,
+        onSetWallpaper: handleSetWallpaper,
+        onClearWallpaper: handleClearWallpaper,
+        getWallpaperAsset: getWallpaperAsset,
         onMascotAction: function(kind) {
           var mascot = subModules.mascot;
           if (mascot && typeof mascot.triggerDemo === 'function') mascot.triggerDemo(kind);
@@ -538,6 +738,8 @@
     codeHash: codeHash,
     getConfig: getConfig,
     updateConfig: updateConfig,
+    setWallpaperAsset: setWallpaperAsset,
+    getWallpaperAsset: getWallpaperAsset,
     toggleDrawer: toggleDrawer,
     triggerMascotDemo: function(kind) {
       return Boolean(
