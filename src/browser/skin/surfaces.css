@@ -304,6 +304,7 @@ html[data-agy-guise="1"] :is(
 ):not([data-has-browser-hole="true"]):not([data-browser-hole]:not([data-browser-hole="false"])):is(
   :hover,
   :focus-within,
+  :has([data-state="open"], [aria-expanded="true"]),
   [data-selected="true"],
   [aria-selected="true"],
   [aria-current="page"],
@@ -311,8 +312,12 @@ html[data-agy-guise="1"] :is(
 ) :is(.truncate, .text-ellipsis, .overflow-hidden.whitespace-nowrap):not(
   :has(.truncate, .text-ellipsis, .overflow-hidden.whitespace-nowrap)
 ),
-html[data-agy-guise="1"] .group:is(:hover, :focus-within):has(
-  > :is([data-testid="conversation-row-sidebar"], .agy-sidebar-row)
+html[data-agy-guise="1"] :is(.group, [class*="group/"]):is(
+  :hover,
+  :focus-within,
+  :has([data-state="open"], [aria-expanded="true"])
+):has(
+  :is([data-testid="conversation-row-sidebar"], .agy-sidebar-row)
 ) :is(
   [data-testid="conversation-row-sidebar"],
   .agy-sidebar-row

@@ -34,7 +34,7 @@
 
   function mountRuntime() {
 
-  var version = bootstrap.version || '0.2.1';
+  var version = bootstrap.version || '0.2.2';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';

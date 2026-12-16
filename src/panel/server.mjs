@@ -104,14 +104,14 @@ async function readPackageVersion() {
   if (cachedVersion) return cachedVersion;
   try {
     const raw = JSON.parse(await readFile(PKG_FILE, 'utf8'));
-    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.2.1';
+    cachedVersion = typeof raw?.version === 'string' ? raw.version : '0.2.2';
   } catch {
-    cachedVersion = '0.2.1';
+    cachedVersion = '0.2.2';
   }
   return cachedVersion;
 }
 
-function createDefaultUpdateState(currentVersion = '0.2.1', extra = {}) {
+function createDefaultUpdateState(currentVersion = '0.2.2', extra = {}) {
   return {
     currentVersion,
     status: 'idle',

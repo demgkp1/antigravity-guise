@@ -2045,7 +2045,7 @@
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
     var onCheckUpdate = typeof options.onCheckUpdate === 'function' ? options.onCheckUpdate : null;
     var onApplyUpdate = typeof options.onApplyUpdate === 'function' ? options.onApplyUpdate : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.1';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.2';
     var updateState = options.updateState || null;
     var updateDismissedTag = '';
     var manualCheckPending = false;
