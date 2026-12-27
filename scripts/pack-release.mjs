@@ -8,14 +8,27 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const PACKAGE_ENTRIES = [
   'package.json',
   'plugin.json',
+  'mcp_config.json',
   'LICENSE',
   'README.md',
+  'THIRD_PARTY_LICENSES.md',
   'assets',
   'bin',
   'sidecars',
+  'skills',
   'src',
+  'vendor',
 ];
-const EXCLUDED_NAMES = new Set(['.git', 'test', 'node_modules', 'dist', '.DS_Store', 'Thumbs.db']);
+const REQUIRED_AD_ASTRA_ASSETS = [
+  'vendor/ad-astra/overlay.js',
+  'vendor/ad-astra/overlay.css',
+  'vendor/ad-astra/server.mjs',
+  'vendor/ad-astra/studio-core.mjs',
+  'vendor/ad-astra/studio.html',
+  'vendor/ad-astra/panel-studio/studio.html',
+];
+const PANEL_STUDIO_ASSETS_DIR = 'vendor/ad-astra/panel-studio/assets';
+const EXCLUDED_NAMES = new Set(['.git', 'test', 'node_modules', 'dist', 'packages', '.DS_Store', 'Thumbs.db']);
 
 function normalizeUnixText(text) {
   return text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
@@ -132,6 +145,55 @@ function formatBytes(bytes) {
   return `${(bytes / 1024).toFixed(1)} KiB (${bytes} B)`;
 }
 
+function validateAdAstraBundle() {
+  const invalid = [];
+  for (const relPath of REQUIRED_AD_ASTRA_ASSETS) {
+    const absPath = path.join(REPO_ROOT, relPath);
+    if (!fs.existsSync(absPath)) {
+      invalid.push(`${relPath} (missing)`);
+      continue;
+    }
+    const stat = fs.lstatSync(absPath);
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.size === 0) {
+      invalid.push(`${relPath} (${stat.size === 0 ? 'empty' : 'not a regular file'})`);
+    }
+  }
+
+  const panelAssetsAbsPath = path.join(REPO_ROOT, PANEL_STUDIO_ASSETS_DIR);
+  if (!fs.existsSync(panelAssetsAbsPath)) {
+    invalid.push(`${PANEL_STUDIO_ASSETS_DIR} (missing)`);
+  } else {
+    const dirStat = fs.lstatSync(panelAssetsAbsPath);
+    if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
+      invalid.push(`${PANEL_STUDIO_ASSETS_DIR} (not a directory)`);
+    } else {
+      const entries = fs.readdirSync(panelAssetsAbsPath, { withFileTypes: true });
+      let hasJs = false;
+      let hasCss = false;
+      for (const entry of entries) {
+        if (entry.isSymbolicLink() || !entry.isFile()) continue;
+        const entryStat = fs.lstatSync(path.join(panelAssetsAbsPath, entry.name));
+        if (entryStat.size === 0) continue;
+        const ext = path.extname(entry.name).toLowerCase();
+        if (ext === '.js') hasJs = true;
+        if (ext === '.css') hasCss = true;
+      }
+      if (!hasJs) {
+        invalid.push(`${PANEL_STUDIO_ASSETS_DIR} (missing non-empty .js asset)`);
+      }
+      if (!hasCss) {
+        invalid.push(`${PANEL_STUDIO_ASSETS_DIR} (missing non-empty .css asset)`);
+      }
+    }
+  }
+
+  if (invalid.length > 0) {
+    throw new Error(
+      `Missing or empty Ad Astra vendor bundle asset(s): ${invalid.join(', ')}. Please run "npm run build:ad-astra" before running pack-release.`,
+    );
+  }
+}
+
 function main() {
   const pkgJsonPath = path.join(REPO_ROOT, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
@@ -139,6 +201,8 @@ function main() {
   if (!version) {
     throw new Error('Missing version in package.json');
   }
+
+  validateAdAstraBundle();
 
   const tag = `v${version}`;
   const distDir = path.join(REPO_ROOT, 'dist');

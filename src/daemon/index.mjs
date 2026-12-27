@@ -4,6 +4,7 @@ import { CdpClient } from '../cdp/client.mjs';
 import {
   fetchVersion,
   getDevToolsActivePortPath,
+  isEligibleTarget,
   listEligibleTargets,
   readDevToolsActivePort,
   watchDevToolsPort,
@@ -29,6 +30,16 @@ import {
   loadBrowserSources,
   serializeBootstrapJson,
 } from './builder.mjs';
+import {
+  AD_ASTRA_TEARDOWN_EXPRESSION,
+  buildAdAstraInjectionBundle,
+  getAdAstraConfigPath,
+  hasAdAstraArtifacts,
+  readAdAstraConfig,
+  watchAdAstraConfig,
+  writeAdAstraConfig,
+  writeAdAstraRuntimeState,
+} from './ad-astra-bridge.mjs';
 
 const DEFER_RETRY_DELAY_MS = 400;
 const DEFER_MAX_RETRIES = 8;
@@ -53,6 +64,92 @@ function sleep(ms) {
   });
 }
 
+const ASSET_ORIGIN_RE = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
+const MAX_AD_ASTRA_PATCH_PAYLOAD_BYTES = 32 * 1024;
+const MAX_AD_ASTRA_PATCH_KEYS = 64;
+const MAX_AD_ASTRA_PATCH_DEPTH = 5;
+const DISALLOWED_AD_ASTRA_PATCH_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'schemaVersion',
+  'revision',
+  'updatedAt',
+]);
+const AD_ASTRA_OBJECT_FIELDS = new Set([
+  'schedule',
+  'telemetry',
+  'typography',
+  'customEpigraphs',
+  'pendingCommand',
+]);
+
+function cloneBoundedPatchValue(value, depth = 0) {
+  if (depth > MAX_AD_ASTRA_PATCH_DEPTH) return undefined;
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') {
+    return value;
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (Array.isArray(value)) {
+    if (value.length > MAX_AD_ASTRA_PATCH_KEYS) return undefined;
+    const out = [];
+    for (const item of value) {
+      const cloned = cloneBoundedPatchValue(item, depth + 1);
+      if (cloned !== undefined) out.push(cloned);
+    }
+    return out;
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value);
+    if (keys.length > MAX_AD_ASTRA_PATCH_KEYS) return undefined;
+    const out = {};
+    for (const key of keys) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      const cloned = cloneBoundedPatchValue(value[key], depth + 1);
+      if (cloned !== undefined) out[key] = cloned;
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function sanitizeAdAstraBindingPatch(rawPatch) {
+  if (!rawPatch || typeof rawPatch !== 'object' || Array.isArray(rawPatch)) {
+    return null;
+  }
+  const keys = Object.keys(rawPatch);
+  if (keys.length === 0 || keys.length > MAX_AD_ASTRA_PATCH_KEYS) {
+    return null;
+  }
+  const clean = {};
+  for (const key of keys) {
+    if (DISALLOWED_AD_ASTRA_PATCH_KEYS.has(key)) continue;
+    const val = rawPatch[key];
+    if (val === undefined) continue;
+    if (key === 'enabled' && typeof val !== 'boolean') continue;
+    if (key === 'preset' && typeof val !== 'string') continue;
+    if (AD_ASTRA_OBJECT_FIELDS.has(key)) {
+      if (key === 'pendingCommand' && val === null) {
+        clean[key] = null;
+        continue;
+      }
+      if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+    }
+    const cloned = cloneBoundedPatchValue(val, 1);
+    if (cloned !== undefined) {
+      clean[key] = cloned;
+    }
+  }
+  return Object.keys(clean).length > 0 ? clean : null;
+}
+
+function sanitizeAssetOrigin(value) {
+  if (typeof value !== 'string') return '';
+  return ASSET_ORIGIN_RE.test(value) ? value : '';
+}
+
 function resolveOptions(options = {}) {
   const configDir = options.configDir
     ? path.resolve(options.configDir)
@@ -62,13 +159,20 @@ function resolveOptions(options = {}) {
   const configPath = options.configPath ? path.resolve(options.configPath) : getConfigPath(configDir);
   const pidPath = path.join(configDir, '.daemon.pid');
   const scriptsPath = path.join(configDir, '.scripts.json');
+  const adAstraHome = options.adAstraHome ? path.resolve(options.adAstraHome) : undefined;
+  const adAstraConfigPath = options.adAstraConfigPath
+    ? path.resolve(options.adAstraConfigPath)
+    : getAdAstraConfigPath(adAstraHome);
   return {
     configDir,
     configPath,
     pidPath,
     scriptsPath,
+    adAstraHome,
+    adAstraConfigPath,
     portFilePath: options.portFilePath,
     rootDir: options.rootDir,
+    assetOrigin: sanitizeAssetOrigin(options.assetOrigin),
     handleSignals: options.handleSignals !== false,
     logger: options.logger || null,
     updateManager: options.updateManager || null,
@@ -121,6 +225,17 @@ function buildUpdateConfigExpression(config) {
   return `(function() {
   if (typeof window !== 'undefined' && window.__agyGuise && typeof window.__agyGuise.updateConfig === 'function') {
     window.__agyGuise.updateConfig(${json});
+    return true;
+  }
+  return false;
+})();`;
+}
+
+function buildAdAstraApplyConfigExpression(astraConfig) {
+  const json = serializeBootstrapJson(astraConfig);
+  return `(function() {
+  if (typeof window !== 'undefined' && window.__AD_ASTRA__ && typeof window.__AD_ASTRA__.__applyExternalConfig === 'function') {
+    window.__AD_ASTRA__.__applyExternalConfig(${json});
     return true;
   }
   return false;
@@ -192,17 +307,27 @@ async function registerPersistentScript(client, expression, previousIdentifier =
   }
 }
 
-async function evaluateWithDeferRetry(client, expression, isAborted = () => false) {
+async function evaluateWithDeferRetry(
+  client,
+  expression,
+  isAborted = () => false,
+  evalOptions = {},
+) {
   let attempt = 0;
   while (true) {
     if (isAborted() || !client.connected) {
       return { status: 'aborted' };
     }
 
-    const res = await client.send('Runtime.evaluate', {
+    const evalParams = {
       expression,
       returnByValue: true,
-    });
+    };
+    if (evalOptions && evalOptions.allowUnsafeEvalBlockedByCSP) {
+      evalParams.allowUnsafeEvalBlockedByCSP = true;
+    }
+
+    const res = await client.send('Runtime.evaluate', evalParams);
 
     if (res?.exceptionDetails) {
       const desc =
@@ -236,16 +361,28 @@ async function attachAndInjectTarget(client, bundle, options = {}) {
   // Binding may not be supported on every target; do not block injection
   await client.send('Runtime.addBinding', { name: BINDING_NAME }).catch(() => {});
 
+  const evalExpression =
+    typeof bundle === 'string'
+      ? bundle
+      : bundle.evalExpression ?? bundle.expression ?? bundle.code;
+  const persistentExpression =
+    typeof options.persistentExpression === 'string'
+      ? options.persistentExpression
+      : typeof bundle === 'string'
+        ? bundle
+        : bundle.newDocumentCode ?? bundle.persistentExpression ?? evalExpression;
+
   const identifier = await registerPersistentScript(
     client,
-    bundle.expression,
+    persistentExpression,
     options.previousIdentifier || null,
   );
 
   const evalOutcome = await evaluateWithDeferRetry(
     client,
-    bundle.expression,
+    evalExpression,
     options.isAborted || (() => false),
+    options.evalOptions,
   );
 
   return {
@@ -271,9 +408,51 @@ export async function runOnce(options = {}) {
   }
 
   const config = readConfig(opts.configPath);
-  const sources = loadBrowserSources(opts.rootDir);
-  const bundle = buildInjectionBundle(config, { sources });
-  const targets = await listEligibleTargets(portInfo.port);
+  let useAdAstra = false;
+  let astraBundle = null;
+  if (config.engineMode === 'ad-astra') {
+    if (hasAdAstraArtifacts(opts.rootDir)) {
+      try {
+        const astraConfig = readAdAstraConfig(opts.adAstraConfigPath);
+        const evalBundle = buildAdAstraInjectionBundle(astraConfig, {
+          rootDir: opts.rootDir,
+          isNewDocument: false,
+        });
+        const newDocumentBundle = buildAdAstraInjectionBundle(astraConfig, {
+          rootDir: opts.rootDir,
+          isNewDocument: true,
+        });
+        astraBundle = {
+          ...evalBundle,
+          newDocumentCode: newDocumentBundle.code,
+        };
+        useAdAstra = true;
+      } catch (err) {
+        logMessage(
+          opts.logger,
+          'warn',
+          `Failed to build Ad Astra bundle; falling back to agy-guise: ${err?.message || err}`,
+        );
+      }
+    } else {
+      const warnMsg =
+        'Ad Astra artifacts missing under vendor/ad-astra/; falling back to agy-guise';
+      if (opts.logger) {
+        logMessage(opts.logger, 'warn', warnMsg);
+      } else {
+        console.warn(`[agy-guise] ${warnMsg}`);
+      }
+    }
+  }
+
+  const sources = useAdAstra ? null : loadBrowserSources(opts.rootDir);
+  const bundle = useAdAstra
+    ? null
+    : buildInjectionBundle(config, { sources, assetOrigin: opts.assetOrigin });
+  const activeBundle = useAdAstra ? astraBundle : bundle;
+  const targets = await listEligibleTargets(portInfo.port, {
+    engineMode: useAdAstra ? 'ad-astra' : 'guise',
+  });
   const persistedScripts = readJsonFileSafe(opts.scriptsPath) || {};
 
   let injected = 0;
@@ -285,23 +464,34 @@ export async function runOnce(options = {}) {
     const client = new CdpClient(target.webSocketDebuggerUrl);
     try {
       await client.connect();
-      const outcome = await attachAndInjectTarget(client, bundle, {
+      if (useAdAstra) {
+        await client
+          .send('Runtime.evaluate', {
+            expression: TEARDOWN_EXPRESSION,
+            returnByValue: true,
+          })
+          .catch(() => {});
+      }
+      const outcome = await attachAndInjectTarget(client, activeBundle, {
         previousIdentifier: persistedScripts[target.id] || null,
+        evalOptions: useAdAstra ? { allowUnsafeEvalBlockedByCSP: true } : undefined,
       });
 
       if (outcome.identifier) {
         persistedScripts[target.id] = outcome.identifier;
       }
 
-      if (outcome.status === 'skipped-non-host') {
+      if (outcome.status === 'skipped-non-host' || outcome.status === 'skipped-non-top') {
         skipped += 1;
       } else if (outcome.status === 'error' || outcome.status === 'aborted') {
         failed += 1;
       } else {
         injected += 1;
-        const asset = readWallpaper(opts.configDir);
-        if (asset || config.bgWallpaperId) {
-          await pushWallpaperToClient(client, asset).catch(() => {});
+        if (!useAdAstra) {
+          const asset = readWallpaper(opts.configDir);
+          if (asset || config.bgWallpaperId) {
+            await pushWallpaperToClient(client, asset).catch(() => {});
+          }
         }
       }
       results.push({ id: target.id, title: target.title, url: target.url, ...outcome });
@@ -321,10 +511,26 @@ export async function runOnce(options = {}) {
 
   writeJsonFileSafe(opts.scriptsPath, persistedScripts);
 
+  if (useAdAstra) {
+    try {
+      writeAdAstraRuntimeState(
+        {
+          active: true,
+          connectedTargets: injected,
+          syncedAt: new Date().toISOString(),
+          daemonPid: process.pid,
+          rootDir: opts.rootDir,
+        },
+        opts.adAstraHome,
+      );
+    } catch {}
+  }
+
   return {
     ok: true,
     port: portInfo.port,
-    codeHash: bundle.codeHash,
+    engineMode: useAdAstra ? 'ad-astra' : 'guise',
+    codeHash: activeBundle.codeHash,
     injected,
     skipped,
     failed,
@@ -372,12 +578,17 @@ export async function removeAll(options = {}) {
           .catch(() => {});
       }
 
-      const evalRes = await client.send('Runtime.evaluate', {
+      const guiseEvalRes = await client.send('Runtime.evaluate', {
         expression: TEARDOWN_EXPRESSION,
         returnByValue: true,
       });
+      const astraEvalRes = await client.send('Runtime.evaluate', {
+        expression: AD_ASTRA_TEARDOWN_EXPRESSION,
+        returnByValue: true,
+        allowUnsafeEvalBlockedByCSP: true,
+      });
 
-      if (evalRes?.exceptionDetails) {
+      if (guiseEvalRes?.exceptionDetails || astraEvalRes?.exceptionDetails) {
         failed += 1;
       } else {
         removed += 1;
@@ -390,6 +601,19 @@ export async function removeAll(options = {}) {
   }
 
   removeFileSafe(opts.scriptsPath);
+
+  try {
+    writeAdAstraRuntimeState(
+      {
+        active: false,
+        connectedTargets: 0,
+        syncedAt: new Date().toISOString(),
+        daemonPid: null,
+        rootDir: opts.rootDir,
+      },
+      opts.adAstraHome,
+    );
+  } catch {}
 
   return {
     ok: true,
@@ -409,7 +633,9 @@ export async function getStatus(options = {}) {
 
   const portInfo = readDevToolsActivePort(opts.portFilePath);
   const version = portInfo ? await fetchVersion(portInfo.port) : null;
-  const targets = portInfo ? await listEligibleTargets(portInfo.port) : [];
+  const targets = portInfo
+    ? await listEligibleTargets(portInfo.port, { engineMode: config.engineMode })
+    : [];
 
   return {
     configPath: opts.configPath,
@@ -446,7 +672,60 @@ export async function startDaemon(options = {}) {
   let currentBundle = buildInjectionBundle(currentConfig, {
     sources,
     updateState: updateManager?.getState?.() || null,
+    assetOrigin: opts.assetOrigin,
   });
+
+  let currentAstraConfig = readAdAstraConfig(opts.adAstraConfigPath);
+  let lastAstraConfigSerialized = JSON.stringify(currentAstraConfig);
+  let currentAdAstraBundle = null;
+  let adAstraConfigWatcher = null;
+
+  const resolveEffectiveEngineMode = (config) => {
+    if (config?.engineMode === 'ad-astra') {
+      if (hasAdAstraArtifacts(opts.rootDir)) {
+        return 'ad-astra';
+      }
+      logMessage(
+        opts.logger,
+        'warn',
+        'Ad Astra artifacts missing under vendor/ad-astra/; falling back to agy-guise',
+      );
+    }
+    return 'guise';
+  };
+
+  const buildActiveAdAstraBundle = () => {
+    try {
+      const evalBundle = buildAdAstraInjectionBundle(currentAstraConfig, {
+        rootDir: opts.rootDir,
+        isNewDocument: false,
+      });
+      const newDocumentBundle = buildAdAstraInjectionBundle(currentAstraConfig, {
+        rootDir: opts.rootDir,
+        isNewDocument: true,
+      });
+      return {
+        ...evalBundle,
+        newDocumentCode: newDocumentBundle.code,
+      };
+    } catch (err) {
+      logMessage(
+        opts.logger,
+        'warn',
+        `Failed to build Ad Astra injection bundle; falling back to agy-guise: ${err?.message || err}`,
+      );
+      return null;
+    }
+  };
+
+  let activeEngineMode = resolveEffectiveEngineMode(currentConfig);
+  if (activeEngineMode === 'ad-astra') {
+    currentAdAstraBundle = buildActiveAdAstraBundle();
+    if (!currentAdAstraBundle) {
+      activeEngineMode = 'guise';
+    }
+  }
+  let hasActivatedAdAstra = activeEngineMode === 'ad-astra';
 
   let currentPortInfo = readDevToolsActivePort(opts.portFilePath);
   let browserClient = null;
@@ -461,6 +740,25 @@ export async function startDaemon(options = {}) {
   let reconcileTimer = null;
   let reconciling = false;
   let reconcileQueued = false;
+
+  const syncAdAstraRuntimeState = (active) => {
+    if (!hasActivatedAdAstra && !active) return;
+    if (active) hasActivatedAdAstra = true;
+    try {
+      writeAdAstraRuntimeState(
+        {
+          active: Boolean(active),
+          connectedTargets: active ? sessions.size : 0,
+          syncedAt: new Date().toISOString(),
+          daemonPid: stopped ? null : process.pid,
+          rootDir: opts.rootDir,
+        },
+        opts.adAstraHome,
+      );
+    } catch (err) {
+      logMessage(opts.logger, 'warn', 'Failed to write Ad Astra runtime state', err);
+    }
+  };
 
   const persistScriptsMap = () => {
     const mapObj = { ...persistedScripts };
@@ -483,6 +781,9 @@ export async function startDaemon(options = {}) {
     try {
       session.client.close();
     } catch {}
+    if (activeEngineMode === 'ad-astra' && !stopped) {
+      syncAdAstraRuntimeState(true);
+    }
   };
 
   const recordTargetRetry = (target, status, error = null) => {
@@ -558,6 +859,7 @@ export async function startDaemon(options = {}) {
     currentBundle = buildInjectionBundle(currentConfig, {
       sources,
       updateState: state ?? updateManager?.getState?.() ?? null,
+      assetOrigin: opts.assetOrigin,
     });
     const activeSessions = [...sessions.entries()];
     await Promise.all(
@@ -572,6 +874,203 @@ export async function startDaemon(options = {}) {
     );
   };
 
+  const closeAdAstraWatcher = () => {
+    if (adAstraConfigWatcher) {
+      try {
+        adAstraConfigWatcher.close();
+      } catch {}
+      adAstraConfigWatcher = null;
+    }
+  };
+
+  const switchTargetsToAdAstra = async () => {
+    const activeSessions = [...sessions.entries()];
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected || !currentAdAstraBundle) return;
+        const stillEligible = isEligibleTarget(session.target, {
+          engineMode: activeEngineMode,
+        });
+        try {
+          if (!stillEligible) {
+            if (session.scriptIdentifier) {
+              await session.client
+                .send('Page.removeScriptToEvaluateOnNewDocument', {
+                  identifier: session.scriptIdentifier,
+                })
+                .catch(() => {});
+              session.scriptIdentifier = null;
+              delete persistedScripts[targetId];
+            }
+            await session.client
+              .send('Runtime.evaluate', {
+                expression: TEARDOWN_EXPRESSION,
+                returnByValue: true,
+              })
+              .catch(() => {});
+            closeTargetSession(targetId);
+            return;
+          }
+
+          await session.client
+            .send('Runtime.evaluate', {
+              expression: TEARDOWN_EXPRESSION,
+              returnByValue: true,
+            })
+            .catch(() => {});
+
+          session.scriptIdentifier = await registerPersistentScript(
+            session.client,
+            currentAdAstraBundle.newDocumentCode,
+            session.scriptIdentifier,
+          );
+          if (session.scriptIdentifier) {
+            persistedScripts[targetId] = session.scriptIdentifier;
+          }
+
+          const outcome = await evaluateWithDeferRetry(
+            session.client,
+            currentAdAstraBundle.code,
+            () => stopped,
+            { allowUnsafeEvalBlockedByCSP: true },
+          );
+          if (outcome.status === 'injected' || outcome.status === 'updated') {
+            retryBackoff.delete(targetId);
+          } else {
+            closeTargetSession(targetId);
+            recordTargetRetry(session.target, outcome.status, outcome.error);
+          }
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to switch target ${targetId} to Ad Astra`, err);
+          closeTargetSession(targetId);
+          recordTargetRetry(session.target, 'error', err?.message || String(err));
+        }
+      }),
+    );
+    persistScriptsMap();
+    syncAdAstraRuntimeState(true);
+  };
+
+  const switchTargetsToGuise = async () => {
+    const activeSessions = [...sessions.entries()];
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected) return;
+        try {
+          await session.client
+            .send('Runtime.evaluate', {
+              expression: AD_ASTRA_TEARDOWN_EXPRESSION,
+              returnByValue: true,
+              allowUnsafeEvalBlockedByCSP: true,
+            })
+            .catch(() => {});
+
+          session.scriptIdentifier = await registerPersistentScript(
+            session.client,
+            currentBundle.expression,
+            session.scriptIdentifier,
+          );
+          if (session.scriptIdentifier) {
+            persistedScripts[targetId] = session.scriptIdentifier;
+          }
+
+          const outcome = await evaluateWithDeferRetry(
+            session.client,
+            currentBundle.expression,
+            () => stopped,
+          );
+          if (
+            outcome.status !== 'error' &&
+            outcome.status !== 'aborted' &&
+            outcome.status !== 'skipped-non-host'
+          ) {
+            const asset = readWallpaper(opts.configDir);
+            if (asset || currentConfig.bgWallpaperId) {
+              await pushWallpaperToTarget(session.target, asset).catch(() => {});
+            }
+          }
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to switch target ${targetId} to agy-guise`, err);
+        }
+      }),
+    );
+    persistScriptsMap();
+    syncAdAstraRuntimeState(false);
+  };
+
+  const broadcastAdAstraConfigUpdate = async (nextAstraConfig) => {
+    if (stopped || activeEngineMode !== 'ad-astra') return;
+    const serialized = JSON.stringify(nextAstraConfig);
+    if (serialized === lastAstraConfigSerialized) return;
+    lastAstraConfigSerialized = serialized;
+    currentAstraConfig = nextAstraConfig;
+
+    const nextBundle = buildActiveAdAstraBundle();
+    if (!nextBundle) {
+      activeEngineMode = 'guise';
+      currentAdAstraBundle = null;
+      closeAdAstraWatcher();
+      retryBackoff.clear();
+      await switchTargetsToGuise();
+      await reconcileTargets();
+      syncAdAstraRuntimeState(false);
+      return;
+    }
+    currentAdAstraBundle = nextBundle;
+
+    const applyExpr = buildAdAstraApplyConfigExpression(currentAstraConfig);
+    const activeSessions = [...sessions.entries()];
+
+    await Promise.all(
+      activeSessions.map(async ([targetId, session]) => {
+        if (!session.client.connected) return;
+        try {
+          session.scriptIdentifier = await registerPersistentScript(
+            session.client,
+            currentAdAstraBundle.newDocumentCode,
+            session.scriptIdentifier,
+          );
+          if (session.scriptIdentifier) {
+            persistedScripts[targetId] = session.scriptIdentifier;
+          }
+
+          const res = await session.client.send('Runtime.evaluate', {
+            expression: applyExpr,
+            returnByValue: true,
+            allowUnsafeEvalBlockedByCSP: true,
+          });
+          if (res?.result?.value !== true) {
+            await evaluateWithDeferRetry(
+              session.client,
+              currentAdAstraBundle.code,
+              () => stopped,
+              { allowUnsafeEvalBlockedByCSP: true },
+            );
+          }
+        } catch (err) {
+          logMessage(opts.logger, 'warn', `Failed to broadcast Ad Astra config to target ${targetId}`, err);
+        }
+      }),
+    );
+
+    persistScriptsMap();
+    syncAdAstraRuntimeState(true);
+  };
+
+  const ensureAdAstraWatcher = () => {
+    if (stopped || adAstraConfigWatcher || activeEngineMode !== 'ad-astra') return;
+    adAstraConfigWatcher = watchAdAstraConfig((nextAstraConfig) => {
+      if (stopped || activeEngineMode !== 'ad-astra') return;
+      broadcastAdAstraConfigUpdate(nextAstraConfig).catch((err) => {
+        logMessage(opts.logger, 'warn', 'Failed to handle Ad Astra config change', err);
+      });
+    }, opts.adAstraConfigPath);
+  };
+
+  if (activeEngineMode === 'ad-astra') {
+    ensureAdAstraWatcher();
+  }
+
   const broadcastConfigUpdate = async (nextConfig) => {
     const serialized = JSON.stringify(nextConfig);
     if (serialized === lastConfigSerialized) return;
@@ -580,7 +1079,44 @@ export async function startDaemon(options = {}) {
     currentBundle = buildInjectionBundle(currentConfig, {
       sources,
       updateState: updateManager?.getState?.() || null,
+      assetOrigin: opts.assetOrigin,
     });
+
+    let nextEngineMode = resolveEffectiveEngineMode(currentConfig);
+    if (nextEngineMode === 'ad-astra') {
+      currentAstraConfig = readAdAstraConfig(opts.adAstraConfigPath);
+      lastAstraConfigSerialized = JSON.stringify(currentAstraConfig);
+      const nextAstraBundle = buildActiveAdAstraBundle();
+      if (!nextAstraBundle) {
+        nextEngineMode = 'guise';
+        currentAdAstraBundle = null;
+      } else {
+        currentAdAstraBundle = nextAstraBundle;
+      }
+    }
+
+    if (nextEngineMode !== activeEngineMode) {
+      activeEngineMode = nextEngineMode;
+      retryBackoff.clear();
+      if (activeEngineMode === 'ad-astra') {
+        hasActivatedAdAstra = true;
+        ensureAdAstraWatcher();
+        await switchTargetsToAdAstra();
+        await reconcileTargets();
+        syncAdAstraRuntimeState(true);
+      } else {
+        currentAdAstraBundle = null;
+        closeAdAstraWatcher();
+        await switchTargetsToGuise();
+        await reconcileTargets();
+        syncAdAstraRuntimeState(false);
+      }
+      return;
+    }
+
+    if (activeEngineMode === 'ad-astra') {
+      return;
+    }
 
     const updateExpr = buildUpdateConfigExpression(currentConfig);
     const activeSessions = [...sessions.entries()];
@@ -630,18 +1166,32 @@ export async function startDaemon(options = {}) {
 
   const handleBindingCalled = async (params) => {
     if (!params || params.name !== BINDING_NAME) return;
+    if (typeof params.payload !== 'string') return;
     let payload;
     try {
       payload = JSON.parse(params.payload);
     } catch {
       return;
     }
-    if (!payload || typeof payload !== 'object') return;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
 
     try {
       if (payload.type === 'patchConfig' && payload.patch && typeof payload.patch === 'object') {
         const nextConfig = writeConfig(payload.patch, opts.configPath);
         await broadcastConfigUpdate(nextConfig);
+      } else if (
+        payload.type === 'patchAdAstraConfig' &&
+        payload.patch &&
+        typeof payload.patch === 'object'
+      ) {
+        if (Buffer.byteLength(params.payload, 'utf8') > MAX_AD_ASTRA_PATCH_PAYLOAD_BYTES) {
+          logMessage(opts.logger, 'warn', 'Rejected oversized patchAdAstraConfig binding payload');
+          return;
+        }
+        const safePatch = sanitizeAdAstraBindingPatch(payload.patch);
+        if (!safePatch) return;
+        const nextAstraConfig = writeAdAstraConfig(safePatch, opts.adAstraConfigPath);
+        await broadcastAdAstraConfigUpdate(nextAstraConfig);
       } else if (payload.type === 'resetConfig') {
         const nextConfig = resetConfig(opts.configPath);
         await broadcastConfigUpdate(nextConfig);
@@ -694,6 +1244,9 @@ export async function startDaemon(options = {}) {
           current.loadCheckTimer = null;
         }
         sessions.delete(target.id);
+        if (activeEngineMode === 'ad-astra' && !stopped) {
+          syncAdAstraRuntimeState(true);
+        }
       }
     };
     const onBinding = (params) => {
@@ -719,9 +1272,21 @@ export async function startDaemon(options = {}) {
       };
       sessions.set(target.id, session);
 
-      const outcome = await attachAndInjectTarget(client, currentBundle, {
+      const useAdAstra = activeEngineMode === 'ad-astra' && Boolean(currentAdAstraBundle);
+      if (useAdAstra) {
+        await client
+          .send('Runtime.evaluate', {
+            expression: TEARDOWN_EXPRESSION,
+            returnByValue: true,
+          })
+          .catch(() => {});
+      }
+
+      const activeBundle = useAdAstra ? currentAdAstraBundle : currentBundle;
+      const outcome = await attachAndInjectTarget(client, activeBundle, {
         previousIdentifier: session.scriptIdentifier,
         isAborted: () => stopped,
+        evalOptions: useAdAstra ? { allowUnsafeEvalBlockedByCSP: true } : undefined,
       });
 
       if (outcome.identifier) {
@@ -732,12 +1297,20 @@ export async function startDaemon(options = {}) {
 
       if (outcome.status === 'injected' || outcome.status === 'updated') {
         retryBackoff.delete(target.id);
-        logMessage(opts.logger, 'info', `Injected target ${target.id} (${outcome.status})`);
-        const initialAsset = readWallpaper(opts.configDir);
-        if (initialAsset || currentConfig.bgWallpaperId) {
-          void pushWallpaperToTarget(target, initialAsset).catch((err) => {
-            logMessage(opts.logger, 'warn', `Failed to push initial wallpaper to target ${target.id}`, err);
-          });
+        logMessage(
+          opts.logger,
+          'info',
+          `Injected target ${target.id} (${outcome.status}${useAdAstra ? ', ad-astra' : ''})`,
+        );
+        if (useAdAstra) {
+          syncAdAstraRuntimeState(true);
+        } else {
+          const initialAsset = readWallpaper(opts.configDir);
+          if (initialAsset || currentConfig.bgWallpaperId) {
+            void pushWallpaperToTarget(target, initialAsset).catch((err) => {
+              logMessage(opts.logger, 'warn', `Failed to push initial wallpaper to target ${target.id}`, err);
+            });
+          }
         }
         client.on('Page.loadEventFired', () => {
           if (stopped || !client.connected || sessions.get(target.id) !== session) return;
@@ -751,17 +1324,31 @@ export async function startDaemon(options = {}) {
             }
             if (stopped || !client.connected || sessions.get(target.id) !== session) return;
             try {
+              const isAstraNow = activeEngineMode === 'ad-astra' && Boolean(currentAdAstraBundle);
+              const astraEnabled = Boolean(currentAstraConfig?.enabled);
+              const checkExpr = isAstraNow
+                ? `(function() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  var astraEnabled = ${astraEnabled ? 'true' : 'false'};
+  return Boolean(window.__AD_ASTRA__) && Boolean(document.getElementById('adastra-runtime-loader-style')) && (!astraEnabled || document.documentElement?.getAttribute('data-astra-engine') === 'on');
+})()`
+                : 'Boolean(typeof window !== "undefined" && window.__agyGuise)';
               const checkRes = await client.send('Runtime.evaluate', {
-                expression: 'Boolean(typeof window !== "undefined" && window.__agyGuise)',
+                expression: checkExpr,
                 returnByValue: true,
+                ...(isAstraNow ? { allowUnsafeEvalBlockedByCSP: true } : {}),
               });
               if (stopped || !client.connected || sessions.get(target.id) !== session) return;
               if (checkRes?.result?.value === true) return;
 
+              const reinjectExpr = isAstraNow
+                ? currentAdAstraBundle.code
+                : currentBundle.expression;
               const reloadOutcome = await evaluateWithDeferRetry(
                 client,
-                currentBundle.expression,
+                reinjectExpr,
                 () => stopped || sessions.get(target.id) !== session,
+                isAstraNow ? { allowUnsafeEvalBlockedByCSP: true } : undefined,
               );
               if (stopped || sessions.get(target.id) !== session) return;
 
@@ -770,13 +1357,17 @@ export async function startDaemon(options = {}) {
                 logMessage(
                   opts.logger,
                   'info',
-                  `Re-injected target ${target.id} after load (${reloadOutcome.status})`,
+                  `Re-injected target ${target.id} after load (${reloadOutcome.status}${isAstraNow ? ', ad-astra' : ''})`,
                 );
-                const reloadAsset = readWallpaper(opts.configDir);
-                if (reloadAsset || currentConfig.bgWallpaperId) {
-                  void pushWallpaperToTarget(target, reloadAsset).catch((err) => {
-                    logMessage(opts.logger, 'warn', `Failed to push wallpaper after reload to target ${target.id}`, err);
-                  });
+                if (isAstraNow) {
+                  syncAdAstraRuntimeState(true);
+                } else {
+                  const reloadAsset = readWallpaper(opts.configDir);
+                  if (reloadAsset || currentConfig.bgWallpaperId) {
+                    void pushWallpaperToTarget(target, reloadAsset).catch((err) => {
+                      logMessage(opts.logger, 'warn', `Failed to push wallpaper after reload to target ${target.id}`, err);
+                    });
+                  }
                 }
               } else {
                 closeTargetSession(target.id);
@@ -885,7 +1476,9 @@ export async function startDaemon(options = {}) {
 
       await ensureBrowserWs();
 
-      const eligible = await listEligibleTargets(currentPortInfo.port);
+      const eligible = await listEligibleTargets(currentPortInfo.port, {
+        engineMode: activeEngineMode,
+      });
       const eligibleIds = new Set(eligible.map((t) => t.id));
 
       for (const targetId of [...sessions.keys()]) {
@@ -965,12 +1558,14 @@ export async function startDaemon(options = {}) {
       clearInterval(pollTimer);
       portWatcher.close();
       configWatcher.close();
+      closeAdAstraWatcher();
       if (typeof unsubscribeUpdate === 'function') {
         try {
           unsubscribeUpdate();
         } catch {}
       }
       closeAllSessions();
+      syncAdAstraRuntimeState(false);
 
       const existingPid = readJsonFileSafe(opts.pidPath);
       if (!existingPid || existingPid.pid === process.pid) {
@@ -998,6 +1593,9 @@ export async function startDaemon(options = {}) {
 
   // Initial reconcile
   await reconcileTargets();
+  if (activeEngineMode === 'ad-astra' && !stopped) {
+    syncAdAstraRuntimeState(true);
+  }
 
   return {
     stop,
@@ -1024,6 +1622,7 @@ export async function startDaemon(options = {}) {
           nextRetryAt: info.nextRetryAt,
         })),
         config: currentConfig,
+        engineMode: activeEngineMode,
       };
     },
     async broadcastNow(nextConfig) {

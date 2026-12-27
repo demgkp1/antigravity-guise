@@ -1,0 +1,383 @@
+/* ZONE 3: Vintage CRT Monitor Chassis & Mission Telemetry Stream */
+html[data-astra-engine="on"] [data-astra-module="crt-bezel"] {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Safe CRT Monitor frame: never clobber position:absolute or collapse non-flex containers */
+html[data-astra-engine="on"] [data-astra-module="crt-monitor"] {
+  border: 2px solid var(--astra-side-border) !important;
+  border-radius: var(--astra-radius-lg) !important;
+  background: transparent !important;
+  box-shadow: var(--astra-chassis-shadow), inset 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  margin: var(--astra-monitor-top, 60px) 12px 34px 6px !important;
+  max-height: calc(100vh - var(--astra-content-top, 138px) - 34px) !important;
+  padding-bottom: 12px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* Native views replace the stage. Only their sibling panes need a solid fill. */
+html[data-astra-engine="on"] body:is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"])
+  [data-astra-module="crt-monitor"]:not([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], :has([data-browser-hole]:not([data-browser-hole="false"]))) {
+  background: var(--astra-bg) !important;
+}
+
+html[data-astra-engine="on"][data-astra-has-aux="1"] [data-astra-module="crt-monitor"] {
+  margin-right: 6px !important;
+}
+
+html[data-astra-engine="on"] [data-astra-module="crt-monitor"][data-astra-crt-mode="flex-col"] {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+}
+
+html[data-astra-engine="on"] [data-astra-module="crt-monitor"][data-astra-crt-mode="box"] {
+  height: calc(100% - var(--astra-monitor-header, 0px) - var(--astra-monitor-top, 68px) - 34px) !important;
+}
+
+html[data-astra-engine="on"] main:not([data-astra-module="crt-monitor"]) {
+  position: relative;
+  padding-bottom: 22px !important;
+}
+
+/* Empty-State Orbital Constellation */
+#adastra-empty-hero {
+  position: fixed;
+  top: 46%;
+  left: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  opacity: 0.30;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  user-select: none;
+}
+
+#adastra-empty-hero.hidden {
+  opacity: 0;
+  pointer-events: none;
+  display: none;
+  transform: translate(-50%, -54%) scale(0.96);
+}
+
+.adastra-eh-rings {
+  width: 158px;
+  height: 158px;
+  color: var(--astra-ink);
+  animation: adastraSpin 96s linear infinite;
+}
+
+.adastra-eh-node {
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.adastra-eh-node:hover { opacity: 1; }
+
+.adastra-eh-ephemeris {
+  font-family: var(--astra-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--astra-teal);
+  min-height: 14px;
+}
+
+.adastra-eh-kicker {
+  font-family: var(--astra-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  color: var(--astra-ink-2);
+}
+
+.adastra-eh-title {
+  font-family: var(--astra-font-display);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--astra-ink);
+  line-height: 1;
+}
+
+.adastra-eh-stripe {
+  width: 180px;
+  height: 4px;
+  background: var(--astra-tri-stripe);
+  background-size: 200% 100%;
+  animation: adastraStripeFlow 6s linear infinite;
+}
+
+.adastra-eh-sub {
+  font-family: var(--astra-font-serif);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--astra-ink-2);
+}
+
+/* 1. Strip Outer Frame on [data-testid="user-message"] & Decorate Sent Message Bubble Directly */
+html[data-astra-engine="on"] [data-testid="user-message"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"],
+html[data-astra-engine="on"] .user-msg {
+  background-color: var(--astra-side-elev) !important;
+  background-image:
+    linear-gradient(var(--astra-accent), var(--astra-accent)),
+    linear-gradient(var(--astra-ochre), var(--astra-ochre)),
+    linear-gradient(var(--astra-teal), var(--astra-teal)),
+    linear-gradient(var(--astra-teal), var(--astra-teal)) !important;
+  background-size:
+    12px 1.5px, 1.5px 12px,
+    10px 1.5px, 1.5px 10px !important;
+  background-position:
+    right 8px top 6px, right 8px top 6px,
+    right 8px bottom 6px, right 8px bottom 6px !important;
+  background-repeat: no-repeat !important;
+  border: 1px solid var(--astra-line) !important;
+  border-left: 3.5px solid var(--astra-row-active-bg) !important;
+  border-radius: var(--astra-radius-md) !important;
+  color: var(--astra-ink) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05) !important;
+  transition: none !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"]:hover,
+html[data-astra-engine="on"] .user-msg:hover {
+  transition: border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-base, 240ms) var(--astra-ease-out), transform var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+  border-color: var(--astra-side-border) !important;
+  border-left-color: var(--astra-accent) !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.08) !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"] * {
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"] div,
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"] p,
+html[data-astra-engine="on"] [data-testid="user-message"] [data-astra-user-bubble="1"] span {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] img {
+  border: 1px solid var(--astra-line) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+html[data-astra-engine="on"] [data-testid="user-message"] pre {
+  background: var(--astra-bg-2) !important;
+  border: 1px solid var(--astra-line-soft) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  padding: 10px 12px !important;
+}
+
+/* 2. Collapsible AI Thinking Telemetry & Step Pills (Rounded 10px Soft Capsules) */
+html[data-astra-engine="on"] [data-testid="thinking-block"],
+html[data-astra-engine="on"] .astra-thinking-card {
+  background: var(--astra-bg-2) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-left: 3.5px solid var(--astra-teal) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  padding: 8px 14px !important;
+  color: var(--astra-ink-2) !important;
+  font-family: var(--astra-font-ui) !important;
+  transition: none !important;
+}
+
+html[data-astra-engine="on"] [data-testid="thinking-block"]:hover,
+html[data-astra-engine="on"] .astra-thinking-card:hover {
+  transition: border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-base, 240ms) var(--astra-ease-out) !important;
+  border-color: var(--astra-side-border) !important;
+  box-shadow: inset 2px 0 0 var(--astra-teal), 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* 3. Modular Tool Execution Instrument Bay (Elevated Spec Capsule + Solar Amber rail) */
+html[data-astra-engine="on"] [data-testid="tool-call-card"],
+html[data-astra-engine="on"] .astra-tool-card {
+  background: var(--astra-side-elev) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-left: 3.5px solid var(--astra-ochre) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  padding: 8px 14px !important;
+  color: var(--astra-ink) !important;
+  transition: none !important;
+}
+
+html[data-astra-engine="on"] [data-testid="tool-call-card"]:hover,
+html[data-astra-engine="on"] .astra-tool-card:hover {
+  transition: border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-base, 240ms) var(--astra-ease-out) !important;
+  border-color: var(--astra-side-border) !important;
+  box-shadow: inset 2px 0 0 var(--astra-ochre), 0 3px 10px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* 4. Req 3 Fix: Open Editorial Codex Manuscript (Zero Outer White Double-Box & Zero Text-Edge Beige Strips) */
+html[data-astra-engine="on"] [data-quotable="true"] {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 4px 2px !important;
+  box-shadow: none !important;
+}
+
+/* Keep prose containers clean with fast Bloom-filter-friendly selectors (safe for 10,000+ node chats) */
+html[data-astra-engine="on"] [data-quotable="true"] p,
+html[data-astra-engine="on"] [data-quotable="true"] ul,
+html[data-astra-engine="on"] [data-quotable="true"] ol,
+html[data-astra-engine="on"] [data-quotable="true"] li,
+html[data-astra-engine="on"] [data-quotable="true"] > div {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: var(--astra-line-soft) !important;
+}
+
+html[data-astra-engine="on"] [data-quotable="true"] .markdown-body,
+html[data-astra-engine="on"] [data-testid="planner-response-text"] {
+  font-family: var(--astra-font-ui) !important;
+  color: var(--astra-ink) !important;
+  line-height: 1.72 !important;
+  background: transparent !important;
+}
+
+html[data-astra-engine="on"] a[href^="http"]:not(.bg-primary):not(.text-primary-foreground):not([role="button"]):not([data-astra-login-btn]) { color: var(--astra-accent) !important; }
+html[data-astra-engine="on"] a[href^="http"]:not(.bg-primary):not(.text-primary-foreground):not([role="button"]):not([data-astra-login-btn]):hover { color: var(--astra-accent-hover) !important; }
+
+html[data-astra-engine="on"] .markdown-body h1,
+html[data-astra-engine="on"] .markdown-body h2 {
+  position: relative !important;
+  font-family: var(--astra-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--astra-ink) !important;
+  border-left: 4px solid var(--astra-accent) !important;
+  border-bottom: 1px solid var(--astra-line) !important;
+  padding: 2px 0 8px 12px !important;
+  background: transparent !important;
+}
+
+html[data-astra-engine="on"] .markdown-body h3 {
+  font-family: var(--astra-font-display) !important;
+  border-left: 3px solid var(--astra-teal) !important;
+  padding-left: 9px !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] .markdown-body blockquote {
+  background: var(--astra-bg-2) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-left: 4px solid var(--astra-ochre) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  padding: var(--astra-msg-pad-y, 10px) var(--astra-msg-pad-x, 14px) !important;
+  color: var(--astra-ink-2) !important;
+}
+
+/* Darkroom Code Terminal (Preserves syntax token colors inside!) */
+html[data-astra-engine="on"] .markdown-body pre {
+  position: relative !important;
+  background: var(--astra-terminal-bg) !important;
+  color: var(--astra-terminal-ink) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-top: 3px solid var(--astra-chrome) !important;
+  border-radius: var(--astra-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+html[data-astra-engine="on"] .markdown-body :not(pre) > code {
+  background: var(--astra-bg-2) !important;
+  color: var(--astra-ink) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-radius: var(--astra-radius-xs) !important;
+  padding: 1px 5px !important;
+  font-size: 0.88em !important;
+}
+
+html[data-astra-engine="on"] .markdown-body table {
+  border-collapse: collapse !important;
+  border: 1px solid var(--astra-line) !important;
+}
+html[data-astra-engine="on"] .markdown-body th {
+  font-family: var(--astra-font-mono) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  font-size: 10px !important;
+  background: var(--astra-bg-2) !important;
+  color: var(--astra-ink-3) !important;
+  border-bottom: 1px solid var(--astra-line) !important;
+}
+html[data-astra-engine="on"] .markdown-body td {
+  border-top: 1px solid var(--astra-line-soft) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark Polarity Stream & Telemetry Calibration (Preserving syntax & Git Diff colors) */
+html[data-astra-engine="on"][data-astra-dark="1"] [data-astra-module="crt-monitor"] {
+  box-shadow: var(--astra-chassis-shadow), inset 0 1px 0 rgba(244, 242, 234, 0.06), inset 0 2px 12px rgba(0, 0, 0, 0.38) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] #adastra-empty-hero {
+  opacity: 0.36;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] [data-testid="user-message"] [data-astra-user-bubble="1"],
+html[data-astra-engine="on"][data-astra-dark="1"] .user-msg,
+html[data-astra-engine="on"][data-astra-dark="1"] [data-testid="tool-call-card"],
+html[data-astra-engine="on"][data-astra-dark="1"] .astra-tool-card {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(244, 242, 234, 0.06) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] [data-testid="thinking-block"],
+html[data-astra-engine="on"][data-astra-dark="1"] .astra-thinking-card {
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(244, 242, 234, 0.04) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .markdown-body pre {
+  border-color: var(--astra-line) !important;
+  /* Keep code block height invariant across polarities and pixel ratios. */
+  border-top-color: var(--astra-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 242, 234, 0.05), 0 4px 16px rgba(0, 0, 0, 0.34) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .markdown-body :not(pre) > code {
+  background: var(--astra-code-bg) !important;
+  border-color: var(--astra-line) !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .markdown-body th {
+  color: var(--astra-ink-2) !important;
+}
+
+/* Cover a native scroll fade even before the next host mutation batch. */
+html[data-astra-engine="on"]:not(:is([data-ag-prism-wallpaper="on"], [data-ag-wp-live="1"], [data-ag-wp-live="dark"]):not([data-ag-prism-wallpaper-hole="1"])) :is(div, span).pointer-events-none:empty:is(
+  [class*="gradient"], [class*="from-background"], [class*="from-surface"], [style*="gradient"], [style*="mask"]
+):has(+ :is(.surface-composer, [data-astra-composer-veil="1"])):not(
+  [data-astra-module="crt-monitor"], .surface-composer, .surface-composer-card,
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-ag-cs-home-sheet="1"]),
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-ag-cs-home-sheet="1"],
+      [role="dialog"], [role="menu"], [role="listbox"], [popover], .surface-composer, [data-astra-user-bubble]) *
+) {
+  background: transparent !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html[data-astra-engine="on"] [data-astra-distant="1"]:not(:focus-within) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--astra-history-height);
+}

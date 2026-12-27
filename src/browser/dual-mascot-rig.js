@@ -1221,11 +1221,13 @@
   }
 
   function normalizeMascotValue(raw, fallback = 'crab') {
+    if (raw === 'gemini') return 'gemini';
     const parsed = parseMascotSpec(raw);
     return parsed ? encodeMascotSpec(parsed) : fallback;
   }
 
   function isValidMascotValue(raw) {
+    if (raw === 'gemini') return true;
     return typeof raw === 'string' && parseMascotSpec(raw) !== null;
   }
 

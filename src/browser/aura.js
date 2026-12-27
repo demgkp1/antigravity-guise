@@ -49,6 +49,8 @@
   };
   const HEX_RGB_RE = /^#[0-9a-fA-F]{6}$/;
 
+  const LIGHT_THEMES = new Set(['light', 'paper', 'washi-light', 'eclipse-light', 'astra-light']);
+
   const VALID_TONES = {
     follow: true,
     prism: true,
@@ -243,6 +245,58 @@
       chimeLead: [216, 224, 237],
       hotAnchor: [68, 81, 102],
       prismScale: 0.32,
+    },
+    starvault: {
+      dark: [
+        [167, 139, 250], // #A78BFA
+        [56, 189, 248],  // #38BDF8
+        [244, 114, 182], // #F472B6
+        [252, 211, 77],  // #FCD34D
+      ],
+      light: [
+        [124, 58, 237],
+        [2, 132, 199],
+        [219, 39, 119],
+        [217, 119, 6],
+      ],
+      baseDark: [
+        [167, 139, 250],
+        [56, 189, 248],
+      ],
+      baseLight: [
+        [124, 58, 237],
+        [2, 132, 199],
+      ],
+      surgeLead: [196, 181, 253],
+      chimeLead: [237, 233, 254],
+      hotAnchor: [139, 92, 246],
+      prismScale: 1.0,
+    },
+    astra: {
+      dark: [
+        [214, 73, 63],   // #D6493F
+        [217, 155, 56],  // #D99B38
+        [59, 154, 156],  // #3B9A9C
+        [242, 184, 75],  // #F2B84B
+      ],
+      light: [
+        [185, 58, 50],   // #B93A32
+        [184, 122, 30],  // #B87A1E
+        [43, 122, 124],  // #2B7A7C
+        [143, 45, 39],   // #8F2D27
+      ],
+      baseDark: [
+        [214, 73, 63],
+        [59, 154, 156],
+      ],
+      baseLight: [
+        [185, 58, 50],
+        [43, 122, 124],
+      ],
+      surgeLead: [242, 184, 75],
+      chimeLead: [252, 226, 174],
+      hotAnchor: [185, 58, 50],
+      prismScale: 1.0,
     },
   };
 
@@ -920,12 +974,14 @@ void main() {
     let accent = cfg && typeof cfg.accent === 'string' ? cfg.accent : '';
     const rawTone = cfg && typeof cfg.auraTone === 'string' ? cfg.auraTone.trim().toLowerCase() : 'follow';
     const rawCustomAccent = cfg && typeof cfg.customAccent === 'string' ? cfg.customAccent.trim() : '';
+    let dataTheme = '';
     if (typeof document !== 'undefined' && document.documentElement) {
       if (!theme) theme = document.documentElement.getAttribute('data-guise-theme') || 'obsidian';
       if (!accent) accent = document.documentElement.getAttribute('data-guise-accent') || 'cobalt';
+      dataTheme = document.documentElement.getAttribute('data-theme') || '';
     }
     const resolvedTheme = theme || 'obsidian';
-    const isLight = resolvedTheme === 'light';
+    const isLight = LIGHT_THEMES.has(resolvedTheme) || dataTheme === 'light';
     const accentKey = accent === 'cobalt' || accent === 'iris' || accent === 'amber' || accent === 'mono'
       ? accent
       : 'cobalt';
@@ -936,7 +992,10 @@ void main() {
       paletteKey = 'custom';
     } else if (tone === 'follow') {
       if (accentKey === 'cobalt') {
-        paletteKey = resolvedTheme === 'warm' ? 'warm' : 'prism';
+        if (resolvedTheme === 'warm') paletteKey = 'warm';
+        else if (resolvedTheme === 'starvault') paletteKey = 'starvault';
+        else if (resolvedTheme === 'astra' || resolvedTheme === 'astra-light') paletteKey = 'astra';
+        else paletteKey = 'prism';
       } else {
         paletteKey = accentKey;
       }

@@ -22,6 +22,9 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 
 const EXCLUDED_LOCAL_PATH_SEGMENTS = ['/viewer', '/sandbox', '/stream', '/api'];
 
+const AD_ASTRA_DENIED_PATH_RE =
+  /^\/(?:viewer|preview|sandbox|stream|api|assets|static|files|devtools|__devtools__|node_modules)(?:\/|$)/i;
+
 function getEnvPortOverride() {
   const raw = process.env.AG_CDP_PORT;
   return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
@@ -101,7 +104,7 @@ export function readDevToolsActivePort(filePath) {
   }
 }
 
-export function isEligibleTarget(target) {
+export function isEligibleTarget(target, options = {}) {
   if (!target || typeof target !== 'object') return false;
   if (target.type !== 'page') return false;
   if (typeof target.webSocketDebuggerUrl !== 'string' || !target.webSocketDebuggerUrl.trim()) {
@@ -120,6 +123,37 @@ export function isEligibleTarget(target) {
   const lowerTitle = title.toLowerCase();
   if (BLOCKED_TITLES.has(lowerTitle)) {
     return false;
+  }
+
+  const isAdAstraMode = Boolean(options && options.engineMode === 'ad-astra');
+  if (isAdAstraMode) {
+    if (
+      lowerUrl.startsWith('vscode-file://') ||
+      lowerUrl.startsWith('app://') ||
+      lowerUrl.startsWith('file://')
+    ) {
+      return false;
+    }
+
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return false;
+      }
+
+      const host = parsed.hostname.toLowerCase();
+      if (!LOCAL_HOSTS.has(host)) {
+        return false;
+      }
+
+      if (AD_ASTRA_DENIED_PATH_RE.test(parsed.pathname)) {
+        return false;
+      }
+
+      return title !== '' && lowerTitle.includes('antigravity');
+    } catch {
+      return false;
+    }
   }
 
   if (lowerUrl.startsWith('vscode-file://') || lowerUrl.startsWith('app://')) {
@@ -168,9 +202,25 @@ export async function fetchVersion(port, timeoutMs = 2000) {
   }
 }
 
-export async function listEligibleTargets(port, timeoutMs = 2000) {
+export async function listEligibleTargets(port, timeoutMsOrOptions = 2000, maybeOptions = {}) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     return [];
+  }
+
+  let timeoutMs = 2000;
+  let options = {};
+  if (timeoutMsOrOptions && typeof timeoutMsOrOptions === 'object') {
+    options = timeoutMsOrOptions;
+    if (typeof timeoutMsOrOptions.timeoutMs === 'number' && timeoutMsOrOptions.timeoutMs > 0) {
+      timeoutMs = timeoutMsOrOptions.timeoutMs;
+    }
+  } else {
+    if (typeof timeoutMsOrOptions === 'number' && timeoutMsOrOptions > 0) {
+      timeoutMs = timeoutMsOrOptions;
+    }
+    if (maybeOptions && typeof maybeOptions === 'object') {
+      options = maybeOptions;
+    }
   }
 
   try {
@@ -180,7 +230,7 @@ export async function listEligibleTargets(port, timeoutMs = 2000) {
     if (!res.ok) return [];
     const list = await res.json();
     if (!Array.isArray(list)) return [];
-    return list.filter(isEligibleTarget);
+    return list.filter((target) => isEligibleTarget(target, options));
   } catch {
     return [];
   }

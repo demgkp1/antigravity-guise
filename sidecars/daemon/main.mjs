@@ -143,15 +143,17 @@ async function main() {
   updateManager = createUpdateManager({
     configDir,
     currentVersion: BUILD_VERSION,
+    detachedInstall: true,
     logger,
     onRestart: () => {
       const t = setTimeout(() => {
         void shutdown('UPDATE_RESTART');
-      }, 450);
+      }, 250);
       if (typeof t.unref === 'function') t.unref();
     },
   });
 
+  let assetOrigin = '';
   const envPort = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT;
   if (envPort && String(envPort).trim()) {
     const panelPort = parsePanelPort(envPort, false);
@@ -181,11 +183,13 @@ async function main() {
         applyUpdate: () => updateManager.performUpdate(),
       },
     });
-    logger.info('AGY Guise panel server listening', { port: panelPort });
+    const actualPort = panelServer?.address?.()?.port || panelPort;
+    if (actualPort) assetOrigin = `http://127.0.0.1:${actualPort}`;
+    logger.info('AGY Guise panel server listening', { port: actualPort });
   }
 
   try {
-    daemon = await startDaemon({ configDir, logger, handleSignals: false, updateManager });
+    daemon = await startDaemon({ configDir, logger, handleSignals: false, updateManager, assetOrigin });
     if (shuttingDown) {
       await daemon.stop().catch(() => {});
     } else {

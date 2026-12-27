@@ -1,6 +1,6 @@
 /* ==========================================================================
    agy-guise — Design Tokens (Obsidian Prism Fidelity)
-   Themes: obsidian (default) | warm | light | midnight | forest | paper | washi | washi-light | eclipse | eclipse-light | impasto
+   Themes: obsidian (default) | warm | light | midnight | forest | paper | washi | washi-light | eclipse | eclipse-light | impasto | starvault | astra | astra-light
    Accents: cobalt (default) | iris | amber | mono
    Corners: sharp | balanced (default) | soft
    ========================================================================== */
@@ -118,7 +118,8 @@ html[data-agy-guise="1"][data-guise-font="mono"] > body {
 
 /* --------------------------------------------------------------------------
    Theme Variants: obsidian | warm | light | midnight | forest | paper
-                   washi | washi-light | eclipse | eclipse-light | impasto
+                   washi | washi-light | eclipse | eclipse-light | impasto |
+                   starvault | astra | astra-light
    -------------------------------------------------------------------------- */
 
 html[data-agy-guise="1"][data-guise-theme="obsidian"],
@@ -446,7 +447,7 @@ html[data-agy-guise="1"][data-guise-theme="paper"] > body {
 }
 
 /* --------------------------------------------------------------------------
-   AgyTheme Curated Palettes: washi | washi-light | eclipse | eclipse-light | impasto
+   AgyTheme Curated Palettes: washi | washi-light | eclipse | eclipse-light | impasto | starvault | astra | astra-light
    -------------------------------------------------------------------------- */
 
 html[data-agy-guise="1"][data-guise-theme="washi"],
@@ -754,12 +755,219 @@ html[data-agy-guise="1"][data-guise-theme="impasto"] > body {
   --guise-prism-c4: #B8693F;
 }
 
+html[data-agy-guise="1"][data-guise-theme="starvault"],
+html[data-agy-guise="1"][data-guise-theme="starvault"] > body {
+  color-scheme: dark;
+
+  --guise-tonal-0: #090a14;
+  --guise-tonal-1: #0c0e1c;
+  --guise-tonal-2: #121428;
+  --guise-tonal-3: #171932;
+  --guise-tonal-4: #1d1e38;
+
+  --body-background: #0c0e1c !important;
+  --shell: #0c0e1c !important;
+  --shell-canvas: #090a14 !important;
+  --background: #121428 !important;
+  --content: #121428 !important;
+  --sidebar: #0c0e1c !important;
+  --sidebar-muted: rgba(241, 239, 255, 0.045) !important;
+  --sidebar-secondary: rgba(241, 239, 255, 0.08) !important;
+  --card: #171932 !important;
+  --card-border: rgba(167, 139, 250, 0.13) !important;
+  --border: rgba(167, 139, 250, 0.09) !important;
+  --muted: #15172d !important;
+  --secondary: #1d1e38 !important;
+  --popover: rgba(23, 25, 50, 0.95) !important;
+  --popover-foreground: #f1efff !important;
+  --foreground: #f1efff !important;
+  --secondary-foreground: #b6b0d8 !important;
+  --muted-foreground: #948ec2 !important;
+  --placeholder: #6c6699 !important;
+  --primary: #a78bfa !important;
+  --primary-foreground: #0d091a !important;
+  --link: #38bdf8 !important;
+  --scrim: rgba(9, 10, 20, 0.76) !important;
+  --error: #f87171 !important;
+  --warning: #fbbf24 !important;
+  --success: #34d399 !important;
+
+  --guise-cg: #171932F5;
+  --guise-pill-bg: #1d1e38C7;
+  --guise-bubble: rgba(241, 239, 255, 0.055);
+  --guise-popover-bg: rgba(23, 25, 50, 0.95);
+  --guise-menu-bg: rgba(18, 20, 40, 0.95);
+  --guise-menu-bd: rgba(167, 139, 250, 0.16);
+  --guise-sp: inset 0 1px 0 rgba(241, 239, 255, 0.11);
+  --guise-sh: linear-gradient(172deg, rgba(241, 239, 255, 0.055), rgba(167, 139, 250, 0.035) 38%, rgba(9, 10, 20, 0.28));
+  --guise-cx: 0 1px 2px #00000078, 0 8px 20px -6px #00000084, 0 20px 44px -14px #000000A8;
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #0b0c18;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 20px 46px -14px rgba(0, 0, 0, 0.78);
+  --guise-scrollbar-thumb: rgba(167, 139, 250, 0.22);
+  --guise-scrollbar-thumb-hover: rgba(167, 139, 250, 0.36);
+
+  --guise-prism: #f1efffF0, #a78bfa 24%, #38bdf8 50%, #f472b6 75%, #fbbf24 92%, transparent;
+  --guise-prism-c1: #a78bfa;
+  --guise-prism-c2: #38bdf8;
+  --guise-prism-c3: #f472b6;
+  --guise-prism-c4: #fbbf24;
+}
+
+html[data-agy-guise="1"][data-guise-theme="astra"],
+html[data-agy-guise="1"][data-guise-theme="astra"] > body {
+  color-scheme: dark;
+
+  --guise-tonal-0: #111317;
+  --guise-tonal-1: #0d0f13;
+  --guise-tonal-2: #171a20;
+  --guise-tonal-3: #1b1f26;
+  --guise-tonal-4: #242933;
+
+  --body-background: #0d0f13 !important;
+  --shell: #0d0f13 !important;
+  --shell-canvas: #111317 !important;
+  --background: #171a20 !important;
+  --content: #171a20 !important;
+  --sidebar: #0d0f13 !important;
+  --sidebar-muted: rgba(244, 242, 234, 0.04) !important;
+  --sidebar-secondary: rgba(244, 242, 234, 0.075) !important;
+  --card: #1b1f26 !important;
+  --card-border: rgba(244, 242, 234, 0.18) !important;
+  --border: rgba(244, 242, 234, 0.14) !important;
+  --muted: #15181e !important;
+  --secondary: #242933 !important;
+  --popover: rgba(20, 23, 29, 0.98) !important;
+  --popover-foreground: #f4f2ea !important;
+  --foreground: #f4f2ea !important;
+  --secondary-foreground: #b4b1a7 !important;
+  --muted-foreground: #96938a !important;
+  --placeholder: #6e6b64 !important;
+  --primary: #d6493f !important;
+  --primary-foreground: #fff9f7 !important;
+  --link: #7ec5ba !important;
+  --scrim: rgba(11, 13, 16, 0.80) !important;
+  --error: #d6493f !important;
+  --warning: #ebb04c !important;
+  --success: #7ec5ba !important;
+
+  --guise-cg: #171a20FC;
+  --guise-pill-bg: #222730E6;
+  --guise-bubble: rgba(244, 242, 234, 0.06);
+  --guise-popover-bg: rgba(20, 23, 29, 0.98);
+  --guise-menu-bg: rgba(17, 19, 23, 0.98);
+  --guise-menu-bd: rgba(244, 242, 234, 0.18);
+  --guise-sp: inset 0 1px 0 rgba(244, 242, 234, 0.09);
+  --guise-sh: linear-gradient(180deg, rgba(244, 242, 234, 0.03), rgba(11, 13, 16, 0.18));
+  --guise-cx: 0 2px 0 rgba(0, 0, 0, 0.45), 0 8px 20px -8px rgba(0, 0, 0, 0.65);
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #0c0e12;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 4px 0 rgba(0, 0, 0, 0.45), 0 18px 36px -12px rgba(0, 0, 0, 0.80);
+  --guise-scrollbar-thumb: rgba(244, 242, 234, 0.20);
+  --guise-scrollbar-thumb-hover: rgba(214, 73, 63, 0.55);
+
+  --guise-astra-chrome: #0b0d10;
+  --guise-astra-stripe: linear-gradient(90deg, #d6493f 0 34%, #ebb04c 34% 67%, #7ec5ba 67% 100%);
+  --guise-astra-stripe-v: linear-gradient(180deg, #d6493f 0 34%, #ebb04c 34% 67%, #7ec5ba 67% 100%);
+  --guise-astra-quad: linear-gradient(180deg, #82b5a8 0 25%, #e5b24d 25% 50%, #e6782e 50% 75%, #c6412d 75% 100%);
+  --guise-astra-ochre: #ebb04c;
+  --guise-astra-teal: #7ec5ba;
+  --guise-astra-fastener: radial-gradient(circle, var(--muted-foreground) 0 1px, var(--shell-canvas) 1px 2px, var(--card-border) 2px 2.8px, transparent 3px);
+  --guise-astra-terminal-bg: #14171d;
+  --guise-astra-horizon: rgba(126, 197, 186, 0.17);
+  --guise-astra-glow2: rgba(214, 73, 63, 0.13);
+  --guise-astra-grid-major: rgba(126, 197, 186, 0.09);
+  --guise-astra-grid-minor: rgba(244, 242, 234, 0.038);
+  --guise-prism: #f4f2eaF0, #d6493f 24%, #ebb04c 52%, #7ec5ba 78%, #d6493f 94%, transparent;
+  --guise-prism-c1: #d6493f;
+  --guise-prism-c2: #ebb04c;
+  --guise-prism-c3: #7ec5ba;
+  --guise-prism-c4: #d6493f;
+}
+
+html[data-agy-guise="1"][data-guise-theme="astra-light"],
+html[data-agy-guise="1"][data-guise-theme="astra-light"] > body {
+  color-scheme: light;
+
+  --guise-tonal-0: #f3f1e8;
+  --guise-tonal-1: #e6e3d8;
+  --guise-tonal-2: #eae7dc;
+  --guise-tonal-3: #faf9f3;
+  --guise-tonal-4: #dcd8cb;
+
+  --body-background: #e6e3d8 !important;
+  --shell: #e6e3d8 !important;
+  --shell-canvas: #f3f1e8 !important;
+  --background: #eae7dc !important;
+  --content: #eae7dc !important;
+  --sidebar: #e6e3d8 !important;
+  --sidebar-muted: rgba(24, 26, 31, 0.045) !important;
+  --sidebar-secondary: rgba(24, 26, 31, 0.085) !important;
+  --card: #faf9f3 !important;
+  --card-border: rgba(24, 26, 31, 0.24) !important;
+  --border: rgba(24, 26, 31, 0.18) !important;
+  --muted: #e3dfd3 !important;
+  --secondary: #dcd8cb !important;
+  --popover: rgba(250, 249, 243, 0.98) !important;
+  --popover-foreground: #181a1f !important;
+  --foreground: #181a1f !important;
+  --secondary-foreground: #464952 !important;
+  --muted-foreground: #585b66 !important;
+  --placeholder: #737680 !important;
+  --primary: #b93a32 !important;
+  --primary-foreground: #ffffff !important;
+  --link: #286e64 !important;
+  --scrim: rgba(24, 26, 31, 0.28) !important;
+  --error: #b93a32 !important;
+  --warning: #d9821e !important;
+  --success: #286e64 !important;
+
+  --guise-cg: #faf9f3FC;
+  --guise-pill-bg: #e6e3d8E6;
+  --guise-bubble: #faf9f3;
+  --guise-popover-bg: rgba(250, 249, 243, 0.98);
+  --guise-menu-bg: rgba(250, 249, 243, 0.99);
+  --guise-menu-bd: rgba(24, 26, 31, 0.24);
+  --guise-sp: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --guise-sh: linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(234, 231, 220, 0.28));
+  --guise-cx: 0 2px 0 rgba(24, 26, 31, 0.14), 0 8px 18px -10px rgba(24, 26, 31, 0.18);
+  --guise-inset-sheen: var(--guise-sp);
+  --guise-surface-grad: var(--guise-sh);
+  --guise-code-bg: #ebe7dc;
+  --guise-shadow-card: var(--guise-cx);
+  --guise-shadow-popover: 0 3px 0 rgba(24, 26, 31, 0.16), 0 16px 32px -12px rgba(24, 26, 31, 0.22);
+  --guise-scrollbar-thumb: rgba(24, 26, 31, 0.24);
+  --guise-scrollbar-thumb-hover: rgba(185, 58, 50, 0.55);
+
+  --guise-astra-chrome: #16181c;
+  --guise-astra-stripe: linear-gradient(90deg, #b93a32 0 34%, #e59a38 34% 67%, #74b8ae 67% 100%);
+  --guise-astra-stripe-v: linear-gradient(180deg, #b93a32 0 34%, #e59a38 34% 67%, #74b8ae 67% 100%);
+  --guise-astra-quad: linear-gradient(180deg, #82b5a8 0 25%, #e5b24d 25% 50%, #e6782e 50% 75%, #c6412d 75% 100%);
+  --guise-astra-ochre: #e59a38;
+  --guise-astra-teal: #74b8ae;
+  --guise-astra-fastener: radial-gradient(circle, var(--muted-foreground) 0 1px, var(--shell-canvas) 1px 2px, var(--card-border) 2px 2.8px, transparent 3px);
+  --guise-astra-terminal-bg: #16181c;
+  --guise-astra-horizon: rgba(116, 184, 174, 0.16);
+  --guise-astra-glow2: rgba(229, 154, 56, 0.11);
+  --guise-astra-grid-major: rgba(22, 24, 28, 0.11);
+  --guise-astra-grid-minor: rgba(22, 24, 28, 0.054);
+  --guise-prism: #FFFFFFF0, #b93a32 24%, #e59a38 52%, #74b8ae 78%, #b93a32 94%, transparent;
+  --guise-prism-c1: #b93a32;
+  --guise-prism-c2: #e59a38;
+  --guise-prism-c3: #74b8ae;
+  --guise-prism-c4: #b93a32;
+}
+
 /* --------------------------------------------------------------------------
    Accent Variants: cobalt | iris | amber | mono (Dark + Light)
    -------------------------------------------------------------------------- */
 
-html[data-agy-guise="1"][data-guise-accent="cobalt"]:where(:not([data-guise-theme="warm"]):not([data-guise-theme="forest"]):not([data-guise-theme="washi"]):not([data-guise-theme="washi-light"]):not([data-guise-theme="eclipse"]):not([data-guise-theme="eclipse-light"]):not([data-guise-theme="impasto"])),
-html[data-agy-guise="1"][data-guise-accent="cobalt"]:where(:not([data-guise-theme="warm"]):not([data-guise-theme="forest"]):not([data-guise-theme="washi"]):not([data-guise-theme="washi-light"]):not([data-guise-theme="eclipse"]):not([data-guise-theme="eclipse-light"]):not([data-guise-theme="impasto"])) > body {
+html[data-agy-guise="1"][data-guise-accent="cobalt"]:where(:not([data-guise-theme="warm"]):not([data-guise-theme="forest"]):not([data-guise-theme="washi"]):not([data-guise-theme="washi-light"]):not([data-guise-theme="eclipse"]):not([data-guise-theme="eclipse-light"]):not([data-guise-theme="impasto"]):not([data-guise-theme="starvault"]):not([data-guise-theme="astra"]):not([data-guise-theme="astra-light"])),
+html[data-agy-guise="1"][data-guise-accent="cobalt"]:where(:not([data-guise-theme="warm"]):not([data-guise-theme="forest"]):not([data-guise-theme="washi"]):not([data-guise-theme="washi-light"]):not([data-guise-theme="eclipse"]):not([data-guise-theme="eclipse-light"]):not([data-guise-theme="impasto"]):not([data-guise-theme="starvault"]):not([data-guise-theme="astra"]):not([data-guise-theme="astra-light"])) > body {
   --primary: #3B82F6 !important;
   --primary-foreground: #F8FAFC !important;
   --link: #60A5FA !important;
@@ -817,7 +1025,9 @@ html[data-agy-guise="1"][data-guise-theme="paper"][data-guise-accent="iris"] > b
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="iris"],
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="iris"] > body,
 html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="iris"],
-html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="iris"] > body {
+html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="iris"] > body,
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="iris"],
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="iris"] > body {
   --primary: #7C3AED !important;
   --primary-foreground: #FFFFFF !important;
   --link: #6D28D9 !important;
@@ -847,7 +1057,9 @@ html[data-agy-guise="1"][data-guise-theme="paper"][data-guise-accent="amber"] > 
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="amber"],
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="amber"] > body,
 html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="amber"],
-html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="amber"] > body {
+html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="amber"] > body,
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="amber"],
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="amber"] > body {
   --primary: #D97706 !important;
   --primary-foreground: #FFFFFF !important;
   --link: #B45309 !important;
@@ -877,7 +1089,9 @@ html[data-agy-guise="1"][data-guise-theme="paper"][data-guise-accent="mono"] > b
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="mono"],
 html[data-agy-guise="1"][data-guise-theme="washi-light"][data-guise-accent="mono"] > body,
 html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="mono"],
-html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="mono"] > body {
+html[data-agy-guise="1"][data-guise-theme="eclipse-light"][data-guise-accent="mono"] > body,
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="mono"],
+html[data-agy-guise="1"][data-guise-theme="astra-light"][data-guise-accent="mono"] > body {
   --primary: #1E293B !important;
   --primary-foreground: #F8FAFC !important;
   --link: #334155 !important;

@@ -1,0 +1,279 @@
+@import '@ad-astra/design-tokens/fonts.css';
+@import '@ad-astra/design-tokens/tokens.css';
+
+/* Multi-Scope Host Theme Variable Override (Preserving Monaco / Syntax / Git Diff) */
+html[data-astra-engine="on"],
+html[data-astra-engine="on"] body,
+html[data-astra-engine="on"] #root,
+html[data-astra-engine="on"] .dark,
+html[data-astra-engine="on"] .light,
+html[data-astra-engine="on"] .theme-dark,
+html[data-astra-engine="on"] .theme-light,
+html[data-astra-engine="on"] [data-theme] {
+  --background: var(--astra-bg) !important;
+  --content: var(--astra-bg) !important;
+  --shell: var(--astra-bg) !important;
+  --body-background: var(--astra-bg) !important;
+  --bg-canvas: var(--astra-bg) !important;
+  --bg-primary: var(--astra-bg) !important;
+  --bg-secondary: var(--astra-bg-2) !important;
+  --bg-surface: var(--astra-side-elev) !important;
+  --bg-app: var(--astra-bg) !important;
+  --bg-header: var(--astra-side) !important;
+  --bg-titlebar: var(--astra-side) !important;
+  --color-background: var(--astra-bg) !important;
+  --color-bg: var(--astra-bg) !important;
+  --color-bg-primary: var(--astra-bg) !important;
+  --titlebar-bg: var(--astra-side) !important;
+  --header-bg: var(--astra-side) !important;
+  --window-bg: var(--astra-bg) !important;
+  --surface: var(--astra-side-elev) !important;
+  --surface-primary: var(--astra-bg) !important;
+  --surface-secondary: var(--astra-bg-2) !important;
+  --color-surface: var(--astra-side-elev) !important;
+  --color-surface-primary: var(--astra-bg) !important;
+  --color-surface-secondary: var(--astra-bg-2) !important;
+  --sidebar: var(--astra-side) !important;
+  --bg-sidebar: var(--astra-side) !important;
+  --color-sidebar: var(--astra-side) !important;
+  --sidebar-background: var(--astra-side) !important;
+  --sidebar-foreground: var(--astra-ink) !important;
+  --sidebar-primary: var(--astra-accent) !important;
+  --sidebar-primary-foreground: var(--astra-chrome-ink) !important;
+  --sidebar-secondary: var(--astra-row-active-bg) !important;
+  --sidebar-accent: var(--astra-side-hover) !important;
+  --sidebar-accent-foreground: var(--astra-ink) !important;
+  --sidebar-border: var(--astra-side-border) !important;
+  --card: var(--astra-side-elev) !important;
+  --card-border: var(--astra-line) !important;
+  --card-foreground: var(--astra-ink) !important;
+  --color-card: var(--astra-side-elev) !important;
+  --popover: var(--astra-pop-bg) !important;
+  --color-popover: var(--astra-pop-bg) !important;
+  --popover-foreground: var(--astra-ink) !important;
+  --secondary: var(--astra-bg-2) !important;
+  --secondary-foreground: var(--astra-ink) !important;
+  --muted: var(--astra-bg-2) !important;
+  --muted-foreground: var(--astra-ink-2) !important;
+  --placeholder: var(--astra-ink-3) !important;
+  --link: var(--astra-accent) !important;
+  --scrim: rgba(16, 18, 22, 0.42) !important;
+  --accent: var(--astra-accent-soft) !important;
+  --accent-foreground: var(--astra-ink) !important;
+  --border: var(--astra-line) !important;
+  --color-border: var(--astra-line) !important;
+  --input: var(--astra-line) !important;
+  --ring: var(--astra-accent-ring) !important;
+  --foreground: var(--astra-ink) !important;
+  --color-foreground: var(--astra-ink) !important;
+  --primary: var(--astra-accent) !important;
+  --primary-foreground: var(--astra-accent-ink, #f4f2ea) !important;
+  --color-brand-primary: var(--astra-accent) !important;
+
+  /* Low-Contrast Review / Diff Modified Line Tints */
+  --astra-diff-add-bg: rgba(76, 138, 126, 0.08);
+  --astra-diff-add-char: rgba(76, 138, 126, 0.155);
+  --astra-diff-add-gutter: rgba(76, 138, 126, 0.05);
+  --astra-diff-add-border: rgba(76, 138, 126, 0.28);
+  --astra-diff-del-bg: rgba(172, 86, 78, 0.072);
+  --astra-diff-del-char: rgba(172, 86, 78, 0.145);
+  --astra-diff-del-gutter: rgba(172, 86, 78, 0.045);
+  --astra-diff-del-border: rgba(172, 86, 78, 0.26);
+  --astra-diff-mod-bg: rgba(190, 140, 66, 0.075);
+  --astra-diff-mod-border: rgba(190, 140, 66, 0.28);
+
+  --vscode-diffEditor-insertedLineBackground: var(--astra-diff-add-bg) !important;
+  --vscode-diffEditor-insertedTextBackground: var(--astra-diff-add-char) !important;
+  --vscode-diffEditor-removedLineBackground: var(--astra-diff-del-bg) !important;
+  --vscode-diffEditor-removedTextBackground: var(--astra-diff-del-char) !important;
+  --vscode-diffEditorGutter-insertedLineBackground: var(--astra-diff-add-gutter) !important;
+  --vscode-diffEditorGutter-removedLineBackground: var(--astra-diff-del-gutter) !important;
+  --vscode-diffEditorOverview-insertedForeground: var(--astra-diff-add-border) !important;
+  --vscode-diffEditorOverview-removedForeground: var(--astra-diff-del-border) !important;
+  --vscode-editorGutter-addedBackground: var(--astra-diff-add-border) !important;
+  --vscode-editorGutter-deletedBackground: var(--astra-diff-del-border) !important;
+  --vscode-editorGutter-modifiedBackground: var(--astra-diff-mod-border) !important;
+
+  --diffs-bg-addition-override: var(--astra-diff-add-bg) !important;
+  --diffs-bg-addition-number-override: var(--astra-diff-add-gutter) !important;
+  --diffs-bg-addition-emphasis-override: var(--astra-diff-add-char) !important;
+  --diffs-bg-deletion-override: var(--astra-diff-del-bg) !important;
+  --diffs-bg-deletion-number-override: var(--astra-diff-del-gutter) !important;
+  --diffs-bg-deletion-emphasis-override: var(--astra-diff-del-char) !important;
+  --diffs-addition-color-override: var(--astra-diff-add-border) !important;
+  --diffs-deletion-color-override: var(--astra-diff-del-border) !important;
+
+  --diff-add-bg: var(--astra-diff-add-bg) !important;
+  --diff-added-bg: var(--astra-diff-add-bg) !important;
+  --diff-insert-bg: var(--astra-diff-add-bg) !important;
+  --diff-del-bg: var(--astra-diff-del-bg) !important;
+  --diff-removed-bg: var(--astra-diff-del-bg) !important;
+  --diff-delete-bg: var(--astra-diff-del-bg) !important;
+  --diff-modified-bg: var(--astra-diff-mod-bg) !important;
+  --diff-change-bg: var(--astra-diff-mod-bg) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] {
+  --scrim: rgba(6, 8, 12, 0.68) !important;
+  --astra-diff-add-bg: rgba(102, 168, 156, 0.095);
+  --astra-diff-add-char: rgba(102, 168, 156, 0.185);
+  --astra-diff-add-gutter: rgba(102, 168, 156, 0.06);
+  --astra-diff-add-border: rgba(102, 168, 156, 0.30);
+  --astra-diff-del-bg: rgba(196, 98, 90, 0.09);
+  --astra-diff-del-char: rgba(196, 98, 90, 0.175);
+  --astra-diff-del-gutter: rgba(196, 98, 90, 0.055);
+  --astra-diff-del-border: rgba(196, 98, 90, 0.28);
+  --astra-diff-mod-bg: rgba(212, 158, 82, 0.085);
+  --astra-diff-mod-border: rgba(212, 158, 82, 0.28);
+}
+
+/* Override only exact Tailwind canvas utility classes via :where() so higher-specificity component rules win */
+html[data-astra-engine="on"] :where(.bg-background:not([role="dialog"]):not([role="menu"]):not([data-testid="conversation-row-sidebar"])),
+html[data-astra-engine="on"] :where(.bg-canvas:not([role="dialog"]):not([role="menu"]):not([data-testid="conversation-row-sidebar"])),
+html[data-astra-engine="on"] :where(.bg-white:not([role="dialog"]):not([role="menu"]):not([data-astra-user-bubble="1"]):not([data-testid="conversation-row-sidebar"])),
+html[data-astra-engine="on"] :where(.bg-surface:not([role="dialog"]):not([role="menu"]):not([data-astra-user-bubble="1"]):not([data-testid="conversation-row-sidebar"])),
+html[data-astra-engine="on"] :where(.bg-surface-primary:not([role="dialog"]):not([role="menu"]):not([data-astra-user-bubble="1"]):not([data-testid="conversation-row-sidebar"])) {
+  background-color: transparent !important;
+}
+
+html[data-astra-engine="on"] #root,
+html[data-astra-engine="on"] [data-astra-shell="app-root"],
+html[data-astra-engine="on"] [data-astra-shell="workstation"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--astra-ink) !important;
+}
+html[data-astra-engine="on"] .border-border {
+  border-color: var(--astra-line) !important;
+}
+
+/* Base Canvas, Color-Scheme Polarity, 24px/144px Caliper Drafting Grid, Typography & Scrollbar */
+html[data-astra-engine="on"],
+html[data-astra-engine="on"] body {
+  color-scheme: light !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"],
+html[data-astra-engine="on"][data-astra-dark="1"] body {
+  color-scheme: dark !important;
+}
+
+html[data-astra-engine="on"] {
+  background-color: var(--astra-bg) !important;
+  color: var(--astra-ink) !important;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.36s ease;
+}
+
+html[data-astra-engine="on"],
+html[data-astra-engine="on"] body {
+  font-family: var(--astra-font-ui) !important;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+}
+
+html[data-astra-engine="on"] body {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--astra-ink) !important;
+  transition: color 0.28s ease;
+}
+
+/* Dedicated GPU-composited drafting grid layer: prevents full-viewport repaint when sidebars slide */
+html[data-astra-engine="on"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  contain: strict;
+  transform: translateZ(0);
+  background-image: var(--astra-ambient) !important;
+  background-size: 100% 100%, 100% 100%, 144px 144px, 144px 144px, 24px 24px, 24px 24px !important;
+  background-position: 0 0, 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px !important;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat !important;
+}
+
+/* Antigravity 2.40 shell surfaces yield to the translucent stage unless a browser hole or Prism wallpaper owns the canvas. */
+html[data-astra-engine="on"]:not(:is([data-ag-prism-wallpaper="on"], [data-ag-wp-live="1"], [data-ag-wp-live="dark"]):not([data-ag-prism-wallpaper-hole="1"])) :is(.agy-shell, [data-ag-cs-conv-seat="1"], [data-astra-home-stage="1"], [data-ag-cs-home-sheet="1"]:not([data-astra-home-style="obsidian-prism"] *)):not(
+  [data-astra-module="crt-monitor"], .surface-composer, .surface-composer-card,
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]),
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"],
+      [role="dialog"], [role="menu"], [role="listbox"], [popover], .surface-composer, [data-astra-user-bubble]) *
+) {
+  background: transparent !important;
+}
+
+html[data-astra-engine="on"]:not(:is([data-ag-prism-wallpaper="on"], [data-ag-wp-live="1"], [data-ag-wp-live="dark"]):not([data-ag-prism-wallpaper-hole="1"])) :is(
+  .agy-sheet:not([data-astra-home-style="obsidian-prism"] [data-ag-cs-home-sheet]), .agy-sheet[data-sheet-inset]:not([data-astra-home-style="obsidian-prism"] [data-ag-cs-home-sheet]), .agy-inset-shell, .agy-home:not([data-astra-home-style="obsidian-prism"] *),
+  [data-tiling-pane] > div.flex-1, [data-main-content-body]
+):not(
+  [data-astra-module="crt-monitor"], .surface-composer, .surface-composer-card,
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]),
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"],
+      [role="dialog"], [role="menu"], [role="listbox"], [popover], .surface-composer, [data-astra-user-bubble]) *
+) {
+  background: transparent !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+/* Antigravity's native browser is a WebContentsView below this document. Its
+ * browser-hole contract marks body and each hole ancestor while that view is
+ * visible. Release the document canvas and the full-window ambient layer only
+ * in that state. Non-hole panes keep their own themed backgrounds. */
+html[data-astra-engine="on"]:has(> body:is(
+  [data-has-browser-hole="true"],
+  [data-has-drawer-browser-hole="true"]
+)) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html[data-astra-engine="on"]:has(> body:is(
+  [data-has-browser-hole="true"],
+  [data-has-drawer-browser-hole="true"]
+)) body::before,
+html[data-astra-engine="on"]:has(> body:is(
+  [data-has-browser-hole="true"],
+  [data-has-drawer-browser-hole="true"]
+)) #adastra-stage-layer {
+  background: transparent !important;
+  background-image: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+html[data-astra-engine="on"] ::selection {
+  background: var(--astra-accent-soft) !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] code,
+html[data-astra-engine="on"] pre,
+html[data-astra-engine="on"] kbd,
+html[data-astra-engine="on"] samp,
+html[data-astra-engine="on"] .font-mono {
+  font-family: var(--astra-font-mono) !important;
+}
+
+html[data-astra-engine="on"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html[data-astra-engine="on"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-astra-engine="on"] ::-webkit-scrollbar-thumb {
+  background: var(--astra-line);
+  border-radius: 1px;
+}
+html[data-astra-engine="on"][data-astra-dark="1"] ::-webkit-scrollbar-thumb {
+  background: rgba(244, 242, 234, 0.18);
+}
+html[data-astra-engine="on"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--astra-accent);
+}

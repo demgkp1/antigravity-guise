@@ -1,0 +1,292 @@
+/* ZONE 3 BOTTOM: Cassette Command Deck (Req 2 & Req 3 Fixed) & ZONE 4: Auxiliary Instrument Bay */
+html[data-astra-engine="on"] .surface-composer {
+  position: relative !important;
+  border: 1.5px solid var(--astra-side-border) !important;
+  padding: 0 !important;
+  border-radius: var(--astra-radius-lg) !important;
+  background: var(--astra-side-elev) !important;
+  box-shadow: var(--astra-bevel-raised), var(--astra-shadow-composer) !important;
+  transition: box-shadow var(--astra-dur-base, 240ms) var(--astra-ease-out), border-color var(--astra-dur-base, 240ms) var(--astra-ease-out), transform var(--astra-dur-base, 240ms) var(--astra-ease-out) !important;
+  overflow: visible !important;
+}
+
+html[data-astra-engine="on"] .surface-composer:focus-within {
+  border-color: var(--astra-accent) !important;
+  box-shadow:
+    0 0 0 2px var(--astra-accent-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    var(--astra-shadow-composer) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer:focus-within {
+  border-color: var(--astra-accent) !important;
+  box-shadow:
+    0 0 0 2px var(--astra-accent-soft),
+    inset 0 1px 0 rgba(244, 242, 234, 0.08),
+    var(--astra-shadow-composer) !important;
+}
+
+/* New Conversation Top Scope Toolbar (This Computer / Workspace / Local Checkout): balanced inset inside .surface-composer */
+html[data-astra-engine="on"] .surface-composer [data-testid="input-box-bottom-toolbar"] {
+  padding: 10px 14px !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+
+html[data-astra-engine="on"] .surface-composer [data-testid="input-box-bottom-toolbar"] > div {
+  gap: 8px !important;
+}
+
+/* Req 3 Fix: Full-width 3-color Cassette Stripe clipped cleanly to .surface-composer-card curvature without blocking hover popovers */
+html[data-astra-engine="on"] .surface-composer-card {
+  position: relative !important;
+  overflow: visible !important;
+  border: none !important;
+  border-radius: calc(var(--astra-radius-lg) - 1.5px) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: var(--astra-composer-pad, 14px 16px 12px) !important;
+}
+
+html[data-astra-engine="on"] .surface-composer-card::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  height: auto !important;
+  border-radius: inherit !important;
+  background-color: transparent !important;
+  background-image: var(--astra-tri-stripe), var(--astra-fastener), var(--astra-fastener) !important;
+  background-size: 100% 3.5px, 6px 6px, 6px 6px !important;
+  background-position: 0 0, left 6px top 7px, right 6px top 7px !important;
+  background-repeat: no-repeat !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+  transition: filter var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"] .surface-composer:focus-within .surface-composer-card::before {
+  background-size: 100% 4px, 6px 6px, 6px 6px !important;
+  filter: saturate(1.12) brightness(1.06);
+}
+
+html[data-astra-engine="on"][data-astra-streaming="1"] .surface-composer-card::before {
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, var(--astra-accent) 0 18%, var(--astra-ochre) 18% 36%, var(--astra-teal) 36% 52%, var(--astra-accent) 52% 70%, var(--astra-ochre) 70% 86%, var(--astra-teal) 86% 100%) !important;
+  background-size: 200% 4px !important;
+  background-position: 0 0 !important;
+  background-repeat: no-repeat !important;
+  will-change: background-position;
+  animation: adastraStripeFlow 1.4s linear infinite !important;
+}
+
+html[data-astra-engine="on"] .surface-composer-card p.pointer-events-none {
+  color: var(--astra-ink-3) !important;
+  opacity: 1 !important;
+}
+
+/* Req 1 Fix: Disable Chromium UA native button painting in user CSS origin (-webkit-appearance: none) */
+html[data-astra-engine="on"] [data-astra-send-btn="1"],
+html[data-astra-engine="on"] button[data-testid="input-send-button"],
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]),
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]),
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]),
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]),
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  position: relative !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 10px !important;
+  background: var(--astra-chrome, #16181c) !important;
+  background-color: var(--astra-chrome, #16181c) !important;
+  background-image: none !important;
+  color: #f4f2ea !important;
+  border: 1.5px solid var(--astra-accent, #b93a32) !important;
+  outline: none !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
+  opacity: 1 !important;
+  overflow: hidden !important;
+  transition: transform var(--astra-dur-fast, 150ms) var(--astra-ease-spring), background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"] [data-astra-send-btn="1"]:disabled,
+html[data-astra-engine="on"] [data-astra-send-btn="1"][aria-disabled="true"],
+html[data-astra-engine="on"] button[data-testid="input-send-button"]:disabled,
+html[data-astra-engine="on"] button[data-testid="input-send-button"][aria-disabled="true"],
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup])[aria-disabled="true"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: var(--astra-bg-2, #eae7dc) !important;
+  background-color: var(--astra-bg-2, #eae7dc) !important;
+  color: var(--astra-ink-2, #3b4048) !important;
+  border: 1.5px solid var(--astra-line, #d1cdc0) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html[data-astra-engine="on"] [data-astra-send-btn="1"] *,
+html[data-astra-engine="on"] button[data-testid="input-send-button"] *,
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]) *,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]) *,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]) *,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]) *,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]) * {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+html[data-astra-engine="on"] [data-astra-send-btn="1"] svg,
+html[data-astra-engine="on"] button[data-testid="input-send-button"] svg,
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]) svg,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]) svg,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]) svg,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]) svg,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]) svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: inherit !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+
+html[data-astra-engine="on"] [data-astra-send-btn="1"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] button[data-testid="input-send-button"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--astra-accent, #b93a32) !important;
+  background-color: var(--astra-accent, #b93a32) !important;
+  color: #f4f2ea !important;
+  border-color: var(--astra-ochre, #e59a38) !important;
+  box-shadow: 0 0 0 3px var(--astra-accent-soft) !important;
+  transform: translate3d(0, -1px, 0) scale(1.05);
+}
+
+html[data-astra-engine="on"] [data-astra-send-btn="1"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] button[data-testid="input-send-button"]:not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] .surface-composer button[type="submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):active,
+html[data-astra-engine="on"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):active {
+  transform: translate3d(0, 1px, 0) scale(0.94) !important;
+  transition-duration: var(--astra-dur-instant, 90ms) !important;
+}
+
+/* Dark Polarity Send Key: High-contrast Lunar Ivory keycap on Obsidian Chrome (disabled -> recessed dark key) */
+html[data-astra-engine="on"][data-astra-dark="1"] [data-astra-send-btn="1"],
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-testid="input-send-button"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[type="submit"]:not([aria-haspopup]),
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]),
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]),
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]),
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: var(--astra-row-active-bg, #f4f2ea) !important;
+  background-color: var(--astra-row-active-bg, #f4f2ea) !important;
+  color: var(--astra-row-active-ink, #16181c) !important;
+  border: 1.5px solid var(--astra-accent) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] [data-astra-send-btn="1"]:disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] [data-astra-send-btn="1"][aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-testid="input-send-button"]:disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-testid="input-send-button"][aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[type="submit"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[type="submit"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup])[aria-disabled="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]):disabled,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup])[aria-disabled="true"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: var(--astra-bg-2) !important;
+  background-color: var(--astra-bg-2) !important;
+  color: var(--astra-ink-3) !important;
+  border-color: var(--astra-line) !important;
+  box-shadow: none !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] [data-astra-send-btn="1"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-testid="input-send-button"]:not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[type="submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Send"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="发送"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="Submit"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover,
+html[data-astra-engine="on"][data-astra-dark="1"] .surface-composer button[aria-label*="提交"]:not([aria-haspopup]):not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--astra-accent) !important;
+  background-color: var(--astra-accent) !important;
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+  border-color: var(--astra-ochre) !important;
+  box-shadow: 0 0 0 3px var(--astra-accent-soft) !important;
+}
+
+html[data-astra-engine="on"] span[data-testid="voice-live-pill"] {
+  background: var(--astra-bg-2) !important;
+  color: var(--astra-ink) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-left: 2.5px solid var(--astra-teal) !important;
+  border-radius: var(--astra-radius-xs) !important;
+  font-family: var(--astra-font-mono) !important;
+  font-size: 11px !important;
+}
+
+/* ZONE 4: Auxiliary Instrument Bay (Right Dockable Pane; Git Diff semantic colors untouched) */
+html[data-astra-engine="on"] [data-testid="aux-pane"],
+html[data-astra-engine="on"] .agy-aux-pane {
+  background: var(--astra-side-elev) !important;
+  border: 1.5px solid var(--astra-side-border) !important;
+  border-radius: var(--astra-radius-lg) !important;
+  box-shadow: var(--astra-chassis-shadow) !important;
+  color: var(--astra-ink) !important;
+  overflow: hidden !important;
+}
+
+/* Clear dock paint without changing the native input surface or its geometry. */
+html[data-astra-engine="on"]:not(:is([data-ag-prism-wallpaper="on"], [data-ag-wp-live="1"], [data-ag-wp-live="dark"]):not([data-ag-prism-wallpaper-hole="1"])) [data-astra-composer-veil="1"]:not(
+  [data-astra-module="crt-monitor"], .surface-composer, .surface-composer-card,
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-ag-cs-home-sheet="1"]),
+  :is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-ag-cs-home-sheet="1"],
+      [role="dialog"], [role="menu"], [role="listbox"], [popover], .surface-composer, [data-astra-user-bubble]) *
+) {
+  &, &::before, &::after {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+}

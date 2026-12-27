@@ -1,8 +1,8 @@
 {
   "name": "agy-guise",
   "displayName": "AGY Guise",
-  "description": "Obsidian-inspired AGY appearance skin featuring a 3-tab settings drawer, 4-style ambient background particles, a 4-pet pixel habitat ecosystem, and zero-conflict antigravity-pulse skinning.",
-  "version": "0.2.2",
+  "description": "Obsidian-inspired AGY appearance skin with bundled LONE TRAIL full engine & Flight Control Studio MCP App, 4-pet pixel habitat, and zero-conflict antigravity-pulse skinning.",
+  "version": "0.6.0",
   "license": "MIT",
   "homepage": "https://github.com/demgkp1/antigravity-guise",
   "repository": "https://github.com/demgkp1/antigravity-guise",

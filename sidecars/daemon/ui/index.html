@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="obsidian" data-accent="cobalt" data-corners="balanced" data-blur="standard">
+<html lang="zh-CN" data-theme="obsidian" data-accent="cobalt" data-corners="balanced" data-blur="standard" data-engine="guise">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,17 +13,40 @@
 </head>
 <body>
   <div class="app-shell" id="app-shell">
-    <header class="header">
+    <header class="header" id="app-header">
       <div class="brand">
         <img class="brand-logo" src="/logo.svg" alt="AGY Guise" width="20" height="20" />
         <span class="title">AGY Guise</span>
-        <button type="button" class="ver" id="app-version" title="点击检查更新">v0.2.2</button>
+        <button type="button" class="ver" id="app-version" title="点击检查更新">v0.6.0</button>
       </div>
       <span class="status-badge is-waiting" id="conn-badge" title="正在连接面板服务...">
         <span class="status-dot" aria-hidden="true"></span>
         <span class="status-text" id="conn-badge-text">连接中...</span>
       </span>
     </header>
+
+    <div class="engine-bar" id="engine-bar" aria-label="视觉引擎切换">
+      <div class="engine-seg" id="engine-seg" role="radiogroup" aria-label="视觉引擎">
+        <button
+          class="engine-seg-btn active"
+          id="engine-btn-guise"
+          type="button"
+          role="radio"
+          aria-checked="true"
+          tabindex="0"
+          data-engine-id="guise"
+        >AGY Guise</button>
+        <button
+          class="engine-seg-btn"
+          id="engine-btn-ad-astra"
+          type="button"
+          role="radio"
+          aria-checked="false"
+          tabindex="-1"
+          data-engine-id="ad-astra"
+        >AGY Guise · LONE TRAIL</button>
+      </div>
+    </div>
 
     <div class="update-banner is-hidden" id="update-bar" role="status" aria-live="polite">
       <div class="update-banner-main">
@@ -44,13 +67,34 @@
       <span class="conn-subbar-text">请确认 AGY 已启动远程调试端口（--remote-debugging-port）</span>
     </div>
 
-    <nav class="tab-bar" aria-label="设置分类">
+    <nav class="tab-bar" id="tab-bar" aria-label="设置分类">
       <div class="tab-list" id="tab-list" role="tablist" aria-label="设置分页">
         <button class="tab-btn active" id="tab-btn-appearance" type="button" role="tab" aria-controls="panel-appearance" aria-selected="true" tabindex="0" data-tab="appearance">外观</button>
         <button class="tab-btn" id="tab-btn-atmosphere" type="button" role="tab" aria-controls="panel-atmosphere" aria-selected="false" tabindex="-1" data-tab="atmosphere">光影</button>
         <button class="tab-btn" id="tab-btn-mascot" type="button" role="tab" aria-controls="panel-mascot" aria-selected="false" tabindex="-1" data-tab="mascot">桌宠</button>
       </div>
     </nav>
+
+    <section class="ad-astra-stage is-hidden" id="ad-astra-stage" aria-label="AGY Guise Flight Control Studio" aria-hidden="true">
+      <iframe
+        id="ad-astra-studio-frame"
+        class="ad-astra-studio-frame"
+        title="AGY Guise // Flight Control Studio"
+      ></iframe>
+      <div class="ad-astra-fallback is-hidden" id="ad-astra-fallback" role="status" aria-live="polite">
+        <div class="ad-astra-fallback-card">
+          <div class="ad-astra-fallback-title">AGY Guise · LONE TRAIL 面板资源尚未构建</div>
+          <p class="ad-astra-fallback-desc">
+            未找到 <code>vendor/ad-astra/panel-studio/studio.html</code>，请在项目根目录运行以下命令构建后重试：
+          </p>
+          <pre class="ad-astra-fallback-cmd">npm run build:ad-astra</pre>
+          <div class="ad-astra-fallback-actions">
+            <button class="mini-btn mini-btn-primary" id="ad-astra-retry-btn" type="button">重新检测</button>
+            <button class="mini-btn" id="ad-astra-back-guise-btn" type="button">返回 AGY Guise</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <main class="panel-body" id="panel-body">
       <section class="tab-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-btn-appearance" aria-hidden="false"></section>
@@ -91,11 +135,12 @@
       </div>
     </div>
 
-    <footer class="footer">
+    <footer class="footer" id="app-footer">
       <div class="footer-actions">
         <button class="footer-btn reset-btn" id="reset-btn" type="button">恢复默认</button>
         <button class="footer-btn" id="export-btn" type="button" aria-expanded="false">导出</button>
         <button class="footer-btn" id="import-btn" type="button" aria-expanded="false">导入</button>
+        <button class="footer-btn" id="check-update-btn" type="button">检查更新</button>
       </div>
       <span class="meta-hint" id="meta-hint">配置自动保存</span>
     </footer>

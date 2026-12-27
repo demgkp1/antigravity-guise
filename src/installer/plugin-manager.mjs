@@ -16,12 +16,53 @@ export const PROTECTED_DIR_NAMES = Object.freeze([
 const PROTECTED_DIR_SET = new Set(PROTECTED_DIR_NAMES.map((n) => n.toLowerCase()));
 const FORBIDDEN_BASENAMES = new Set(['.gemini', 'config', 'antigravity', 'plugins']);
 
-const RUNTIME_ENTRIES = ['package.json', 'plugin.json', 'assets', 'sidecars', 'src', 'bin'];
+const RUNTIME_ENTRIES = [
+  'package.json',
+  'plugin.json',
+  'mcp_config.json',
+  'THIRD_PARTY_LICENSES.md',
+  'assets',
+  'sidecars',
+  'skills',
+  'src',
+  'bin',
+  'vendor',
+];
 const OPTIONAL_RUNTIME_ENTRIES = ['LICENSE', 'README.md'];
+const ORDERED_SYNC_ENTRIES = [
+  'assets',
+  'bin',
+  'src',
+  'sidecars',
+  'skills',
+  'vendor',
+  'LICENSE',
+  'README.md',
+  'THIRD_PARTY_LICENSES.md',
+  'mcp_config.json',
+  'package.json',
+  'plugin.json',
+];
 const EXCLUDED_COPY_NAMES = new Set(['.git', 'test', 'node_modules']);
+const DEFERRED_SIDECAR_REL_PATH = 'sidecars/daemon/sidecar.json';
 
 function isPlainObject(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+export function detectStandaloneAdAstraConflict(configData) {
+  if (!isPlainObject(configData) || !isPlainObject(configData.plugins)) {
+    return null;
+  }
+  const standaloneEntry = configData.plugins['ad-astra-studio'];
+  if (!isPlainObject(standaloneEntry) || standaloneEntry.enabled !== true) {
+    return null;
+  }
+  return {
+    pluginId: 'ad-astra-studio',
+    message:
+      'Detected enabled standalone plugin "ad-astra-studio" in config.json. agy-guise already bundles the built-in ad-astra MCP/Skill; disabling standalone "ad-astra-studio" is recommended to avoid duplicate registration.',
+  };
 }
 
 function sleep(ms) {
@@ -150,27 +191,124 @@ function readConfigJsonSafe(filePath) {
   return parsed;
 }
 
-function copyEntryNoSymlink(srcPath, destPath) {
+function toRelativePosix(baseDir, targetPath) {
+  return path.relative(baseDir, targetPath).split(path.sep).join('/');
+}
+
+function isTransientLockError(err) {
+  return err?.code === 'EBUSY' || err?.code === 'EPERM' || err?.code === 'ENOENT';
+}
+
+function copyFileNoSymlink(srcPath, destPath) {
+  assertNoSymlinkPath(srcPath);
+  assertNoSymlinkPath(destPath);
+  try {
+    const destStat = fs.lstatSync(destPath);
+    if (destStat.isSymbolicLink()) {
+      throw new Error(`Refusing symbolic link path component: ${destPath}`);
+    }
+    if (destStat.isDirectory()) {
+      fs.rmSync(destPath, { recursive: true, force: true });
+    }
+  } catch (err) {
+    if (err?.code !== 'ENOENT') throw err;
+  }
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  fs.copyFileSync(srcPath, destPath);
+}
+
+function syncEntryInPlace(srcPath, destPath, targetDir, copiedPaths, deferredFiles = null) {
+  assertNoSymlinkPath(srcPath);
   const stat = fs.lstatSync(srcPath);
   if (stat.isSymbolicLink()) {
     throw new Error(`Refusing to copy symbolic link: ${srcPath}`);
   }
 
   if (stat.isDirectory()) {
+    assertNoSymlinkPath(destPath);
+    try {
+      const destStat = fs.lstatSync(destPath);
+      if (destStat.isSymbolicLink()) {
+        throw new Error(`Refusing symbolic link path component: ${destPath}`);
+      }
+      if (!destStat.isDirectory()) {
+        fs.rmSync(destPath, { force: true });
+      }
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
     fs.mkdirSync(destPath, { recursive: true });
     const entries = fs.readdirSync(srcPath, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (EXCLUDED_COPY_NAMES.has(entry.name)) continue;
       if (entry.isSymbolicLink()) continue;
-      copyEntryNoSymlink(path.join(srcPath, entry.name), path.join(destPath, entry.name));
+      syncEntryInPlace(
+        path.join(srcPath, entry.name),
+        path.join(destPath, entry.name),
+        targetDir,
+        copiedPaths,
+        deferredFiles,
+      );
     }
     return;
   }
 
   if (stat.isFile()) {
-    fs.mkdirSync(path.dirname(destPath), { recursive: true });
-    fs.copyFileSync(srcPath, destPath);
+    const relPath = toRelativePosix(targetDir, destPath);
+    if (deferredFiles && relPath === DEFERRED_SIDECAR_REL_PATH) {
+      deferredFiles.push({ srcPath, destPath, relPath });
+      return;
+    }
+    copyFileNoSymlink(srcPath, destPath);
+    copiedPaths.add(relPath);
   }
+}
+
+function pruneStaleEntries(targetDir, copiedPaths, currentRel = '') {
+  const currentDir = currentRel ? path.join(targetDir, currentRel) : targetDir;
+  let entries;
+  try {
+    entries = fs.readdirSync(currentDir, { withFileTypes: true });
+  } catch (err) {
+    if (isTransientLockError(err)) return false;
+    throw err;
+  }
+
+  let hasRemaining = false;
+  for (const entry of entries) {
+    const rel = currentRel ? `${currentRel}/${entry.name}` : entry.name;
+    const fullPath = path.join(currentDir, entry.name);
+    if (entry.isDirectory() && !entry.isSymbolicLink()) {
+      const childHasRemaining = pruneStaleEntries(targetDir, copiedPaths, rel);
+      if (!childHasRemaining) {
+        try {
+          fs.rmdirSync(fullPath);
+        } catch (err) {
+          if (isTransientLockError(err) || err?.code === 'ENOTEMPTY') {
+            hasRemaining = true;
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        hasRemaining = true;
+      }
+    } else if (rel === 'plugin.json' || rel === 'package.json' || copiedPaths.has(rel)) {
+      hasRemaining = true;
+    } else {
+      try {
+        fs.rmSync(fullPath, { force: true });
+      } catch (err) {
+        if (isTransientLockError(err)) {
+          hasRemaining = true;
+        } else {
+          throw err;
+        }
+      }
+    }
+  }
+  return hasRemaining;
 }
 
 function isProcessAlive(pid) {
@@ -275,31 +413,46 @@ export async function installPlugin(options = {}) {
   assertSafeTargetDir(targetDir, pluginsRoot);
   assertNoSymlinkPath(configFile);
 
-  fs.mkdirSync(pluginsRoot, { recursive: true });
-  assertNoSymlinkPath(pluginsRoot);
-
-  // Stop previous daemon (if running) and clean existing target directory before copying runtime files
-  if (fs.existsSync(targetDir)) {
-    assertSafeTargetDir(targetDir, pluginsRoot);
-    await stopDaemonIfRunning(dataDir, targetDir, sourceDir);
-    fs.rmSync(targetDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 80 });
-  }
-  fs.mkdirSync(targetDir, { recursive: true });
-
   for (const entry of RUNTIME_ENTRIES) {
     const srcEntry = path.join(sourceDir, entry);
+    assertNoSymlinkPath(srcEntry);
     if (!fs.existsSync(srcEntry)) {
       throw new Error(`Missing required plugin entry: ${srcEntry}`);
     }
-    copyEntryNoSymlink(srcEntry, path.join(targetDir, entry));
   }
-
   for (const entry of OPTIONAL_RUNTIME_ENTRIES) {
     const srcEntry = path.join(sourceDir, entry);
     if (fs.existsSync(srcEntry)) {
-      copyEntryNoSymlink(srcEntry, path.join(targetDir, entry));
+      assertNoSymlinkPath(srcEntry);
     }
   }
+
+  fs.mkdirSync(pluginsRoot, { recursive: true });
+  assertNoSymlinkPath(pluginsRoot);
+
+  // Stop previous daemon (if running) without wiping targetDir so plugin.json is never deleted mid-update
+  if (fs.existsSync(targetDir)) {
+    assertSafeTargetDir(targetDir, pluginsRoot);
+    await stopDaemonIfRunning(dataDir, targetDir, sourceDir);
+  }
+  fs.mkdirSync(targetDir, { recursive: true });
+  assertSafeTargetDir(targetDir, pluginsRoot);
+
+  const copiedPaths = new Set();
+  for (const entry of ORDERED_SYNC_ENTRIES) {
+    const srcEntry = path.join(sourceDir, entry);
+    if (!fs.existsSync(srcEntry)) continue;
+    const deferredFiles = entry === 'sidecars' ? [] : null;
+    syncEntryInPlace(srcEntry, path.join(targetDir, entry), targetDir, copiedPaths, deferredFiles);
+    if (deferredFiles && deferredFiles.length > 0) {
+      for (const item of deferredFiles) {
+        copyFileNoSymlink(item.srcPath, item.destPath);
+        copiedPaths.add(item.relPath);
+      }
+    }
+  }
+
+  pruneStaleEntries(targetDir, copiedPaths);
 
   const currentConfig = readConfigJsonSafe(configFile);
   const nextPlugins = isPlainObject(currentConfig.plugins) ? { ...currentConfig.plugins } : {};
@@ -309,6 +462,27 @@ export async function installPlugin(options = {}) {
     enabled: true,
   };
 
+  const standaloneConflict = detectStandaloneAdAstraConflict(currentConfig);
+  const warnings = [];
+  let disabledStandaloneAdAstra = false;
+
+  if (standaloneConflict) {
+    if (options.disableStandaloneAstra === true) {
+      nextPlugins['ad-astra-studio'] = {
+        ...nextPlugins['ad-astra-studio'],
+        enabled: false,
+      };
+      disabledStandaloneAdAstra = true;
+    } else {
+      warnings.push(standaloneConflict.message);
+      if (options.logger && typeof options.logger.warn === 'function') {
+        options.logger.warn(standaloneConflict.message);
+      } else {
+        console.warn(`[${APP_NAME}] WARN: ${standaloneConflict.message}`);
+      }
+    }
+  }
+
   const nextConfig = {
     ...currentConfig,
     plugins: nextPlugins,
@@ -316,13 +490,20 @@ export async function installPlugin(options = {}) {
 
   atomicWriteJson(configFile, nextConfig);
 
-  return {
+  const result = {
     ok: true,
     pluginName: APP_NAME,
     sourceDir,
     targetDir,
     configFile,
   };
+  if (disabledStandaloneAdAstra) {
+    result.disabledStandaloneAdAstra = true;
+  }
+  if (warnings.length > 0) {
+    result.warnings = warnings;
+  }
+  return result;
 }
 
 export async function uninstallPlugin(options = {}) {

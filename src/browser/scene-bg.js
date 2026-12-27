@@ -373,6 +373,93 @@
       '  vec3 col = mix(uBg, clamp(lit, 0.0, 1.0), amt);',
       '  fragColor = vec4(col, 1.0);',
       '}'
+    ].join('\n'),
+
+    starvault: [
+      'float svStar(vec2 uv, float scale, float seed, out float h) {',
+      '  vec2 gv = fract(uv * scale) - 0.5;',
+      '  vec2 id = floor(uv * scale);',
+      '  float r = hash21(id + seed);',
+      '  h = hash21(id * 1.73 + seed + 5.1);',
+      '  if (r < 0.84) return 0.0;',
+      '  vec2 off = vec2(r - 0.92, h - 0.5) * 0.72;',
+      '  float d = length(gv - off);',
+      '  float tw = 0.70 + 0.30 * sin(uTime * 1.2 + h * 28.0);',
+      '  return smoothstep(0.055 + 0.03 * fract(h * 7.3), 0.0, d) * tw;',
+      '}',
+      '',
+      'float svShard(vec2 p, vec2 c, vec2 hs, float ang, out float edge) {',
+      '  vec2 q = rot2(ang) * (p - c);',
+      '  vec2 d = abs(q) - hs;',
+      '  float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);',
+      '  edge = exp(-abs(dist) * 95.0) * smoothstep(-0.04, 0.01, q.x + q.y * 0.6);',
+      '  return (1.0 - smoothstep(-0.004, 0.006, dist)) * smoothstep(-hs.x, hs.x, q.x);',
+      '}',
+      '',
+      'void main() {',
+      '  vec2 res = max(uResolution, vec2(1.0));',
+      '  vec2 p = (vUv - 0.5) * vec2(res.x / res.y, 1.0);',
+      '  float t = uTime * 0.08;',
+      '  vec3 lav = vec3(0.655, 0.545, 0.980);',
+      '  vec3 ice = vec3(0.220, 0.741, 0.973);',
+      '  vec3 baseDark = mix(vec3(0.035, 0.039, 0.078), uBg, 0.45);',
+      '  vec3 base = mix(uBg, baseDark, uDark);',
+      '  float neb = vnoise(p * 2.2 + vec2(t * 0.35, -t * 0.2));',
+      '  vec3 col = base + mix(lav, ice, neb) * (0.04 + 0.05 * neb) * mix(0.45, 1.0, uDark);',
+      '  float h1 = 0.0; float h2 = 0.0;',
+      '  float s1 = svStar(p + vec2(t * 0.07, t * 0.02), 26.0, 2.3, h1);',
+      '  float s2 = svStar(p + vec2(t * 0.12, -t * 0.03), 44.0, 8.7, h2);',
+      '  col += mix(lav, ice, h1) * s1 * 0.85 + mix(ice, vec3(0.94, 0.96, 1.0), h2) * s2 * 0.65;',
+      '  float e1 = 0.0; float e2 = 0.0; float e3 = 0.0;',
+      '  float f1 = svShard(p, vec2(-0.34, 0.12) + vec2(sin(t) * 0.015, cos(t * 0.8) * 0.01), vec2(0.18, 0.09), 0.42, e1);',
+      '  float f2 = svShard(p, vec2(0.32, -0.14) + vec2(cos(t * 0.7) * 0.012, sin(t) * 0.012), vec2(0.22, 0.10), -0.58, e2);',
+      '  float f3 = svShard(p, vec2(0.04, 0.26) + vec2(sin(t * 0.6) * 0.01, -cos(t) * 0.01), vec2(0.13, 0.06), 1.05, e3);',
+      '  col += lav * (f1 * 0.11 + e1 * 0.28 + f3 * 0.08) + ice * (f2 * 0.11 + e2 * 0.28 + e3 * 0.24);',
+      '  float amt = 0.42 + 0.58 * uStrength;',
+      '  fragColor = vec4(mix(uBg, clamp(col, 0.0, 1.0), amt), 1.0);',
+      '}'
+    ].join('\n'),
+
+    astra: [
+      'float astraOrbit(vec2 p, vec2 c, vec2 r, float tilt, float bAng, out float beacon) {',
+      '  vec2 q = rot2(tilt) * (p - c);',
+      '  float d = abs(length(q / r) - 1.0) * min(r.x, r.y);',
+      '  float ring = exp(-d * 260.0);',
+      '  vec2 bp = c + rot2(-tilt) * (vec2(cos(bAng), sin(bAng)) * r);',
+      '  float bd = length(p - bp);',
+      '  beacon = exp(-bd * 55.0) + exp(-bd * 18.0) * 0.25;',
+      '  return ring;',
+      '}',
+      '',
+      'void main() {',
+      '  vec2 res = max(uResolution, vec2(1.0));',
+      '  vec2 p = (vUv - 0.5) * vec2(res.x / res.y, 1.0);',
+      '  float t = uTime * 0.14;',
+      '  float isLight = 1.0 - step(0.5, uDark);',
+      '  vec3 verm = mix(vec3(0.839, 0.286, 0.247), vec3(0.725, 0.227, 0.196), isLight);',
+      '  vec3 ochre = mix(vec3(0.851, 0.608, 0.220), vec3(0.722, 0.478, 0.118), isLight);',
+      '  vec3 cyan = mix(vec3(0.231, 0.604, 0.612), vec3(0.169, 0.478, 0.486), isLight);',
+      '  vec3 base = mix(uBg * 0.92 + vec3(0.01, 0.014, 0.022), uBg, isLight);',
+      '  vec2 c = vec2(0.14, -0.04);',
+      '  float b1 = 0.0; float b2 = 0.0;',
+      '  float o1 = astraOrbit(p, c, vec2(0.68, 0.27), -0.34, t * 0.95, b1);',
+      '  float o2 = astraOrbit(p, c, vec2(0.52, 0.21), 0.48, -t * 0.72 + 2.1, b2);',
+      '  float horY = -0.34 + 0.06 * exp(-p.x * p.x * 1.4);',
+      '  float horBand = exp(-abs(p.y - horY) * 18.0) * exp(-p.x * p.x * 0.9);',
+      '  float horLine = exp(-abs(p.y - horY) * 280.0) * exp(-p.x * p.x * 1.1);',
+      '  float grid = smoothstep(0.012, 0.0, length(fract(p * 8.0) - 0.5)) * 0.08;',
+      '  vec3 col = base;',
+      '  if (isLight < 0.5) {',
+      '    col += cyan * (o1 * 0.42 + grid + horBand * 0.09) + ochre * (o2 * 0.36 + b2 * 0.65 + horLine * 0.22);',
+      '    col += verm * (b1 * 0.85 + horBand * 0.06);',
+      '  } else {',
+      '    col = mix(col, cyan, clamp(o1 * 0.26 + grid * 0.65 + horBand * 0.08, 0.0, 0.5));',
+      '    col = mix(col, ochre, clamp(o2 * 0.24 + b2 * 0.42 + horLine * 0.18, 0.0, 0.5));',
+      '    col = mix(col, verm, clamp(b1 * 0.52 + horBand * 0.05, 0.0, 0.5));',
+      '  }',
+      '  float amt = 0.42 + 0.58 * uStrength;',
+      '  fragColor = vec4(mix(uBg, clamp(col, 0.0, 1.0), amt), 1.0);',
+      '}'
     ].join('\n')
   };
 
@@ -759,7 +846,8 @@
 
       var lum = 0.2126 * bgVec[0] + 0.7152 * bgVec[1] + 0.0722 * bgVec[2];
       var isLightGuise = guiseTheme === 'light' || guiseTheme === 'paper' ||
-        guiseTheme === 'washi-light' || guiseTheme === 'eclipse-light';
+        guiseTheme === 'washi-light' || guiseTheme === 'eclipse-light' ||
+        guiseTheme === 'astra-light';
       var isDark = dataTheme ? dataTheme !== 'light' : (!isLightGuise && lum < 0.44);
 
       colorCache.isDark = isDark;
@@ -1142,6 +1230,93 @@
         ringGrad.addColorStop(1, rgbVecToCss(amberHalo, 0));
         ctx2d.fillStyle = ringGrad;
         ctx2d.fillRect(0, 0, w, h);
+        ctx2d.restore();
+        return;
+      }
+
+      if (shaderKey === 'starvault') {
+        ctx2d.save();
+        ctx2d.globalAlpha = 0.42 + 0.58 * strength;
+        var svBg = ctx2d.createLinearGradient(0, 0, w, h);
+        svBg.addColorStop(0, colorCache.isDark ? '#070812' : rgbVecToCss(colorCache.bg, 1));
+        svBg.addColorStop(1, colorCache.isDark ? '#111428' : rgbVecToCss(colorCache.bg, 1));
+        ctx2d.fillStyle = svBg;
+        ctx2d.fillRect(0, 0, w, h);
+
+        var svGlow = ctx2d.createRadialGradient(w * 0.35, h * 0.38, 0, w * 0.35, h * 0.38, Math.max(w, h) * 0.55);
+        svGlow.addColorStop(0, 'rgba(167, 139, 250, 0.14)');
+        svGlow.addColorStop(0.5, 'rgba(56, 189, 248, 0.07)');
+        svGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx2d.fillStyle = svGlow;
+        ctx2d.fillRect(0, 0, w, h);
+
+        var shards = [
+          { x: 0.28, y: 0.36, sw: 0.22, sh: 0.11, ang: 0.42, c: 'rgba(167, 139, 250, 0.12)', bd: 'rgba(167, 139, 250, 0.30)' },
+          { x: 0.72, y: 0.62, sw: 0.26, sh: 0.12, ang: -0.58, c: 'rgba(56, 189, 248, 0.11)', bd: 'rgba(56, 189, 248, 0.28)' }
+        ];
+        for (var si = 0; si < shards.length; si++) {
+          var sd = shards[si];
+          ctx2d.save();
+          ctx2d.translate(w * sd.x, h * sd.y);
+          ctx2d.rotate(sd.ang);
+          ctx2d.fillStyle = sd.c;
+          ctx2d.strokeStyle = sd.bd;
+          ctx2d.lineWidth = 1;
+          ctx2d.fillRect(-w * sd.sw * 0.5, -h * sd.sh * 0.5, w * sd.sw, h * sd.sh);
+          ctx2d.strokeRect(-w * sd.sw * 0.5, -h * sd.sh * 0.5, w * sd.sw, h * sd.sh);
+          ctx2d.restore();
+        }
+
+        for (var st = 0; st < 20; st++) {
+          var sx = (((st * 73 + 19) % 97) / 97 + tSec * 0.004 * ((st % 3) + 1)) % 1;
+          var sy = ((st * 41 + 11) % 89) / 89;
+          var tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.1 + st * 1.9));
+          ctx2d.fillStyle = st % 2 === 0
+            ? 'rgba(167, 139, 250, ' + (0.48 * tw).toFixed(2) + ')'
+            : 'rgba(56, 189, 248, ' + (0.46 * tw).toFixed(2) + ')';
+          ctx2d.beginPath();
+          ctx2d.arc(sx * w, sy * h, st % 4 === 0 ? 1.6 : 1.1, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+        ctx2d.restore();
+        return;
+      }
+
+      if (shaderKey === 'astra') {
+        ctx2d.save();
+        ctx2d.globalAlpha = 0.42 + 0.58 * strength;
+        var isDarkAstra = colorCache.isDark;
+        var cxA = w * 0.58;
+        var cyA = h * 0.52;
+        var minDim = Math.min(w, h);
+        var horGrad = ctx2d.createRadialGradient(w * 0.5, h * 0.84, 0, w * 0.5, h * 0.84, w * 0.52);
+        horGrad.addColorStop(0, isDarkAstra ? 'rgba(59, 154, 156, 0.14)' : 'rgba(43, 122, 124, 0.10)');
+        horGrad.addColorStop(0.55, isDarkAstra ? 'rgba(214, 73, 63, 0.06)' : 'rgba(185, 58, 50, 0.05)');
+        horGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx2d.fillStyle = horGrad;
+        ctx2d.fillRect(0, 0, w, h);
+
+        var orbits = [
+          { rx: minDim * 0.56, ry: minDim * 0.22, tilt: -0.34, ang: tSec * 0.13, ring: isDarkAstra ? 'rgba(59, 154, 156, 0.42)' : 'rgba(43, 122, 124, 0.34)', dot: isDarkAstra ? 'rgba(214, 73, 63, 0.90)' : 'rgba(185, 58, 50, 0.85)' },
+          { rx: minDim * 0.43, ry: minDim * 0.17, tilt: 0.48, ang: -tSec * 0.10 + 2.1, ring: isDarkAstra ? 'rgba(217, 155, 56, 0.36)' : 'rgba(184, 122, 30, 0.30)', dot: isDarkAstra ? 'rgba(242, 184, 75, 0.90)' : 'rgba(184, 122, 30, 0.85)' }
+        ];
+        for (var oi = 0; oi < orbits.length; oi++) {
+          var ob = orbits[oi];
+          ctx2d.strokeStyle = ob.ring;
+          ctx2d.lineWidth = 1;
+          ctx2d.beginPath();
+          ctx2d.ellipse(cxA, cyA, ob.rx, ob.ry, ob.tilt, 0, Math.PI * 2);
+          ctx2d.stroke();
+
+          var lx = Math.cos(ob.ang) * ob.rx;
+          var ly = Math.sin(ob.ang) * ob.ry;
+          var bx = cxA + lx * Math.cos(ob.tilt) - ly * Math.sin(ob.tilt);
+          var by = cyA + lx * Math.sin(ob.tilt) + ly * Math.cos(ob.tilt);
+          ctx2d.fillStyle = ob.dot;
+          ctx2d.beginPath();
+          ctx2d.arc(bx, by, 2.5, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
         ctx2d.restore();
         return;
       }

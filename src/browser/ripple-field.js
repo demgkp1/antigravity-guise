@@ -107,6 +107,8 @@
   const SUBTLE_IDLE_DELAY_MS = 1200;
   const DOM_DEBOUNCE_MS = 250;
 
+  const LIGHT_THEMES = new Set(['light', 'paper', 'washi-light', 'eclipse-light', 'astra-light']);
+
   // 6 spectral rows per tone/mode:
   // [0]=base neutral ink, [1]=prism C0, [2]=prism C1, [3]=prism C2, [4]=prism C3, [5]=crest shimmer
   const TONE_PALETTES = {
@@ -234,6 +236,42 @@
         [51, 65, 85],
         [148, 163, 184],
         [15, 23, 42],
+      ],
+    },
+    starvault: {
+      dark: [
+        [196, 192, 232],
+        [167, 139, 250], // #A78BFA
+        [56, 189, 248],  // #38BDF8
+        [244, 114, 182], // #F472B6
+        [252, 211, 77],  // #FCD34D
+        [237, 233, 254],
+      ],
+      light: [
+        [72, 66, 108],
+        [124, 58, 237],
+        [2, 132, 199],
+        [219, 39, 119],
+        [217, 119, 6],
+        [59, 7, 100],
+      ],
+    },
+    astra: {
+      dark: [
+        [212, 206, 196],
+        [214, 73, 63],   // #D6493F
+        [217, 155, 56],  // #D99B38
+        [59, 154, 156],  // #3B9A9C
+        [242, 184, 75],  // #F2B84B
+        [248, 234, 214],
+      ],
+      light: [
+        [68, 63, 56],
+        [185, 58, 50],   // #B93A32
+        [184, 122, 30],  // #B87A1E
+        [43, 122, 124],  // #2B7A7C
+        [143, 45, 39],   // #8F2D27
+        [92, 32, 24],
       ],
     },
   };
@@ -459,19 +497,26 @@
 
     let theme = typeof safe.theme === 'string' ? safe.theme : '';
     let accent = typeof safe.accent === 'string' ? safe.accent : '';
+    let dataTheme = '';
     if (typeof document !== 'undefined' && document.documentElement) {
       if (!theme) theme = document.documentElement.getAttribute('data-guise-theme') || 'obsidian';
       if (!accent) accent = document.documentElement.getAttribute('data-guise-accent') || 'cobalt';
+      dataTheme = document.documentElement.getAttribute('data-theme') || '';
     }
-    const isLight = theme === 'light';
+    const isLight = LIGHT_THEMES.has(theme) || dataTheme === 'light';
     const accentKey = Object.prototype.hasOwnProperty.call(TONE_PALETTES, accent) ? accent : 'cobalt';
     const rawTone = typeof safe.auraTone === 'string' && safe.auraTone.trim()
       ? safe.auraTone.trim().toLowerCase()
       : 'follow';
     const isFollow = rawTone === 'follow';
-    const toneKey = isFollow || !Object.prototype.hasOwnProperty.call(TONE_PALETTES, rawTone)
+    let toneKey = isFollow || !Object.prototype.hasOwnProperty.call(TONE_PALETTES, rawTone)
       ? accentKey
       : rawTone;
+    if (isFollow && accentKey === 'cobalt') {
+      if (theme === 'warm') toneKey = 'warm';
+      else if (theme === 'starvault') toneKey = 'starvault';
+      else if (theme === 'astra' || theme === 'astra-light') toneKey = 'astra';
+    }
 
     const rawCustomAccent = typeof safe.customAccent === 'string' ? safe.customAccent.trim() : '';
     const customAccent = isFollow && parseHexRgb(rawCustomAccent) ? rawCustomAccent.toLowerCase() : '';

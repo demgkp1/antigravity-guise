@@ -35,6 +35,9 @@ export const CONFIG_ENUMS = Object.freeze({
     'eclipse',
     'eclipse-light',
     'impasto',
+    'starvault',
+    'astra',
+    'astra-light',
   ]),
   accent: Object.freeze(['cobalt', 'iris', 'amber', 'mono']),
   corners: Object.freeze(['sharp', 'balanced', 'soft']),
@@ -52,13 +55,14 @@ export const CONFIG_ENUMS = Object.freeze({
   rippleDensity: Object.freeze(['sparse', 'normal', 'dense']),
   rippleSpeed: Object.freeze(['calm', 'normal', 'lively']),
   reducedMotion: Object.freeze(['system', 'on', 'off']),
-  mascot: Object.freeze(['off', 'crab', 'minis', 'quad', 'quad-minis']),
+  mascot: Object.freeze(['off', 'crab', 'minis', 'quad', 'quad-minis', 'gemini']),
   mascotHabitat: HABITAT_MODES,
   bgMode: Object.freeze(['none', 'shader', 'wallpaper']),
-  bgShader: Object.freeze(['washi', 'eclipse', 'impasto']),
+  bgShader: Object.freeze(['washi', 'eclipse', 'impasto', 'starvault', 'astra']),
   bgShaderSpeed: Object.freeze(['calm', 'normal', 'vivid']),
   bgShaderQuality: Object.freeze(['low', 'balanced', 'high']),
   bgTone: Object.freeze(['auto', 'dark', 'light']),
+  engineMode: Object.freeze(['guise', 'ad-astra']),
 });
 
 export const CONFIG_RANGES = Object.freeze({
@@ -116,6 +120,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   bgTintStrength: 75,
   bgTone: 'auto',
   bgPalette: null,
+  engineMode: 'guise',
+  adAstraKeepMascot: false,
 });
 
 export function getDefaultConfigDir() {
@@ -146,6 +152,7 @@ export function normalizeMascotValue(raw, fallback = DEFAULT_CONFIG.mascot) {
   if (s === 'minis') return 'minis';
   if (s === 'quad') return 'quad';
   if (s === 'quad-minis') return 'quad-minis';
+  if (s === 'gemini') return 'gemini';
 
   const m = CUSTOM_MASCOT_RE.exec(s);
   if (!m) return fallback;
@@ -270,6 +277,7 @@ export function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
     ...rawBase,
     theme: pickEnum(rawBase.theme, CONFIG_ENUMS.theme, DEFAULT_CONFIG.theme),
     bgShader: pickEnum(rawBase.bgShader, CONFIG_ENUMS.bgShader, DEFAULT_CONFIG.bgShader),
+    engineMode: pickEnum(rawBase.engineMode, CONFIG_ENUMS.engineMode, DEFAULT_CONFIG.engineMode),
   };
   const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 
@@ -315,6 +323,8 @@ export function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
     bgTintStrength: pickInt(input.bgTintStrength, CONFIG_RANGES.bgTintStrength, safeBase.bgTintStrength),
     bgTone: pickEnum(input.bgTone, CONFIG_ENUMS.bgTone, safeBase.bgTone),
     bgPalette: sanitizeBgPalette(input.bgPalette, safeBase.bgPalette),
+    engineMode: pickEnum(input.engineMode, CONFIG_ENUMS.engineMode, safeBase.engineMode),
+    adAstraKeepMascot: pickBool(input.adAstraKeepMascot, safeBase.adAstraKeepMascot),
   };
 }
 

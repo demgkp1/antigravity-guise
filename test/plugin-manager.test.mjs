@@ -150,4 +150,93 @@ describe('installer/plugin-manager', () => {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('performs in-place upgrade, prunes stale files, updates plugin.json, and retains config.json entries', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-guise-upgrade-'));
+    try {
+      const geminiDir = path.join(tmpRoot, '.gemini');
+      const configDir = path.join(geminiDir, 'config');
+      const configFile = path.join(configDir, 'config.json');
+      const targetDir = path.join(configDir, 'plugins', 'agy-guise');
+
+      fs.mkdirSync(path.join(targetDir, 'src'), { recursive: true });
+      fs.mkdirSync(path.join(targetDir, 'legacy'), { recursive: true });
+
+      const oldPluginJson = JSON.stringify({ name: 'agy-guise', version: '0.1.0' });
+      fs.writeFileSync(path.join(targetDir, 'plugin.json'), oldPluginJson, 'utf8');
+      fs.writeFileSync(path.join(targetDir, 'src', 'stale-old-file.mjs'), '// stale\n', 'utf8');
+      fs.writeFileSync(path.join(targetDir, 'legacy', 'old.mjs'), '// legacy\n', 'utf8');
+
+      fs.writeFileSync(
+        configFile,
+        JSON.stringify(
+          {
+            plugins: {
+              'agy-guise': { enabled: true, customKeep: 'yes' },
+            },
+          },
+          null,
+          2,
+        ),
+        'utf8',
+      );
+
+      const res = await installPlugin({
+        geminiDir,
+        sourceDir: REPO_ROOT,
+      });
+
+      assert.equal(res.ok, true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'src', 'stale-old-file.mjs')), false);
+      assert.equal(fs.existsSync(path.join(targetDir, 'legacy', 'old.mjs')), false);
+      assert.equal(fs.existsSync(path.join(targetDir, 'legacy')), false);
+
+      const expectedPluginJson = fs.readFileSync(path.join(REPO_ROOT, 'plugin.json'), 'utf8');
+      const actualPluginJson = fs.readFileSync(path.join(targetDir, 'plugin.json'), 'utf8');
+      assert.equal(actualPluginJson, expectedPluginJson);
+      assert.notEqual(actualPluginJson, oldPluginJson);
+
+      assert.equal(fs.existsSync(path.join(targetDir, 'package.json')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'plugin.json')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'assets', 'logo.svg')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'sidecars', 'daemon', 'sidecar.json')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'sidecars', 'daemon', 'main.mjs')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'src', 'daemon', 'index.mjs')), true);
+      assert.equal(fs.existsSync(path.join(targetDir, 'bin', 'agy-guise.mjs')), true);
+
+      const updatedConfig = JSON.parse(stripBom(fs.readFileSync(configFile, 'utf8')));
+      assert.deepEqual(updatedConfig.plugins['agy-guise'], { enabled: true, customKeep: 'yes' });
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects invalid sourceDir without modifying existing targetDir/plugin.json', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-guise-invalid-src-'));
+    try {
+      const geminiDir = path.join(tmpRoot, '.gemini');
+      const targetDir = path.join(geminiDir, 'config', 'plugins', 'agy-guise');
+      const invalidSourceDir = path.join(tmpRoot, 'invalid-source');
+
+      fs.mkdirSync(targetDir, { recursive: true });
+      fs.mkdirSync(invalidSourceDir, { recursive: true });
+
+      const existingPluginJson = JSON.stringify({ name: 'agy-guise', version: '0.1.0' });
+      const targetPluginPath = path.join(targetDir, 'plugin.json');
+      fs.writeFileSync(targetPluginPath, existingPluginJson, 'utf8');
+
+      await assert.rejects(
+        () =>
+          installPlugin({
+            geminiDir,
+            sourceDir: invalidSourceDir,
+          }),
+        /Missing required plugin entry/i,
+      );
+
+      assert.equal(fs.readFileSync(targetPluginPath, 'utf8'), existingPluginJson);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

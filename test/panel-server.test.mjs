@@ -181,7 +181,7 @@ describe('Panel HTTP server', () => {
       assert.equal(indexRes.headers['cache-control'], 'no-store');
       assert.equal(
         indexRes.headers['content-security-policy'],
-        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'",
       );
     }
 

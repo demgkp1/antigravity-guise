@@ -19,12 +19,14 @@ function createMockBrowserTree(rootDir) {
     'src/browser/skin/effects.css': '.agy-rim { outline: 1px solid #3b82f6; }',
     'src/browser/pulse-skinner.js': '__modules.pulse = true;',
     'src/browser/dual-mascot-rig.js': '__modules.dualMascotRig = true;',
+    'src/browser/gemini-pet-rig.js': '__modules.geminiPetRig = true;',
     'src/browser/mascot.js': '__modules.mascot = true;',
     'src/browser/wallpaper-palette.js': '__modules.wallpaperPalette = true;',
     'src/browser/scene-bg.js': '__modules.sceneBg = true;',
     'src/browser/aura.js': '__modules.aura = true;',
     'src/browser/ripple-field.js': '__modules.rippleField = true;',
     'src/browser/stream-feather.js': '__modules.streamFeather = true;',
+    'src/browser/turn-smooth-scroll.js': '__modules.turnSmoothScroll = true;',
     'src/browser/settings-drawer.js': '__modules.drawer = true;',
     'src/browser/runtime.js': `
       __AGY_GUISE_BOOTSTRAP__.__result = {
@@ -74,12 +76,14 @@ describe('builder', () => {
         modules: [
           'pulse',
           'dualMascotRig',
+          'geminiPetRig',
           'mascot',
           'wallpaperPalette',
           'sceneBg',
           'aura',
           'rippleField',
           'streamFeather',
+          'turnSmoothScroll',
           'drawer',
         ],
       });
@@ -88,12 +92,14 @@ describe('builder', () => {
       const markers = [
         '// --- src/browser/pulse-skinner.js ---',
         '// --- src/browser/dual-mascot-rig.js ---',
+        '// --- src/browser/gemini-pet-rig.js ---',
         '// --- src/browser/mascot.js ---',
         '// --- src/browser/wallpaper-palette.js ---',
         '// --- src/browser/scene-bg.js ---',
         '// --- src/browser/aura.js ---',
         '// --- src/browser/ripple-field.js ---',
         '// --- src/browser/stream-feather.js ---',
+        '// --- src/browser/turn-smooth-scroll.js ---',
         '// --- src/browser/settings-drawer.js ---',
         '// --- src/browser/runtime.js ---',
       ];

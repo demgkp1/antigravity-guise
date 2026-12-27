@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ad-astra": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/vendor/ad-astra/server.mjs"
+      ]
+    }
+  }
+}

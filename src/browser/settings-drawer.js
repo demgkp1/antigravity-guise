@@ -97,39 +97,11 @@
 
   var SHOWCASE_THEMES = [
     {
-      id: 'washi',
-      label: '宣墨 · 暗卷',
-      subtitle: '松烟墨块 · 古卷流金',
-      dots: ['#141417', '#F67D62', '#F2BE42'],
-      patch: { theme: 'washi', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 74, bgBlur: 0 }
-    },
-    {
-      id: 'washi-light',
-      label: '御窑 · 宣纸',
-      subtitle: '暖宣水墨 · 朱砂印泥',
-      dots: ['#FAF7F0', '#B03016', '#5A6B78'],
-      patch: { theme: 'washi-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 68, bgBlur: 0 }
-    },
-    {
-      id: 'eclipse',
-      label: '星空 · 日蚀',
-      subtitle: '墨曜深空 · 日全食冕',
-      dots: ['#0E1018', '#F2BF4E', '#8AB8D8'],
-      patch: { theme: 'eclipse', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 72, bgBlur: 0 }
-    },
-    {
-      id: 'eclipse-light',
-      label: '镜湖 · 破晓',
-      subtitle: '乌尤尼破晓 · 海玻璃青',
-      dots: ['#F9EEF3', '#236479', '#D8CCE4'],
-      patch: { theme: 'eclipse-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 70, bgBlur: 0 }
-    },
-    {
-      id: 'impasto',
-      label: '厚涂 · 夜画',
-      subtitle: '夜曲油彩 · 普鲁士蓝映赭金',
-      dots: ['#12161C', '#D4AE5E', '#5E9C94'],
-      patch: { theme: 'impasto', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'impasto', bgOpacity: 72, bgBlur: 0 }
+      id: 'starvault',
+      label: '碎镜星穹',
+      subtitle: '星穹紫蓝 · Gemini 娘',
+      dots: ['#090A14', '#A78BFA', '#38BDF8'],
+      patch: { theme: 'starvault', accent: 'cobalt', customAccent: '', bubbleStyle: 'prism', mascot: 'gemini', bgMode: 'none', bgShader: 'starvault' }
     }
   ];
 
@@ -137,7 +109,8 @@
     return themeName === 'light' ||
       themeName === 'paper' ||
       themeName === 'washi-light' ||
-      themeName === 'eclipse-light';
+      themeName === 'eclipse-light' ||
+      themeName === 'astra-light';
   }
 
   var THEMES = [
@@ -146,7 +119,8 @@
     { id: 'light', label: '极简白', hint: 'Light' },
     { id: 'midnight', label: '午夜蓝', hint: 'Midnight' },
     { id: 'forest', label: '苍松墨', hint: 'Forest' },
-    { id: 'paper', label: '柔纸白', hint: 'Paper' }
+    { id: 'paper', label: '柔纸白', hint: 'Paper' },
+    { id: 'starvault', label: '碎镜星穹', hint: 'Starvault' }
   ];
 
   // 缩略图配色对齐 src/browser/skin/tokens.css 中的 --shell-canvas / --sidebar / --background / --card / --muted / --primary
@@ -204,6 +178,33 @@
       bar2: '#EDE9E0',
       primary: '#2563EB',
       border: 'rgba(41, 37, 36, 0.12)'
+    },
+    starvault: {
+      canvas: '#090A14',
+      sidebar: '#0B0D1B',
+      surface: '#121428',
+      bar1: '#1B1F3B',
+      bar2: '#252B4F',
+      primary: '#A78BFA',
+      border: 'rgba(167, 139, 250, 0.16)'
+    },
+    astra: {
+      canvas: '#111317',
+      sidebar: '#14171D',
+      surface: '#1B1F26',
+      bar1: '#252A34',
+      bar2: '#313845',
+      primary: '#D6493F',
+      border: 'rgba(235, 176, 76, 0.16)'
+    },
+    'astra-light': {
+      canvas: '#F3F1E8',
+      sidebar: '#E6E3D8',
+      surface: '#FAF8F2',
+      bar1: '#EAE7DC',
+      bar2: '#DFDBD0',
+      primary: '#B93A32',
+      border: 'rgba(30, 34, 38, 0.12)'
     }
   };
 
@@ -337,7 +338,8 @@
     { id: 'crab', label: '双宠' },
     { id: 'minis', label: '+迷你' },
     { id: 'quad', label: '全员' },
-    { id: 'quad-minis', label: '全家福' }
+    { id: 'quad-minis', label: '全家福' },
+    { id: 'gemini', label: 'Gemini 娘', hint: 'Gemini 娘（Q 版矢量）' }
   ];
 
   var MASCOT_ROLES = [
@@ -374,12 +376,13 @@
 
   var MASCOT_SPECIES = ['c', 'k', 'd', 'w'];
   var MASCOT_PRESETS = {
-    off: { c: false, k: false, d: false, w: false, minis: false },
-    crab: { c: true, k: true, d: false, w: false, minis: false },
-    dual: { c: true, k: true, d: false, w: false, minis: false },
-    minis: { c: true, k: true, d: false, w: false, minis: true },
-    quad: { c: true, k: true, d: true, w: true, minis: false },
-    'quad-minis': { c: true, k: true, d: true, w: true, minis: true }
+    off: { c: false, k: false, d: false, w: false, minis: false, gemini: false },
+    crab: { c: true, k: true, d: false, w: false, minis: false, gemini: false },
+    dual: { c: true, k: true, d: false, w: false, minis: false, gemini: false },
+    minis: { c: true, k: true, d: false, w: false, minis: true, gemini: false },
+    quad: { c: true, k: true, d: true, w: true, minis: false, gemini: false },
+    'quad-minis': { c: true, k: true, d: true, w: true, minis: true, gemini: false },
+    gemini: { c: false, k: false, d: false, w: false, minis: false, gemini: true }
   };
 
   function normalizeHex(v) {
@@ -415,7 +418,7 @@
     if (MASCOT_PRESETS[s]) return Object.assign({}, MASCOT_PRESETS[s]);
     var m = /^r:(?:([ckdw][0-4](?:,[ckdw][0-4])*)?(\+m)?)$/.exec(s);
     if (!m) return Object.assign({}, MASCOT_PRESETS['quad-minis']);
-    var st = { c: false, k: false, d: false, w: false, minis: Boolean(m[2]) };
+    var st = { c: false, k: false, d: false, w: false, minis: Boolean(m[2]), gemini: false };
     if (m[1]) {
       var parts = m[1].split(','), seen = {}, rawTotal = 0;
       for (var i = 0; i < parts.length; i++) {
@@ -433,6 +436,7 @@
   function encodeMascot(st) {
     var s = st || {};
     var c = Boolean(s.c), k = Boolean(s.k), d = Boolean(s.d), w = Boolean(s.w), minis = Boolean(s.minis);
+    if (s.gemini && !c && !k && !d && !w && !minis) return 'gemini';
     if (!c && !k && !d && !w && !minis) return 'off';
     if (c && k && !d && !w) return minis ? 'minis' : 'crab';
     if (c && k && d && w) return minis ? 'quad-minis' : 'quad';
@@ -722,6 +726,51 @@
     '  --d-scrollbar: rgba(94, 156, 148, 0.20);',
     '  --d-scrollbar-hover: rgba(94, 156, 148, 0.34);',
     '}',
+    ':host([data-theme="starvault"]) {',
+    '  --d-bg: rgba(9, 10, 20, 0.92);',
+    '  --d-bg-solid: rgba(9, 10, 20, 0.98);',
+    '  --d-bg-opaque: #090A14;',
+    '  --d-dot-gap: #121428;',
+    '  --d-card-bg: rgba(167, 139, 250, 0.045);',
+    '  --d-card-border: rgba(167, 139, 250, 0.15);',
+    '  --d-divider: rgba(167, 139, 250, 0.08);',
+    '  --d-border: rgba(167, 139, 250, 0.22);',
+    '  --d-text: #EEF0FF;',
+    '  --d-muted: #A4AED4;',
+    '  --d-dim: #7682AD;',
+    '  --d-scrollbar: rgba(167, 139, 250, 0.20);',
+    '  --d-scrollbar-hover: rgba(167, 139, 250, 0.34);',
+    '}',
+    ':host([data-theme="astra"]) {',
+    '  --d-bg: rgba(17, 19, 23, 0.92);',
+    '  --d-bg-solid: rgba(17, 19, 23, 0.98);',
+    '  --d-bg-opaque: #111317;',
+    '  --d-dot-gap: #1B1F26;',
+    '  --d-card-bg: rgba(235, 176, 76, 0.036);',
+    '  --d-card-border: rgba(235, 176, 76, 0.14);',
+    '  --d-divider: rgba(240, 235, 225, 0.07);',
+    '  --d-border: rgba(235, 176, 76, 0.20);',
+    '  --d-text: #F0EDE6;',
+    '  --d-muted: #A7ADB8;',
+    '  --d-dim: #7B8290;',
+    '  --d-scrollbar: rgba(235, 176, 76, 0.18);',
+    '  --d-scrollbar-hover: rgba(235, 176, 76, 0.32);',
+    '}',
+    ':host([data-theme="astra-light"]) {',
+    '  --d-bg: rgba(243, 241, 232, 0.95);',
+    '  --d-bg-solid: rgba(243, 241, 232, 0.98);',
+    '  --d-bg-opaque: #F3F1E8;',
+    '  --d-dot-gap: #FFFFFF;',
+    '  --d-card-bg: #FAF8F2;',
+    '  --d-card-border: rgba(45, 55, 54, 0.13);',
+    '  --d-divider: rgba(45, 55, 54, 0.08);',
+    '  --d-border: rgba(45, 55, 54, 0.19);',
+    '  --d-text: #1D2124;',
+    '  --d-muted: #525A60;',
+    '  --d-dim: #737C82;',
+    '  --d-scrollbar: rgba(45, 55, 54, 0.18);',
+    '  --d-scrollbar-hover: rgba(45, 55, 54, 0.32);',
+    '}',
     ':host([data-accent="cobalt"]) { --d-accent: #3B82F6; --d-accent-fg: #F8FAFC; }',
     ':host([data-theme="warm"][data-accent="cobalt"]) { --d-accent: #D97757; --d-accent-fg: #F8FAFC; }',
     ':host([data-theme="forest"][data-accent="cobalt"]) { --d-accent: #10B981; --d-accent-fg: #051610; }',
@@ -731,6 +780,9 @@
     ':host([data-theme="eclipse"][data-accent="cobalt"]) { --d-accent: #F2BF4E; --d-accent-fg: #0E1018; }',
     ':host([data-theme="eclipse-light"][data-accent="cobalt"]) { --d-accent: #236479; --d-accent-fg: #FFFFFF; }',
     ':host([data-theme="impasto"][data-accent="cobalt"]) { --d-accent: #D4AE5E; --d-accent-fg: #1A1406; }',
+    ':host([data-theme="starvault"][data-accent="cobalt"]) { --d-accent: #A78BFA; --d-accent-fg: #090A14; }',
+    ':host([data-theme="astra"][data-accent="cobalt"]) { --d-accent: #D6493F; --d-accent-fg: #FAF7F0; }',
+    ':host([data-theme="astra-light"][data-accent="cobalt"]) { --d-accent: #B93A32; --d-accent-fg: #FFFFFF; }',
     ':host([data-accent="iris"]) { --d-accent: #8B5CF6; --d-accent-fg: #F8FAFC; }',
     ':host([data-theme="light"][data-accent="iris"]), :host([data-theme="paper"][data-accent="iris"]), :host([data-effective-light="1"][data-accent="iris"]) { --d-accent: #7C3AED; --d-accent-fg: #FFFFFF; }',
     ':host([data-accent="amber"]) { --d-accent: #F59E0B; --d-accent-fg: #0B0B0E; }',
@@ -823,26 +875,29 @@
     '.title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--d-text); line-height: 1; }',
     '.ver {',
     '  position: relative;',
-    '  border: none;',
-    '  background: transparent;',
-    '  padding: 2px 5px;',
+    '  border: 1px solid var(--d-card-border);',
+    '  background: var(--d-seg-bg);',
+    '  padding: 2px 6px;',
     '  margin: -2px 0;',
-    '  border-radius: var(--d-r-chip);',
+    '  border-radius: 999px;',
     '  font-family: var(--d-font-mono);',
     '  font-size: 10px;',
     '  color: var(--d-dim);',
     '  font-variant-numeric: tabular-nums;',
     '  line-height: 1;',
     '  cursor: pointer;',
-    '  transition: color 0.14s ease, background 0.14s ease;',
+    '  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;',
     '}',
     '.ver:hover {',
     '  color: var(--d-text);',
     '  background: var(--d-hover-bg);',
+    '  border-color: var(--d-border);',
     '}',
     '.ver.has-update {',
     '  color: var(--d-accent);',
-    '  padding-right: 12px;',
+    '  background: color-mix(in srgb, var(--d-accent) 12%, var(--d-seg-bg));',
+    '  border-color: color-mix(in srgb, var(--d-accent) 34%, transparent);',
+    '  padding-right: 13px;',
     '}',
     '.ver.has-update::after {',
     '  content: "";',
@@ -1364,6 +1419,9 @@
     ':host([data-theme="eclipse"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #F2BF4E; }',
     ':host([data-theme="eclipse-light"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #236479; }',
     ':host([data-theme="impasto"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #D4AE5E; }',
+    ':host([data-theme="starvault"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #A78BFA; }',
+    ':host([data-theme="astra"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #D6493F; }',
+    ':host([data-theme="astra-light"]) .swatch-dot[data-accent-key="cobalt"] { --swatch-color: #B93A32; }',
     '.swatch-custom-slot {',
     '  position: relative;',
     '  width: 24px;',
@@ -1584,6 +1642,11 @@
     '  flex-direction: column;',
     '  gap: 7px;',
     '}',
+    '.mascot-block .seg.seg-full {',
+    '  grid-template-columns: repeat(3, 1fr);',
+    '  grid-auto-flow: row;',
+    '  grid-auto-columns: auto;',
+    '}',
     '.mascot-head {',
     '  display: flex;',
     '  align-items: center;',
@@ -1802,11 +1865,23 @@
     '  flex-shrink: 0;',
     '  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;',
     '}',
-    '.footer-btn:hover { color: var(--d-text); background: var(--d-hover-bg); }',
+    '.footer-btn:hover:not(:disabled) { color: var(--d-text); background: var(--d-hover-bg); }',
+    '.footer-btn:disabled { opacity: 0.62; cursor: not-allowed; }',
     '.footer-btn.is-active {',
     '  color: var(--d-text);',
     '  background: var(--d-seg-active-bg);',
     '  border-color: var(--d-card-border);',
+    '}',
+    '.footer-btn.has-update { color: var(--d-accent); }',
+    '.footer-btn.has-update::after {',
+    '  content: "";',
+    '  width: 5px;',
+    '  height: 5px;',
+    '  border-radius: 50%;',
+    '  background: var(--d-accent);',
+    '  display: inline-block;',
+    '  margin-left: 4px;',
+    '  vertical-align: middle;',
     '}',
     '.reset-btn { margin-left: -6px; }',
     '.reset-btn.is-confirm {',
@@ -2045,7 +2120,7 @@
     var onMascotAction = typeof options.onMascotAction === 'function' ? options.onMascotAction : null;
     var onCheckUpdate = typeof options.onCheckUpdate === 'function' ? options.onCheckUpdate : null;
     var onApplyUpdate = typeof options.onApplyUpdate === 'function' ? options.onApplyUpdate : null;
-    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.2.2';
+    var version = options.version || (typeof __AGY_GUISE_BOOTSTRAP__ !== 'undefined' && __AGY_GUISE_BOOTSTRAP__.version) || '0.6.0';
     var updateState = options.updateState || null;
     var updateDismissedTag = '';
     var manualCheckPending = false;
@@ -2104,6 +2179,7 @@
     var importInput = null;
     var importFileInput = null;
     var importBtn = null;
+    var checkUpdateBtn = null;
     var exportBtn = null;
     var resetBtn = null;
     var metaHintEl = null;
@@ -2201,6 +2277,19 @@
         verBtn.title = '点击检查更新';
       }
 
+      if (checkUpdateBtn) {
+        checkUpdateBtn.classList.toggle('has-update', hasUpdate);
+        if (st === 'checking') {
+          checkUpdateBtn.disabled = true;
+          checkUpdateBtn.textContent = '检查中...';
+          checkUpdateBtn.title = '正在检查更新...';
+        } else {
+          checkUpdateBtn.disabled = false;
+          checkUpdateBtn.textContent = '检查更新';
+          checkUpdateBtn.title = hasUpdate && latestLabel ? ('发现新版本 v' + latestLabel) : '检查新版本';
+        }
+      }
+
       var dismissed = Boolean(tagKey && updateDismissedTag && updateDismissedTag === tagKey) ||
         Boolean(!tagKey && updateDismissedTag === '__dismissed__');
 
@@ -2256,20 +2345,41 @@
       updateBannerEl.classList.add('is-hidden');
     }
 
+    function triggerManualUpdateCheck() {
+      if (!onCheckUpdate) return;
+      var st = updateState && updateState.status ? updateState.status : 'idle';
+      if (manualCheckPending || st === 'checking' || st === 'updating' || st === 'restarting') return;
+      updateDismissedTag = '';
+      manualCheckPending = true;
+      if (checkUpdateBtn) {
+        checkUpdateBtn.disabled = true;
+        checkUpdateBtn.textContent = '检查中...';
+      }
+      showFooterStatus('正在检查更新...', 'ok', 6000);
+      try {
+        onCheckUpdate();
+      } catch (err) {
+        manualCheckPending = false;
+        if (checkUpdateBtn) {
+          checkUpdateBtn.disabled = false;
+          checkUpdateBtn.textContent = '检查更新';
+        }
+        showFooterStatus('检查更新失败', 'err', 2200);
+      }
+    }
+
     function setUpdateState(nextState) {
       updateState = nextState && typeof nextState === 'object' ? nextState : null;
-      if (manualCheckPending && updateState) {
-        var st = updateState.status;
+      var st = updateState && updateState.status ? updateState.status : 'idle';
+      if (manualCheckPending && st !== 'checking') {
+        manualCheckPending = false;
         if (st === 'up-to-date') {
-          manualCheckPending = false;
           showFooterStatus('已是最新版本', 'ok', 2200);
         } else if (st === 'available') {
-          manualCheckPending = false;
           var verLabel = normalizeUpdateVer(updateState.latestVersion || updateState.tag || '');
           showFooterStatus(verLabel ? ('发现新版本 v' + verLabel) : '发现新版本', 'ok', 2400);
         } else if (st === 'error') {
-          manualCheckPending = false;
-          showFooterStatus(updateState.error ? ('检查失败: ' + updateState.error) : '检查更新失败', 'err', 2600);
+          showFooterStatus(updateState && updateState.error ? ('检查失败: ' + updateState.error) : '检查更新失败', 'err', 2600);
         }
       }
       syncUpdateBanner();
@@ -2438,10 +2548,12 @@
     }
 
     function isShowcaseActive(item, cfg) {
-      if (!cfg) return false;
-      return cfg.bgMode === 'shader' &&
-        cfg.theme === item.patch.theme &&
-        cfg.bgShader === item.patch.bgShader;
+      if (!cfg || cfg.theme !== item.patch.theme) return false;
+      if (item.patch.bgMode === 'shader') {
+        return cfg.bgMode === 'shader' && cfg.bgShader === item.patch.bgShader;
+      }
+      return cfg.bgMode === item.patch.bgMode ||
+        (cfg.bgMode === 'shader' && cfg.bgShader === item.patch.bgShader);
     }
 
     function syncAccentDisplay(cfg, customHex) {
@@ -3132,6 +3244,7 @@
         btn.addEventListener('click', function() {
           var st = parseMascot(currentConfig.mascot);
           var prop = role.id === 'm' ? 'minis' : role.id;
+          st.gemini = false;
           st[prop] = !st[prop];
           invokePatch({ mascot: encodeMascot(st) });
         });
@@ -3589,18 +3702,7 @@
       verBtn.type = 'button';
       verBtn.title = '点击检查更新';
       verBtn.setAttribute('aria-label', '检查更新（当前 v' + version + '）');
-      verBtn.addEventListener('click', function() {
-        if (!onCheckUpdate) return;
-        updateDismissedTag = '';
-        manualCheckPending = true;
-        showFooterStatus('正在检查更新...', 'ok', 6000);
-        try {
-          onCheckUpdate();
-        } catch (err) {
-          manualCheckPending = false;
-          showFooterStatus('检查更新失败', 'err', 2200);
-        }
-      });
+      verBtn.addEventListener('click', triggerManualUpdateCheck);
       brand.appendChild(verBtn);
       var closeBtn = el('button', 'close-btn', '×');
       closeBtn.type = 'button';
@@ -3787,9 +3889,15 @@
         setImportBarOpen(!importOpen);
       });
 
+      checkUpdateBtn = el('button', 'footer-btn', '检查更新');
+      checkUpdateBtn.type = 'button';
+      checkUpdateBtn.title = '检查新版本';
+      checkUpdateBtn.addEventListener('click', triggerManualUpdateCheck);
+
       footerActions.appendChild(resetBtn);
       footerActions.appendChild(exportBtn);
       footerActions.appendChild(importBtn);
+      footerActions.appendChild(checkUpdateBtn);
 
       metaHintEl = el('span', 'meta-hint', DEFAULT_HINT);
       footer.appendChild(footerActions);
@@ -3902,7 +4010,7 @@
         bgPaletteDotsEl = [];
         accentNameEl = accentClearBtn = customAccentBtn = customAccentPip = customAccentInput = null;
         auraToneNameEl = mascotBadgeEl = habitatNameEl = mascotActionHintEl = null;
-        importBarWrap = importBarInner = importInput = importFileInput = importBtn = exportBtn = null;
+        importBarWrap = importBarInner = importInput = importFileInput = importBtn = checkUpdateBtn = exportBtn = null;
         resetBtn = metaHintEl = null;
         verBtn = updateBannerEl = updateBannerTextEl = updateApplyBtn = updateDismissBtn = null;
         manualCheckPending = false;

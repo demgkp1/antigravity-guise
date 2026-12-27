@@ -309,7 +309,7 @@ html[data-agy-guise="1"] .ag-v2-mascot-actor::after {
   z-index: 0;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"]) .ag-v2-mascot-actor::after {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"]) .ag-v2-mascot-actor::after {
   background: radial-gradient(
     50% 50% at 50% 50%,
     rgba(15, 23, 42, 0.16),
@@ -448,27 +448,27 @@ html[data-agy-guise="1"]::highlight(guise-stream-f4) {
   background-color: transparent;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"])::highlight(guise-stream-f0) {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"])::highlight(guise-stream-f0) {
   color: color-mix(in srgb, var(--foreground) 18%, transparent);
   background-color: transparent;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"])::highlight(guise-stream-f1) {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"])::highlight(guise-stream-f1) {
   color: color-mix(in srgb, var(--foreground) 35%, transparent);
   background-color: transparent;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"])::highlight(guise-stream-f2) {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"])::highlight(guise-stream-f2) {
   color: color-mix(in srgb, var(--foreground) 54%, transparent);
   background-color: transparent;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"])::highlight(guise-stream-f3) {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"])::highlight(guise-stream-f3) {
   color: color-mix(in srgb, var(--foreground) 72%, transparent);
   background-color: transparent;
 }
 
-html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-theme="light"])::highlight(guise-stream-f4) {
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"])::highlight(guise-stream-f4) {
   color: color-mix(in srgb, var(--foreground) 88%, transparent);
   background-color: transparent;
 }
@@ -531,4 +531,267 @@ html[data-agy-guise="1"] body[data-has-browser-hole="true"] .agy-guise-bg-host,
 html[data-agy-guise="1"] body[data-has-drawer-browser-hole="true"] .agy-guise-bg-host {
   display: none !important;
   opacity: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Gemini Mascot Pet (.ag-guise-gemini-pet) — Canvas Composer-Peek & Halo Orbs
+   -------------------------------------------------------------------------- */
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet {
+  --gemini-x: 0px;
+  position: absolute;
+  left: 0;
+  right: auto;
+  bottom: 0;
+  width: 118px;
+  height: 106px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  z-index: 24;
+  pointer-events: none;
+  overflow: visible;
+  user-select: none;
+  outline: none;
+  transform: translate3d(var(--gemini-x, 0px), 0, 0);
+  transform-origin: 50% 90%;
+  opacity: 1;
+  will-change: transform, opacity;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-dragging {
+  transition: none !important;
+}
+
+html[data-agy-guise="1"] .ag-gemini-cat {
+  position: relative;
+  z-index: 2;
+  width: 118px;
+  height: 106px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  clip-path: inset(-120px -120px 0px -120px);
+  overflow: visible;
+}
+
+html[data-agy-guise="1"] .ag-gemini-cat:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-guise="1"] .ag-gemini-cat:active,
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-dragging .ag-gemini-cat {
+  cursor: grabbing;
+}
+
+@keyframes ag-gemini-breathe {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2px) scaleY(1.018);
+  }
+}
+
+html[data-agy-guise="1"] .ag-gemini-canvas {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 264px;
+  height: 156px;
+  margin-left: -132px;
+  pointer-events: none;
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not(.is-paused):not([data-state="doze"]) .ag-gemini-canvas {
+  animation: ag-gemini-breathe 3.8s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+html[data-agy-guise="1"] .ag-gemini-bridge {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 242px;
+  height: 186px;
+  transform: translateX(-50%);
+  border-radius: 999px 999px 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-bridge {
+  pointer-events: auto;
+}
+
+/* Yield / Peek Ducking */
+html[data-agy-guise="1"] .ag-guise-gemini-pet[data-yield="peek"],
+html[data-agy-guise="1"] .ag-cs-crab[data-ag-mascot-peek="1"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"] [data-testid="agent-input-box"][data-ag-cs-menu-open="1"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"][data-ag-cs-model-menu="1"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"][data-ag-pp-open="1"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"][data-ag-cs-takeover-open="1"] .ag-guise-gemini-pet {
+  transform: translate3d(var(--gemini-x, 0px), 18px, 0) scale(0.92);
+  opacity: 0.34;
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet[data-yield="peek"] :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb),
+html[data-agy-guise="1"] .ag-cs-crab[data-ag-mascot-peek="1"] .ag-guise-gemini-pet :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb),
+html[data-agy-guise="1"] [data-testid="agent-input-box"][data-ag-cs-menu-open="1"] .ag-guise-gemini-pet :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb),
+html[data-agy-guise="1"][data-ag-cs-model-menu="1"] .ag-guise-gemini-pet :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb),
+html[data-agy-guise="1"][data-ag-pp-open="1"] .ag-guise-gemini-pet :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb),
+html[data-agy-guise="1"][data-ag-cs-takeover-open="1"] .ag-guise-gemini-pet :is(.ag-gemini-cat, .ag-gemini-bridge, .ag-gemini-halo-orbs, .ag-gemini-orb) {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+/* Halo Orbs (4x 30px Frosted Glass Action Orbs Fanning Along Polar Arc) */
+html[data-agy-guise="1"] .ag-guise-gemini-pet .ag-gemini-halo-orbs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet .ag-gemini-orb {
+  --orb-x: 0px;
+  --orb-y: 0px;
+  --orb-scale: 0.42;
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--guise-pill-bg, var(--card)) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--guise-prism-c1) 36%, var(--card-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px -4px rgba(0, 0, 0, 0.45),
+    0 0 10px -2px color-mix(in srgb, var(--guise-prism-c1) 36%, transparent);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  color: var(--foreground);
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--orb-x), var(--orb-y), 0) scale(var(--orb-scale));
+  will-change: transform, opacity;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 180ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-agy-guise="1"]:is([data-guise-theme="light"], [data-guise-theme="paper"], [data-guise-theme="washi-light"], [data-guise-theme="eclipse-light"], [data-guise-theme="astra-light"], [data-theme="light"]) .ag-guise-gemini-pet .ag-gemini-orb {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 12px -4px rgba(15, 23, 42, 0.16),
+    0 0 10px -2px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-halo-orbs {
+  pointer-events: auto;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-orb {
+  --orb-scale: 1;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-orb:nth-child(1) {
+  --orb-x: -66px;
+  --orb-y: -34px;
+  transition-delay: 0ms;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-orb:nth-child(2) {
+  --orb-x: -24px;
+  --orb-y: -74px;
+  transition-delay: 22ms;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-orb:nth-child(3) {
+  --orb-x: 24px;
+  --orb-y: -74px;
+  transition-delay: 44ms;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging):is(.is-open, :focus-within) .ag-gemini-orb:nth-child(4) {
+  --orb-x: 66px;
+  --orb-y: -34px;
+  transition-delay: 66ms;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet:not([data-yield="peek"]):not(.is-dragging) .ag-gemini-orb:is(:hover, :focus-visible) {
+  --orb-scale: 1.14;
+  border-color: var(--primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 16px -4px rgba(0, 0, 0, 0.5),
+    0 0 14px color-mix(in srgb, var(--primary) 52%, transparent);
+  outline: none;
+}
+
+/* Pause & Reduced Motion Enforcement */
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-paused,
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-paused *,
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-paused .ag-gemini-canvas,
+html[data-agy-guise="1"][data-guise-reduced-motion="on"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"][data-guise-reduced-motion="on"] .ag-guise-gemini-pet *,
+html[data-agy-guise="1"][data-guise-reduced-motion="on"] .ag-gemini-canvas,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] .ag-guise-gemini-pet,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] .ag-guise-gemini-pet *,
+html[data-ag-cs-motion="off"] .ag-gemini-canvas {
+  animation: none !important;
+  animation-play-state: paused !important;
+}
+
+html[data-agy-guise="1"] .ag-guise-gemini-pet.is-paused .ag-gemini-orb,
+html[data-agy-guise="1"][data-guise-reduced-motion="on"] .ag-guise-gemini-pet .ag-gemini-orb,
+html[data-agy-guise="1"][data-ag-cs-motion="off"] .ag-guise-gemini-pet .ag-gemini-orb {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .ag-guise-gemini-pet,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .ag-guise-gemini-pet *,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .ag-gemini-canvas {
+    animation: none !important;
+    animation-play-state: paused !important;
+  }
+
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .ag-guise-gemini-pet,
+  html[data-agy-guise="1"]:not([data-ag-cs-ignore-rm="1"]) .ag-guise-gemini-pet .ag-gemini-orb {
+    transition: none !important;
+  }
 }

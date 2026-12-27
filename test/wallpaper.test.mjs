@@ -463,6 +463,30 @@ describe('UI source hygiene and scene-bg declarations', () => {
       assert.ok(source.includes('bgBlur'), `Expected bgBlur preserved in ${path.relative(ROOT_DIR, filePath)}`);
     }
   });
+
+  it('keeps trimmed SHOWCASE_THEMES (starvault only) and THEMES (7 items) synchronized across drawer and panel UI', () => {
+    const uiFiles = [
+      path.join(ROOT_DIR, 'src', 'browser', 'settings-drawer.js'),
+      path.join(ROOT_DIR, 'sidecars', 'daemon', 'ui', 'app.js'),
+    ];
+    const expectedThemes = ['obsidian', 'warm', 'light', 'midnight', 'forest', 'paper', 'starvault'];
+
+    for (const filePath of uiFiles) {
+      const rel = path.relative(ROOT_DIR, filePath);
+      const source = fs.readFileSync(filePath, 'utf8');
+
+      const showcaseMatch = source.match(/(?:var|const)\s+SHOWCASE_THEMES\s*=\s*\[([\s\S]*?)\];/);
+      assert.ok(showcaseMatch, `Expected SHOWCASE_THEMES declaration in ${rel}`);
+      const showcaseIds = [...showcaseMatch[1].matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+      assert.deepEqual(showcaseIds, ['starvault'], `Expected SHOWCASE_THEMES in ${rel} to only include starvault`);
+
+      const themesMatch = source.match(/(?:var|const)\s+THEMES\s*=\s*\[([\s\S]*?)\];/);
+      assert.ok(themesMatch, `Expected THEMES declaration in ${rel}`);
+      const themeIds = [...themesMatch[1].matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+      assert.equal(themeIds.length, 7, `Expected THEMES in ${rel} to contain 7 entries`);
+      assert.deepEqual(themeIds, expectedThemes, `Unexpected THEMES list in ${rel}`);
+    }
+  });
 });
 
 describe('seamless background surface pass-through & feathered scrim regressions', () => {

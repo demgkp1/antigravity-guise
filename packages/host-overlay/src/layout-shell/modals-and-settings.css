@@ -1,0 +1,568 @@
+/* ZONE 5: Settings Modal, Secondary Dialogs, Menus, Command Palette & Popovers */
+/* Strict Protection:
+ *  - NEVER force `opacity: 1 !important` (breaks closed/fading portals and can turn hidden overlays into blank sheets)
+ *  - NEVER override `position` or `z-index` on `[role="dialog"]` (breaks Tailwind `.fixed` positioning & stacking)
+ *  - NEVER apply CSS `transform` animations to Radix poppers/menus (clobbers inline `transform: translate3d(...)`)
+ *  - NEVER target broad substring selectors like `div[class*="tooltip"]` or `div[class*="modal-container"]`
+ *  - NEVER alter Monaco syntax token colors (.monaco-editor *) or Git Diff semantic greens/reds
+ */
+
+html[data-astra-engine="on"] [data-radix-popper-content-wrapper] {
+  z-index: 99999 !important;
+}
+
+/* Open Popovers, Dropdown Menus, Listboxes, Tooltips & Command Palettes */
+html[data-astra-engine="on"] [data-radix-menu-content]:not([data-state="closed"]),
+html[data-astra-engine="on"] [data-radix-tooltip-content]:not([data-state="closed"]),
+html[data-astra-engine="on"] [role="menu"]:not([data-state="closed"]),
+html[data-astra-engine="on"] [role="listbox"]:not([data-state="closed"]),
+html[data-astra-engine="on"] [cmdk-root] {
+  --background: var(--astra-pop-bg) !important;
+  --bg-canvas: var(--astra-pop-bg) !important;
+  --color-background: var(--astra-pop-bg) !important;
+  --popover: var(--astra-pop-bg) !important;
+  --card: var(--astra-side-elev) !important;
+  --border: var(--astra-line) !important;
+  background-color: var(--astra-pop-bg) !important;
+  color: var(--astra-ink) !important;
+  border: 1.5px solid var(--astra-side-border) !important;
+  border-radius: var(--astra-radius-md) !important;
+  box-shadow: var(--astra-shadow-popover) !important;
+}
+
+html[data-astra-engine="on"] [role="menuitem"][data-highlighted]:not([data-testid^="permissions-preset-option-"]),
+html[data-astra-engine="on"] [role="option"][aria-selected="true"]:not([data-testid^="permissions-preset-option-"]),
+html[data-astra-engine="on"] [cmdk-item][aria-selected="true"]:not([data-testid^="permissions-preset-option-"]),
+html[data-astra-engine="on"] [cmdk-item][data-selected="true"]:not([data-testid^="permissions-preset-option-"]) {
+  background-color: var(--astra-row-active-bg) !important;
+  color: var(--astra-row-active-ink) !important;
+  border-radius: var(--astra-radius-xs) !important;
+}
+
+html[data-astra-engine="on"] :is([role="menuitem"][data-highlighted], [role="option"][aria-selected="true"], [cmdk-item][aria-selected="true"], [cmdk-item][data-selected="true"]):not([data-testid^="permissions-preset-option-"]) :is(.text-muted-foreground, [class*="text-muted"]) {
+  color: var(--astra-row-active-ink) !important;
+  opacity: 0.84 !important;
+}
+
+/* Primary Dialogs & Settings Window Frame (preserve native position, z-index, opacity & overflow) */
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root):not([data-state="closed"]),
+html[data-astra-engine="on"] .settings-modal-container {
+  --background: var(--astra-pop-bg) !important;
+  --bg-canvas: var(--astra-pop-bg) !important;
+  --color-background: var(--astra-pop-bg) !important;
+  --popover: var(--astra-pop-bg) !important;
+  --card: var(--astra-side-elev) !important;
+  --border: var(--astra-line) !important;
+  background-color: var(--astra-pop-bg) !important;
+  /* 100% edge-to-edge top tri-color stripe clipped cleanly by 18px border-radius + Rhine blueprint corner notches */
+  background-image:
+    var(--astra-tri-stripe),
+    linear-gradient(var(--astra-teal), var(--astra-teal)),
+    linear-gradient(var(--astra-teal), var(--astra-teal)),
+    linear-gradient(var(--astra-ochre), var(--astra-ochre)),
+    linear-gradient(var(--astra-ochre), var(--astra-ochre)) !important;
+  background-size:
+    100% 3.5px,
+    14px 1.5px, 1.5px 14px,
+    14px 1.5px, 1.5px 14px !important;
+  background-position:
+    0 0,
+    left 10px bottom 10px, left 10px bottom 10px,
+    right 10px bottom 10px, right 10px bottom 10px !important;
+  background-repeat: no-repeat !important;
+  color: var(--astra-ink) !important;
+  border: 1.5px solid var(--astra-side-border) !important;
+  border-radius: var(--astra-radius-lg) !important;
+  box-shadow: var(--astra-shadow-popover) !important;
+}
+
+/* Crisp Beveled Dialog & Settings Header */
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) > header,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) .modal-head,
+html[data-astra-engine="on"] .settings-modal-container > header,
+html[data-astra-engine="on"] .settings-modal-container .modal-head {
+  background: transparent !important;
+  border-bottom: 1px solid var(--astra-line) !important;
+  box-shadow: inset 0 -1px 0 var(--astra-line-soft) !important;
+  font-family: var(--astra-font-display) !important;
+  letter-spacing: 0.02em !important;
+  color: var(--astra-ink) !important;
+}
+
+/* Settings Left Category Rail */
+html[data-astra-engine="on"] .settings-modal-container aside,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav {
+  background-color: var(--astra-side) !important;
+  border-right: 1px solid var(--astra-side-border) !important;
+  box-shadow: inset -1px 0 0 var(--astra-line-soft) !important;
+}
+
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button,
+html[data-astra-engine="on"] .settings-modal-container aside button {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  border-radius: var(--astra-radius-sm) !important;
+  font-family: var(--astra-font-ui) !important;
+  font-weight: 600 !important;
+  transition: background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), color var(--astra-dur-fast, 150ms) var(--astra-ease-out), border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button:hover,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button:hover,
+html[data-astra-engine="on"] .settings-modal-container aside button:hover {
+  background-color: var(--astra-side-hover) !important;
+  box-shadow: inset 2.5px 0 0 var(--astra-teal) !important;
+}
+
+html[data-astra-engine="on"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]),
+html[data-astra-engine="on"] aside .bg-sidebar-secondary,
+html[data-astra-engine="on"] nav .bg-sidebar-secondary,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-selected="true"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-current="page"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[data-active="true"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[data-state="active"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-selected="true"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-current="page"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[data-active="true"],
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[data-state="active"],
+html[data-astra-engine="on"] .settings-modal-container aside button[aria-selected="true"],
+html[data-astra-engine="on"] .settings-modal-container aside button[aria-current="page"],
+html[data-astra-engine="on"] .settings-modal-container aside button[data-active="true"],
+html[data-astra-engine="on"] .settings-modal-container aside button[data-state="active"] {
+  background-color: var(--astra-row-active-bg) !important;
+  color: var(--astra-row-active-ink) !important;
+  border-left: 3px solid var(--astra-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-astra-engine="on"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]) *,
+html[data-astra-engine="on"] aside .bg-sidebar-secondary *,
+html[data-astra-engine="on"] nav .bg-sidebar-secondary *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-selected="true"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-current="page"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[data-active="true"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) aside button[data-state="active"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-selected="true"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-current="page"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[data-active="true"] *,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) nav button[data-state="active"] *,
+html[data-astra-engine="on"] .settings-modal-container aside button[aria-selected="true"] *,
+html[data-astra-engine="on"] .settings-modal-container aside button[aria-current="page"] *,
+html[data-astra-engine="on"] .settings-modal-container aside button[data-active="true"] *,
+html[data-astra-engine="on"] .settings-modal-container aside button[data-state="active"] * {
+  color: var(--astra-row-active-ink) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]),
+html[data-astra-engine="on"][data-astra-dark="1"] aside .bg-sidebar-secondary,
+html[data-astra-engine="on"][data-astra-dark="1"] nav .bg-sidebar-secondary,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-selected="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-current="page"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[data-active="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[data-state="active"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-selected="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-current="page"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[data-active="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[data-state="active"],
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[aria-selected="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[aria-current="page"],
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[data-active="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[data-state="active"] {
+  background-color: #232834 !important;
+  color: var(--astra-ink) !important;
+  border: 1px solid var(--astra-accent) !important;
+  border-left: 3px solid var(--astra-accent) !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="stasis"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]),
+html[data-astra-engine="on"][data-astra-preset="stasis"] aside .bg-sidebar-secondary,
+html[data-astra-engine="on"][data-astra-preset="stasis"] nav .bg-sidebar-secondary {
+  background-color: #2b2723 !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]),
+html[data-astra-engine="on"][data-astra-preset="cathode"] aside .bg-sidebar-secondary,
+html[data-astra-engine="on"][data-astra-preset="cathode"] nav .bg-sidebar-secondary {
+  background-color: #242424 !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] .bg-sidebar-secondary:not([data-testid="conversation-row-sidebar"]) *,
+html[data-astra-engine="on"][data-astra-dark="1"] aside .bg-sidebar-secondary *,
+html[data-astra-engine="on"][data-astra-dark="1"] nav .bg-sidebar-secondary *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-selected="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[aria-current="page"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[data-active="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) aside button[data-state="active"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-selected="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[aria-current="page"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[data-active="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) nav button[data-state="active"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[aria-selected="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[aria-current="page"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[data-active="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container aside button[data-state="active"] * {
+  color: var(--astra-ink) !important;
+}
+
+/* Settings Controls, Rounded Card Wells, Section Dividers, Form Inputs, Selects & Tactile Switches */
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) input:not([type="checkbox"]):not([type="radio"]),
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) textarea,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) select,
+html[data-astra-engine="on"] .settings-modal-container input:not([type="checkbox"]):not([type="radio"]),
+html[data-astra-engine="on"] .settings-modal-container textarea,
+html[data-astra-engine="on"] .settings-modal-container select {
+  background-color: var(--astra-bg) !important;
+  color: var(--astra-ink) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-radius: var(--astra-radius-xs) !important;
+  font-family: var(--astra-font-ui) !important;
+}
+
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) .bg-card,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) fieldset,
+html[data-astra-engine="on"] .settings-modal-container .bg-card,
+html[data-astra-engine="on"] .settings-modal-container fieldset {
+  background-color: var(--astra-side-elev) !important;
+  border: 1px solid var(--astra-line) !important;
+  border-radius: var(--astra-radius-md) !important;
+  box-shadow: var(--astra-bevel-raised) !important;
+}
+
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) hr,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) [role="separator"],
+html[data-astra-engine="on"] .settings-modal-container hr,
+html[data-astra-engine="on"] .settings-modal-container [role="separator"] {
+  border-color: var(--astra-line) !important;
+  border-top-style: dashed !important;
+}
+
+/* Guaranteed Primary CTA Text Contrast (Plan Upgrade Links, Dialog & Settings Primary Actions) */
+html[data-astra-engine="on"] .bg-primary,
+html[data-astra-engine="on"] a.bg-primary,
+html[data-astra-engine="on"] button.bg-primary,
+html[data-astra-engine="on"] .bg-primary *,
+html[data-astra-engine="on"] .text-primary-foreground {
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+}
+
+html[data-astra-engine="on"] a.bg-primary,
+html[data-astra-engine="on"] button.bg-primary,
+html[data-astra-engine="on"] button.bg-primary.border {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+  background-color: var(--astra-accent) !important;
+  border: 1.5px solid var(--astra-accent-strong) !important;
+  border-bottom-width: 2.5px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+  transition: background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), transform var(--astra-dur-fast, 150ms) var(--astra-ease-spring), box-shadow var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"] a.bg-primary:hover,
+html[data-astra-engine="on"] button.bg-primary:hover,
+html[data-astra-engine="on"] button.bg-primary.border:hover {
+  background-color: var(--astra-accent-hover) !important;
+  transform: translateY(-1px);
+}
+
+html[data-astra-engine="on"] a.bg-primary:active,
+html[data-astra-engine="on"] button.bg-primary:active,
+html[data-astra-engine="on"] button.bg-primary.border:active {
+  transform: translateY(1px) scale(0.985) !important;
+  transition-duration: var(--astra-dur-instant, 90ms) !important;
+}
+
+/* Tactile Switches: Crisp Track Contrast & Opaque High-Contrast Thumbs (Rescued from .bg-background reset) */
+html[data-astra-engine="on"] button[role="switch"],
+html[data-astra-engine="on"] [role="switch"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  border-radius: 9999px !important;
+  transition: background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"] button[role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"] button[role="switch"][aria-checked="false"],
+html[data-astra-engine="on"] [role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"] [role="switch"][aria-checked="false"] {
+  background-color: #cbc5b7 !important;
+  border: 1.5px solid #8a8375 !important;
+  box-shadow: inset 0 1px 3px rgba(22, 24, 28, 0.22) !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="monochrome"] button[role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-preset="monochrome"] button[role="switch"][aria-checked="false"],
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="switch"][aria-checked="false"] {
+  background-color: #cccccc !important;
+  border: 1.5px solid #6e6e6e !important;
+}
+
+html[data-astra-engine="on"] button[role="switch"][data-state="checked"],
+html[data-astra-engine="on"] button[role="switch"][aria-checked="true"],
+html[data-astra-engine="on"] [role="switch"][data-state="checked"],
+html[data-astra-engine="on"] [role="switch"][aria-checked="true"] {
+  background-color: var(--astra-accent) !important;
+  border: 1.5px solid var(--astra-accent-strong) !important;
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--astra-accent-soft) !important;
+}
+
+html[data-astra-engine="on"] button[role="switch"] > span,
+html[data-astra-engine="on"] [role="switch"] > span,
+html[data-astra-engine="on"] [role="switch"] span[data-state] {
+  background-color: #ffffff !important;
+  border: 1.5px solid rgba(20, 22, 26, 0.36) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32) !important;
+  opacity: 1 !important;
+  transition: transform var(--astra-dur-fast, 150ms) var(--astra-ease-spring), background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out) !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="stasis"] [role="switch"][data-state="checked"] > span,
+html[data-astra-engine="on"][data-astra-preset="stasis"] [role="switch"][aria-checked="true"] > span,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="switch"][data-state="checked"] > span,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="switch"][aria-checked="true"] > span {
+  background-color: #111317 !important;
+  border-color: rgba(244, 242, 234, 0.45) !important;
+}
+
+/* Dark Polarity Switch Track Calibration */
+html[data-astra-engine="on"][data-astra-dark="1"] button[role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-dark="1"] button[role="switch"][aria-checked="false"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="switch"][aria-checked="false"] {
+  background-color: #2c313d !important;
+  border: 1.5px solid #626b7e !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="stasis"] [role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-preset="stasis"] [role="switch"][aria-checked="false"] {
+  background-color: #36332e !important;
+  border-color: #787064 !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="switch"][data-state="unchecked"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="switch"][aria-checked="false"] {
+  background-color: #2b2b2b !important;
+  border-color: #787878 !important;
+}
+
+/* Checkboxes & Radios */
+html[data-astra-engine="on"] [role="checkbox"],
+html[data-astra-engine="on"] [role="radio"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-color: var(--astra-side-elev) !important;
+  border: 1.5px solid var(--astra-ink-3) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+html[data-astra-engine="on"] [role="checkbox"][data-state="checked"],
+html[data-astra-engine="on"] [role="checkbox"][aria-checked="true"],
+html[data-astra-engine="on"] [role="radio"][data-state="checked"],
+html[data-astra-engine="on"] [role="radio"][aria-checked="true"],
+html[data-astra-engine="on"] [role="radiogroup"] [data-selected="true"] {
+  --foreground: var(--astra-accent-ink, #f4f2ea) !important;
+  --color-foreground: var(--astra-accent-ink, #f4f2ea) !important;
+  --muted-foreground: var(--astra-accent-ink, #f4f2ea) !important;
+  --card-foreground: var(--astra-accent-ink, #f4f2ea) !important;
+  background-color: var(--astra-accent) !important;
+  border-color: var(--astra-accent-strong) !important;
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+}
+
+html[data-astra-engine="on"] [role="checkbox"][data-state="checked"] *,
+html[data-astra-engine="on"] [role="checkbox"][aria-checked="true"] *,
+html[data-astra-engine="on"] [role="radio"][data-state="checked"] *,
+html[data-astra-engine="on"] [role="radio"][aria-checked="true"] *,
+html[data-astra-engine="on"] [role="radiogroup"] [data-selected="true"] * {
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+}
+
+html[data-astra-engine="on"] [role="radio"][data-state="checked"] .text-muted-foreground,
+html[data-astra-engine="on"] [role="radio"][aria-checked="true"] .text-muted-foreground,
+html[data-astra-engine="on"] [role="radiogroup"] [data-selected="true"] .text-muted-foreground {
+  color: var(--astra-accent-ink, #f4f2ea) !important;
+  opacity: 0.84 !important;
+}
+
+/* RL-05 Monochrome & RL-06 Cathode Layout Radio Card Contrast Calibration */
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radio"][data-state="checked"],
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radio"][aria-checked="true"],
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radiogroup"] [data-selected="true"] {
+  --foreground: #ffffff !important;
+  --muted-foreground: #e6e6e6 !important;
+  background-color: #181818 !important;
+  border: 2px solid #121212 !important;
+  color: #ffffff !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radio"][data-state="checked"] *,
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radio"][aria-checked="true"] *,
+html[data-astra-engine="on"][data-astra-preset="monochrome"] [role="radiogroup"] [data-selected="true"] * {
+  color: #ffffff !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radio"][data-state="checked"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radio"][aria-checked="true"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radiogroup"] [data-selected="true"] {
+  --foreground: #111317 !important;
+  --muted-foreground: #262626 !important;
+  background-color: #ededed !important;
+  border: 2px solid #ffffff !important;
+  color: #111317 !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radio"][data-state="checked"] *,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radio"][aria-checked="true"] *,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="radiogroup"] [data-selected="true"] * {
+  color: #111317 !important;
+}
+
+/* Secondary / Outline / Select / Tablist & Toggle Buttons Clarity */
+html[data-astra-engine="on"] :where(button.bg-secondary, button.bg-muted, button.border):not(.bg-primary):not([role="switch"]):not([data-astra-send-btn="1"]):not([data-astra-login-btn]):not([data-testid="conversation-row-sidebar"]),
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) button[role="combobox"],
+html[data-astra-engine="on"] main button[role="combobox"],
+html[data-astra-engine="on"] [role="tablist"] button,
+html[data-astra-engine="on"] button[aria-pressed] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+  background-color: var(--astra-side-elev) !important;
+  color: var(--astra-ink) !important;
+  border: 1.5px solid var(--astra-side-border) !important;
+  border-bottom-width: 2px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+  transition: background-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), border-color var(--astra-dur-fast, 150ms) var(--astra-ease-out), box-shadow var(--astra-dur-fast, 150ms) var(--astra-ease-out), transform var(--astra-dur-fast, 150ms) var(--astra-ease-spring) !important;
+}
+
+html[data-astra-engine="on"] :where(button.bg-secondary, button.bg-muted, button.border):not(.bg-primary):not([role="switch"]):not([data-astra-send-btn="1"]):not([data-astra-login-btn]):not([data-testid="conversation-row-sidebar"]):hover,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) button[role="combobox"]:hover,
+html[data-astra-engine="on"] main button[role="combobox"]:hover,
+html[data-astra-engine="on"] [role="tablist"] button:hover,
+html[data-astra-engine="on"] button[aria-pressed]:hover {
+  border-color: var(--astra-accent) !important;
+  background-color: var(--astra-bg-2) !important;
+}
+
+html[data-astra-engine="on"] :where(button.bg-secondary, button.bg-muted, button.border):not(.bg-primary):not([role="switch"]):not([data-astra-send-btn="1"]):not([data-astra-login-btn]):not([data-testid="conversation-row-sidebar"]):active,
+html[data-astra-engine="on"] [role="dialog"]:not(#adastra-splash-root) button[role="combobox"]:active,
+html[data-astra-engine="on"] main button[role="combobox"]:active,
+html[data-astra-engine="on"] [role="tablist"] button:active,
+html[data-astra-engine="on"] button[aria-pressed]:active {
+  transform: translateY(1px) scale(0.985) !important;
+  transition-duration: var(--astra-dur-instant, 90ms) !important;
+}
+
+html[data-astra-engine="on"] button[aria-pressed="true"],
+html[data-astra-engine="on"] button[data-state="on"],
+html[data-astra-engine="on"] [role="tablist"] button[aria-selected="true"],
+html[data-astra-engine="on"] [role="tablist"] button[data-state="active"] {
+  background-color: var(--astra-row-active-bg) !important;
+  color: var(--astra-row-active-ink) !important;
+  border-color: var(--astra-accent) !important;
+  font-weight: 700 !important;
+}
+
+html[data-astra-engine="on"] button[aria-pressed="true"] *,
+html[data-astra-engine="on"] button[data-state="on"] *,
+html[data-astra-engine="on"] [role="tablist"] button[aria-selected="true"] *,
+html[data-astra-engine="on"] [role="tablist"] button[data-state="active"] * {
+  color: var(--astra-row-active-ink) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] button[aria-pressed="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-state="on"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="tablist"] button[aria-selected="true"],
+html[data-astra-engine="on"][data-astra-dark="1"] [role="tablist"] button[data-state="active"] {
+  background-color: var(--astra-accent-soft) !important;
+  color: var(--astra-ink) !important;
+  border-color: var(--astra-accent) !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] button[aria-pressed="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] button[data-state="on"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="tablist"] button[aria-selected="true"] *,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="tablist"] button[data-state="active"] * {
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] button[aria-pressed="true"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] button[data-state="on"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="tablist"] button[aria-selected="true"],
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="tablist"] button[data-state="active"] {
+  background-color: #2e2e2e !important;
+  border: 1.5px solid #e6e6e6 !important;
+  color: #ffffff !important;
+}
+
+html[data-astra-engine="on"][data-astra-preset="cathode"] button[aria-pressed="true"] *,
+html[data-astra-engine="on"][data-astra-preset="cathode"] button[data-state="on"] *,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="tablist"] button[aria-selected="true"] *,
+html[data-astra-engine="on"][data-astra-preset="cathode"] [role="tablist"] button[data-state="active"] * {
+  color: #ffffff !important;
+}
+
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) input:not([type="checkbox"]):not([type="radio"]):focus,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) textarea:focus,
+html[data-astra-engine="on"][data-astra-dark="1"] [role="dialog"]:not(#adastra-splash-root) select:focus,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container input:not([type="checkbox"]):not([type="radio"]):focus,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container textarea:focus,
+html[data-astra-engine="on"][data-astra-dark="1"] .settings-modal-container select:focus {
+  border-color: var(--astra-accent) !important;
+  box-shadow: 0 0 0 2px var(--astra-accent-soft) !important;
+}
+
+html[data-astra-engine="on"] *:focus-visible {
+  outline-color: var(--astra-accent-ring) !important;
+}
+
+/* ZONE 5b: Selection Quote / Side Question Floating Pill (AGY 2.42.0)
+ * Host DOM: .selection-popup.selection-quote-popup > .agy-selection-pill.surface-glass.bg-muted.text-foreground
+ *           > button[data-testid="selection-quote-button"|"selection-btw-button"]
+ * Host paints .surface-glass with background-color: var(--glass), and --glass is stamped inline from the
+ * native theme (#FFFFFF light / #131317 dark). Ad Astra bridges --foreground to the active phase, so a dark
+ * native theme under a light phase rendered near-black ink over dark glass: labels only surfaced on :hover.
+ * Pin the pill surface, labels, shortcut keys and keyboard focus to the active phase instead. Scoped to the
+ * selection popup so unrelated glass surfaces, buttons, code blocks, selections and BYPASS stay untouched. */
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill {
+  background-color: var(--astra-pop-bg) !important;
+  background-image: none !important;
+  border-color: var(--astra-line) !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-quote-button"],
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-btw-button"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: var(--astra-line) !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-quote-button"] > span.text-sm:not(.opacity-50),
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-btw-button"] > span.text-sm:not(.opacity-50) {
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-quote-button"] > span.opacity-50,
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-btw-button"] > span.opacity-50 {
+  color: var(--astra-ink-2) !important;
+  opacity: 1 !important;
+}
+
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-quote-button"]:is(:hover, :focus-visible),
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-btw-button"]:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--astra-accent) 10%, var(--astra-pop-bg)) !important;
+  color: var(--astra-ink) !important;
+}
+
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-quote-button"]:focus-visible,
+html[data-astra-engine="on"] .selection-popup.selection-quote-popup .agy-selection-pill > button[data-testid="selection-btw-button"]:focus-visible {
+  outline: 2px solid var(--astra-accent) !important;
+  outline-offset: -2px !important;
+}

@@ -21,6 +21,15 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck Ad Astra packages
+        run: npm run typecheck:ad-astra
+
+      - name: Build Ad Astra packages
+        run: npm run build:ad-astra
+
       - name: Run tests
         run: npm test
 

@@ -6,6 +6,7 @@
   const EXCLUDED_SELECTOR = '[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-conversation"]';
   const INPUT_BOX_SELECTOR = '[data-testid="agent-input-box"], #antigravity\\.agentSidePanelInputBox';
   const STREAMING_SELECTOR = '[data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="cancel-button"], [data-testid="agent-loading"]';
+  const THINKING_SELECTOR = '[data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]';
   const ERROR_SELECTOR = '[data-testid="agent-error"], [role="alert"][data-error="true"]';
   const OVERLAY_SELECTOR = '[data-testid="slash-command-menu"], [data-testid="model-selector-panel"], [data-testid="permissions-menu"], [data-testid="interaction-takeover-card"], [data-testid="side-question-panel"]';
   const MODEL_TRIGGER_SELECTOR = '[data-testid="model-selector-trigger"]';
@@ -20,6 +21,10 @@
 
   function getRigApi() {
     return (typeof __modules !== 'undefined' && __modules && __modules.DualMascotRig) || (typeof window !== 'undefined' && window.__agDualMascotRig) || null;
+  }
+
+  function getGeminiRigApi() {
+    return (typeof __modules !== 'undefined' && __modules && __modules.GeminiPetRig) || (typeof window !== 'undefined' && window.__agGeminiPetRig) || null;
   }
 
   function isExcluded(el) {
@@ -53,7 +58,7 @@
   }
 
   function readModelTriggerState() {
-    if (typeof document === 'undefined') return { camp: 'gemini', orchestrator: false };
+    if (typeof document === 'undefined') return { camp: 'gemini', orchestrator: false, effort: 'medium' };
     const nodes = document.querySelectorAll(MODEL_TRIGGER_SELECTOR);
     let target = null;
     for (let i = 0; i < nodes.length; i += 1) {
@@ -66,7 +71,9 @@
     if (/claude|opus|sonnet|haiku/i.test(text)) camp = 'claude';
     else if (/gpt|o1|o3|o4|codex/i.test(text)) camp = 'gpt';
     else if (/deepseek/i.test(text)) camp = 'deepseek';
-    return { camp, orchestrator: /orchestrator/i.test(text) };
+    const effortMatch = /\b(xhigh|high|medium|low)\b/i.exec(text) || /(xhigh|high|medium|low)/i.exec(text);
+    const effort = effortMatch ? effortMatch[1].toLowerCase() : 'medium';
+    return { camp, orchestrator: /orchestrator/i.test(text), effort };
   }
 
   function findBestAnchor() {
@@ -102,7 +109,24 @@
 
   function normalizeMascot(rigApi, cfg) {
     const raw = cfg && typeof cfg === 'object' ? cfg.mascot : undefined;
+    if (typeof raw === 'string' && raw.trim().toLowerCase() === 'gemini') return 'gemini';
     return rigApi && typeof rigApi.normalizeMascotValue === 'function' ? rigApi.normalizeMascotValue(raw, 'off') : 'off';
+  }
+
+  function isReducedMotionActive(cfg) {
+    const mode = cfg && typeof cfg.reducedMotion === 'string' ? cfg.reducedMotion.trim().toLowerCase() : 'system';
+    if (mode === 'on') return true;
+    if (mode === 'off') return false;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      const r = document.documentElement;
+      if (r.getAttribute('data-ag-cs-motion') === 'off') return true;
+      if (r.getAttribute('data-ag-cs-ignore-rm') === '1') return false;
+    }
+    try {
+      return Boolean(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch {
+      return false;
+    }
   }
 
   function normalizeHabitat(cfg) {
@@ -122,11 +146,13 @@
 
   exports.createMascot = function(options) {
     const getConfig = options && typeof options.getConfig === 'function' ? options.getConfig : () => ({});
+    const getAssetOrigin = options && typeof options.getAssetOrigin === 'function' ? options.getAssetOrigin : () => '';
 
     let mounted = false;
     let mascotSpec = 'off';
     let mascotHabitat = 'auto';
     let rigInst = null;
+    let rigKind = null;
     let syncedRigInst = null;
     let syncedHabitat = null;
     let stageEl = null;
@@ -200,9 +226,13 @@
 
     function clearStage() {
       if (rigInst) {
-        try { rigInst.dispose(); } catch {}
+        try {
+          if (typeof rigInst.dispose === 'function') rigInst.dispose();
+          else if (typeof rigInst.destroy === 'function') rigInst.destroy();
+        } catch {}
         rigInst = null;
       }
+      rigKind = null;
       syncedRigInst = null;
       syncedHabitat = null;
       if (stageEl && stageEl.parentNode) stageEl.parentNode.removeChild(stageEl);
@@ -214,14 +244,15 @@
 
     function probeDomState() {
       const streaming = hasVisibleMatch(STREAMING_SELECTOR);
+      const thinking = streaming && hasVisibleMatch(THINKING_SELECTOR);
       const hasError = hasVisibleMatch(ERROR_SELECTOR);
       const yieldMode = hasVisibleMatch(OVERLAY_SELECTOR) ? 'peek' : 'none';
-      const { camp, orchestrator } = readModelTriggerState();
-      return { streaming, hasError, yieldMode, camp, orchestrator };
+      const { camp, orchestrator, effort } = readModelTriggerState();
+      return { streaming, thinking, hasError, yieldMode, camp, orchestrator, effort };
     }
 
     function syncHabitatToRig(force = false) {
-      if (!rigInst || typeof rigInst.setHabitatPreview !== 'function') {
+      if (rigKind === 'gemini' || !rigInst || typeof rigInst.setHabitatPreview !== 'function') {
         syncedRigInst = null;
         syncedHabitat = null;
         return;
@@ -234,19 +265,38 @@
 
     function syncStateToRig() {
       if (!mounted || mascotSpec === 'off' || !rigInst) return;
-      const flags = deriveRigFlags(getRigApi(), mascotSpec);
       const domState = probeDomState();
-      rigInst.setState({
-        mascot: mascotSpec,
-        camp: domState.camp,
-        streaming: domState.streaming,
-        hasError: domState.hasError,
-        yieldMode: domState.yieldMode,
-        orchestrator: domState.orchestrator,
-        quadEnabled: flags.quadEnabled,
-        miniPileEnabled: flags.miniPileEnabled,
-      });
-      syncHabitatToRig();
+      if (rigKind === 'gemini') {
+        const nextPetState = domState.hasError
+          ? 'error'
+          : domState.streaming
+            ? (domState.thinking ? 'thinking' : 'streaming')
+            : 'idle';
+        rigInst.setState(nextPetState, {
+          effort: domState.effort,
+          yieldMode: domState.yieldMode,
+          camp: domState.camp,
+          orchestrator: domState.orchestrator,
+          streaming: domState.streaming,
+          thinking: domState.thinking,
+          hasError: domState.hasError,
+          reducedMotion: isReducedMotionActive(getConfig()),
+        });
+      } else {
+        const flags = deriveRigFlags(getRigApi(), mascotSpec);
+        rigInst.setState({
+          mascot: mascotSpec,
+          camp: domState.camp,
+          streaming: domState.streaming,
+          hasError: domState.hasError,
+          yieldMode: domState.yieldMode,
+          orchestrator: domState.orchestrator,
+          effort: domState.effort,
+          quadEnabled: flags.quadEnabled,
+          miniPileEnabled: flags.miniPileEnabled,
+        });
+        syncHabitatToRig();
+      }
 
       if (lastNotifiedCamp !== null && domState.camp !== lastNotifiedCamp) {
         lastNotifiedCamp = domState.camp;
@@ -271,11 +321,17 @@
 
     function rebindAnchor() {
       if (!mounted || mascotSpec === 'off') return;
-      const rigApi = getRigApi();
-      if (!rigApi || typeof rigApi.mountDualMascotStage !== 'function') return;
+      const nextKind = mascotSpec === 'gemini' ? 'gemini' : 'dual';
+      const geminiRigApi = nextKind === 'gemini' ? getGeminiRigApi() : null;
+      const rigApi = nextKind === 'dual' ? getRigApi() : null;
+      if (nextKind === 'gemini') {
+        if (!geminiRigApi || typeof geminiRigApi.mountGeminiPetStage !== 'function') return;
+      } else {
+        if (!rigApi || typeof rigApi.mountDualMascotStage !== 'function') return;
+      }
 
       const best = findBestAnchor();
-      if (best && best.el === anchorEl && best.kind === anchorKind && stageEl && stageEl.parentNode === anchorEl && rigInst) {
+      if (best && best.el === anchorEl && best.kind === anchorKind && stageEl && stageEl.parentNode === anchorEl && rigInst && rigKind === nextKind) {
         syncStateToRig();
         return;
       }
@@ -297,22 +353,33 @@
       stageEl.setAttribute('data-ag-owned', '1');
       anchorEl.appendChild(stageEl);
 
-      const flags = deriveRigFlags(rigApi, mascotSpec);
       const domState = probeDomState();
       lastNotifiedCamp = domState.camp;
       prevStreaming = domState.streaming;
-      rigInst = rigApi.mountDualMascotStage(stageEl, {
-        mascot: mascotSpec,
-        camp: domState.camp,
-        streaming: domState.streaming,
-        hasError: domState.hasError,
-        yieldMode: domState.yieldMode,
-        orchestrator: domState.orchestrator,
-        quadEnabled: flags.quadEnabled,
-        miniPileEnabled: flags.miniPileEnabled,
-      });
+      if (nextKind === 'gemini') {
+        rigKind = 'gemini';
+        rigInst = geminiRigApi.mountGeminiPetStage(stageEl, {
+          getConfig,
+          getAssetOrigin,
+          reducedMotion: isReducedMotionActive(getConfig()),
+        });
+      } else {
+        rigKind = 'dual';
+        const flags = deriveRigFlags(rigApi, mascotSpec);
+        rigInst = rigApi.mountDualMascotStage(stageEl, {
+          mascot: mascotSpec,
+          camp: domState.camp,
+          streaming: domState.streaming,
+          hasError: domState.hasError,
+          yieldMode: domState.yieldMode,
+          orchestrator: domState.orchestrator,
+          effort: domState.effort,
+          quadEnabled: flags.quadEnabled,
+          miniPileEnabled: flags.miniPileEnabled,
+        });
+      }
       if (rigInst) {
-        syncHabitatToRig(true);
+        if (rigKind === 'dual') syncHabitatToRig(true);
         syncStateToRig();
       }
     }
@@ -398,7 +465,7 @@
           }
         });
         domObserver.observe(document.body || document.documentElement, {
-          childList: true, subtree: true, attributes: true, characterData: true, attributeFilter: ['style', 'class', 'hidden', 'data-error'],
+          childList: true, subtree: true, attributes: true, characterData: true, attributeFilter: ['style', 'class', 'hidden', 'data-error', 'data-op-thought-state'],
         });
         document.addEventListener('input', onDocumentInput, true);
         document.addEventListener('click', onDocumentClick, true);
@@ -430,6 +497,7 @@
         }
         if (typeof window !== 'undefined') {
           try { delete window.__agDualMascotRig; } catch { window.__agDualMascotRig = undefined; }
+          try { delete window.__agGeminiPetRig; } catch { window.__agGeminiPetRig = undefined; }
           try { delete window.__agPrismMascotArt; } catch { window.__agPrismMascotArt = undefined; }
         }
       }
@@ -448,8 +516,11 @@
       else if (!stageEl || !rigInst || changed) {
         rebindAnchor();
         if (rigInst) syncStateToRig();
-      } else if (habitatChanged) {
-        syncHabitatToRig(true);
+      } else {
+        if (typeof rigInst.setReducedMotion === 'function') {
+          rigInst.setReducedMotion(isReducedMotionActive(cfg));
+        }
+        if (habitatChanged) syncHabitatToRig(true);
       }
     }
 

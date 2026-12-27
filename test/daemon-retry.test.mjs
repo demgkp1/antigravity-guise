@@ -822,7 +822,10 @@ describe('startDaemon retry and recovery', () => {
           return { identifier: 'script-reload' };
         }
         if (method === 'Runtime.evaluate') {
-          if (typeof params.expression === 'string' && params.expression.includes('Boolean(typeof window')) {
+          if (
+            typeof params.expression === 'string' &&
+            params.expression.trim() === 'Boolean(typeof window !== "undefined" && window.__agyGuise)'
+          ) {
             checkCount += 1;
             return { result: { type: 'boolean', value: false } };
           }

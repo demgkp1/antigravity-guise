@@ -167,7 +167,7 @@
     },
   };
 
-  const LIGHT_THEMES = new Set(['light', 'paper', 'washi-light', 'eclipse-light']);
+  const LIGHT_THEMES = new Set(['light', 'paper', 'washi-light', 'eclipse-light', 'astra-light']);
   const KNOWN_THEMES = new Set([
     'obsidian',
     'warm',
@@ -180,6 +180,9 @@
     'eclipse',
     'eclipse-light',
     'impasto',
+    'starvault',
+    'astra',
+    'astra-light',
   ]);
 
   const THEME_COBALT_OVERRIDES = {
@@ -219,6 +222,27 @@
       c2: '#5E9C94',
       c3: '#4A78AE',
       c4: '#B8693F',
+    },
+    starvault: {
+      primary: '#a78bfa',
+      emphasis: '#C4B5FD',
+      c2: '#38BDF8',
+      c3: '#F472B6',
+      c4: '#FCD34D',
+    },
+    astra: {
+      primary: '#d6493f',
+      emphasis: '#E86F66',
+      c2: '#D99B38',
+      c3: '#3B9A9C',
+      c4: '#F2B84B',
+    },
+    'astra-light': {
+      primary: '#b93a32',
+      emphasis: '#9E2F28',
+      c2: '#B87A1E',
+      c3: '#2B7A7C',
+      c4: '#8F2D27',
     },
   };
 

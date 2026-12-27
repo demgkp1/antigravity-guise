@@ -34,14 +34,18 @@
 
   function mountRuntime() {
 
-  var version = bootstrap.version || '0.2.2';
+  var version = bootstrap.version || '0.6.0';
   var codeHash = bootstrap.codeHash || '';
   var cssText = typeof bootstrap.css === 'string' ? bootstrap.css : '';
   var bindingName = bootstrap.bindingName || '';
   var wm = typeof bootstrap.wm === 'string' ? bootstrap.wm.trim().toLowerCase() : '';
+  var initialAssetOrigin = typeof bootstrap.assetOrigin === 'string' ? bootstrap.assetOrigin : '';
 
   if (window.__agyGuise) {
     if (window.__agyGuise.codeHash === codeHash) {
+      if (typeof window.__agyGuise.setAssetOrigin === 'function') {
+        window.__agyGuise.setAssetOrigin(initialAssetOrigin);
+      }
       window.__agyGuise.updateConfig(bootstrap.config);
       if (typeof window.__agyGuise.setUpdateState === 'function' && bootstrap.updateState !== undefined) {
         window.__agyGuise.setUpdateState(bootstrap.updateState);
@@ -164,12 +168,16 @@
     'washi-light': { color: '#ECE6DA', symbolColor: '#3E3831' },
     eclipse: { color: '#07080C', symbolColor: '#C9C8C6' },
     'eclipse-light': { color: '#F2E6EC', symbolColor: '#504B66' },
-    impasto: { color: '#0B0E12', symbolColor: '#F1EEE6' }
+    impasto: { color: '#0B0E12', symbolColor: '#F1EEE6' },
+    starvault: { color: '#090a14', symbolColor: '#D4CEE8' },
+    astra: { color: '#111317', symbolColor: '#C9C6BE' },
+    'astra-light': { color: '#f3f1e8', symbolColor: '#3A3730' }
   };
   var PRISM_SELECTOR = '.surface-composer-card, [data-testid="queued-messages-card"]';
 
   var currentConfig = mergeConfig(DEFAULTS, bootstrap.config);
   var currentUpdateState = bootstrap.updateState || null;
+  var currentAssetOrigin = initialAssetOrigin;
   var wallpaperAsset = {
     id: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.id === 'string' ? bootstrap.wallpaperAsset.id : '',
     dataUrl: bootstrap.wallpaperAsset && typeof bootstrap.wallpaperAsset.dataUrl === 'string' ? bootstrap.wallpaperAsset.dataUrl : ''
@@ -371,7 +379,8 @@
 
   function applyRootAttrs() {
     var baseIsLight = currentConfig.theme === 'light' || currentConfig.theme === 'paper' ||
-      currentConfig.theme === 'washi-light' || currentConfig.theme === 'eclipse-light';
+      currentConfig.theme === 'washi-light' || currentConfig.theme === 'eclipse-light' ||
+      currentConfig.theme === 'astra-light';
     var paletteMod = mods.wallpaperPalette || window.__agyGuisePalette || null;
     var useAdaptive = currentConfig.bgMode === 'wallpaper' &&
       Boolean(currentConfig.bgAutoPalette) &&
@@ -612,9 +621,20 @@
       var inst = subModules[name];
       if (!inst) return;
       if (typeof inst.update === 'function') safeRun(name + '.update', function() { inst.update(getConfig()); });
+      else if (typeof inst.updateConfig === 'function') safeRun(name + '.updateConfig', function() { inst.updateConfig(getConfig()); });
       else if (typeof inst.sync === 'function') safeRun(name + '.sync', function() { inst.sync(getConfig()); });
     });
     return getConfig();
+  }
+
+  function getAssetOrigin() {
+    return currentAssetOrigin;
+  }
+
+  function setAssetOrigin(nextOrigin) {
+    if (destroyed) return currentAssetOrigin;
+    currentAssetOrigin = typeof nextOrigin === 'string' ? nextOrigin : '';
+    return currentAssetOrigin;
   }
 
   function getWallpaperAsset() {
@@ -681,6 +701,25 @@
       safeRun('settingsDrawer.toggle', function() { subModules.settingsDrawer.toggle(); });
     }
   }
+  function openSettings() {
+    if (destroyed) return false;
+    var drawer = subModules.settingsDrawer;
+    if (!drawer) return false;
+    if (typeof drawer.open === 'function') {
+      safeRun('settingsDrawer.open', function() { drawer.open(); });
+      return true;
+    }
+    if (typeof drawer.toggle === 'function') {
+      safeRun('settingsDrawer.toggle', function() { drawer.toggle(); });
+      return true;
+    }
+    return false;
+  }
+  function applyPatch(patch) {
+    if (destroyed || !patch || typeof patch !== 'object') return getConfig();
+    handlePatchConfig(patch);
+    return getConfig();
+  }
 
   function destroy() {
     if (destroyed) return;
@@ -706,10 +745,16 @@
   [
     ['sceneBg', 'createSceneBg', function() { return { getConfig: getConfig, getWallpaperAsset: getWallpaperAsset }; }],
     ['pulseSkinner', 'createPulseSkinner', function() { return { getConfig: getConfig }; }],
-    ['mascot', 'createMascot', function() { return { getConfig: getConfig }; }],
+    ['mascot', 'createMascot', function() {
+      return {
+        getConfig: getConfig,
+        getAssetOrigin: function() { return currentAssetOrigin; }
+      };
+    }],
     ['aura', 'createAura', function() { return { getConfig: getConfig }; }],
     ['rippleField', 'createRippleField', function() { return { getConfig: getConfig }; }],
     ['streamFeather', 'createStreamFeather', function() { return { getConfig: getConfig }; }],
+    ['turnSmoothScroll', 'createTurnSmoothScroll', function() { return getConfig(); }],
     ['settingsDrawer', 'createSettingsDrawer', function() {
       return {
         getConfig: getConfig,
@@ -745,9 +790,13 @@
     codeHash: codeHash,
     getConfig: getConfig,
     updateConfig: updateConfig,
+    applyPatch: applyPatch,
+    setAssetOrigin: setAssetOrigin,
+    getAssetOrigin: getAssetOrigin,
     setWallpaperAsset: setWallpaperAsset,
     getWallpaperAsset: getWallpaperAsset,
     toggleDrawer: toggleDrawer,
+    openSettings: openSettings,
     setUpdateState: function(nextState) {
       currentUpdateState = nextState || null;
       if (!destroyed && subModules.settingsDrawer && typeof subModules.settingsDrawer.setUpdateState === 'function') {

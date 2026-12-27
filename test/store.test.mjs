@@ -15,8 +15,8 @@ import {
 } from '../src/config/store.mjs';
 
 describe('store extended config schema', () => {
-  it('exposes 41 DEFAULT_CONFIG keys and expected defaults for extended and ripple keys', () => {
-    assert.equal(Object.keys(DEFAULT_CONFIG).length, 41);
+  it('exposes 43 DEFAULT_CONFIG keys and expected defaults for extended, ripple, and engine keys', () => {
+    assert.equal(Object.keys(DEFAULT_CONFIG).length, 43);
     assert.deepEqual(
       {
         customAccent: DEFAULT_CONFIG.customAccent,
@@ -31,6 +31,8 @@ describe('store extended config schema', () => {
         reducedMotion: DEFAULT_CONFIG.reducedMotion,
         pulseCompact: DEFAULT_CONFIG.pulseCompact,
         mascotHabitat: DEFAULT_CONFIG.mascotHabitat,
+        engineMode: DEFAULT_CONFIG.engineMode,
+        adAstraKeepMascot: DEFAULT_CONFIG.adAstraKeepMascot,
       },
       {
         customAccent: '',
@@ -45,6 +47,8 @@ describe('store extended config schema', () => {
         reducedMotion: 'system',
         pulseCompact: false,
         mascotHabitat: 'auto',
+        engineMode: 'guise',
+        adAstraKeepMascot: false,
       },
     );
   });
@@ -304,6 +308,9 @@ describe('store extended config schema', () => {
       'eclipse',
       'eclipse-light',
       'impasto',
+      'starvault',
+      'astra',
+      'astra-light',
     ]);
     for (const theme of CONFIG_ENUMS.theme) {
       assert.equal(sanitizeConfig({ theme: ` ${theme.toUpperCase()} ` }).theme, theme);
@@ -414,12 +421,21 @@ describe('store extended config schema', () => {
     assert.equal(sanitizeBgPalette(['invalid'], null), null);
   });
 
-  it('validates the 5 AgyTheme themes and 3 bgShader scenes and falls back on invalid values', () => {
-    const newThemes = ['washi', 'washi-light', 'eclipse', 'eclipse-light', 'impasto'];
-    const newShaders = ['washi', 'eclipse', 'impasto'];
+  it('validates the 8 extended themes and 5 bgShader scenes and falls back on invalid values', () => {
+    const newThemes = [
+      'washi',
+      'washi-light',
+      'eclipse',
+      'eclipse-light',
+      'impasto',
+      'starvault',
+      'astra',
+      'astra-light',
+    ];
+    const newShaders = ['washi', 'eclipse', 'impasto', 'starvault', 'astra'];
 
-    assert.equal(CONFIG_ENUMS.theme.length, 11);
-    assert.deepEqual(CONFIG_ENUMS.bgShader, ['washi', 'eclipse', 'impasto']);
+    assert.equal(CONFIG_ENUMS.theme.length, 14);
+    assert.deepEqual(CONFIG_ENUMS.bgShader, ['washi', 'eclipse', 'impasto', 'starvault', 'astra']);
 
     for (const theme of newThemes) {
       assert.equal(sanitizeConfig({ theme }).theme, theme);
@@ -445,5 +461,33 @@ describe('store extended config schema', () => {
     }
 
     assert.equal(sanitizeConfig({ theme: 'impasto-light' }).theme, DEFAULT_CONFIG.theme);
+  });
+
+  it('validates engineMode and adAstraKeepMascot defaults, valid values, and invalid fallbacks', () => {
+    assert.equal(DEFAULT_CONFIG.engineMode, 'guise');
+    assert.equal(DEFAULT_CONFIG.adAstraKeepMascot, false);
+    assert.deepEqual(CONFIG_ENUMS.engineMode, ['guise', 'ad-astra']);
+
+    assert.equal(sanitizeConfig({ engineMode: 'guise' }).engineMode, 'guise');
+    assert.equal(sanitizeConfig({ engineMode: ' AD-ASTRA ' }).engineMode, 'ad-astra');
+    assert.equal(sanitizeConfig({ engineMode: 'unknown-engine' }).engineMode, 'guise');
+    assert.equal(
+      sanitizeConfig({ engineMode: 123 }, { engineMode: 'ad-astra' }).engineMode,
+      'ad-astra',
+    );
+    assert.equal(
+      sanitizeConfig({ engineMode: 'bad' }, { engineMode: 'invalid-base' }).engineMode,
+      'guise',
+    );
+
+    assert.equal(sanitizeConfig({ adAstraKeepMascot: true }).adAstraKeepMascot, true);
+    assert.equal(sanitizeConfig({ adAstraKeepMascot: 'on' }).adAstraKeepMascot, true);
+    assert.equal(sanitizeConfig({ adAstraKeepMascot: false }).adAstraKeepMascot, false);
+    assert.equal(sanitizeConfig({ adAstraKeepMascot: '0' }).adAstraKeepMascot, false);
+    assert.equal(sanitizeConfig({ adAstraKeepMascot: 'invalid-bool' }).adAstraKeepMascot, false);
+    assert.equal(
+      sanitizeConfig({ adAstraKeepMascot: 'maybe' }, { adAstraKeepMascot: true }).adAstraKeepMascot,
+      true,
+    );
   });
 });

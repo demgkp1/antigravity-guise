@@ -2,11 +2,25 @@
 
 (() => {
   const DEFAULT_HINT = '配置自动保存';
+  const AD_ASTRA_STUDIO_URL = '/ad-astra-studio/studio.html?transport=sidecar';
 
   const TABS = [
     { id: 'appearance', label: '外观' },
     { id: 'atmosphere', label: '光影' },
     { id: 'mascot', label: '桌宠' },
+  ];
+
+  const ENGINE_MODES = [
+    {
+      id: 'guise',
+      label: 'AGY Guise',
+      desc: '原生皮肤 + 桌宠 + 壁纸',
+    },
+    {
+      id: 'ad-astra',
+      label: 'AGY Guise · LONE TRAIL',
+      desc: '完整 6 相位 HUD 引擎',
+    },
   ];
 
   const PRESETS = [
@@ -96,39 +110,11 @@
 
   const SHOWCASE_THEMES = [
     {
-      id: 'washi',
-      label: '宣墨 · 暗卷',
-      subtitle: '松烟墨块 · 古卷流金',
-      dots: ['#141417', '#F67D62', '#F2BE42'],
-      patch: { theme: 'washi', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 74, bgBlur: 0 },
-    },
-    {
-      id: 'washi-light',
-      label: '御窑 · 宣纸',
-      subtitle: '暖宣水墨 · 朱砂印泥',
-      dots: ['#FAF7F0', '#B03016', '#5A6B78'],
-      patch: { theme: 'washi-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'washi', bgOpacity: 68, bgBlur: 0 },
-    },
-    {
-      id: 'eclipse',
-      label: '星空 · 日蚀',
-      subtitle: '墨曜深空 · 日全食冕',
-      dots: ['#0E1018', '#F2BF4E', '#8AB8D8'],
-      patch: { theme: 'eclipse', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 72, bgBlur: 0 },
-    },
-    {
-      id: 'eclipse-light',
-      label: '镜湖 · 破晓',
-      subtitle: '乌尤尼破晓 · 海玻璃青',
-      dots: ['#F9EEF3', '#236479', '#D8CCE4'],
-      patch: { theme: 'eclipse-light', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'eclipse', bgOpacity: 70, bgBlur: 0 },
-    },
-    {
-      id: 'impasto',
-      label: '厚涂 · 夜画',
-      subtitle: '夜曲油彩 · 普鲁士蓝映赭金',
-      dots: ['#12161C', '#D4AE5E', '#5E9C94'],
-      patch: { theme: 'impasto', accent: 'cobalt', customAccent: '', bgMode: 'shader', bgShader: 'impasto', bgOpacity: 72, bgBlur: 0 },
+      id: 'starvault',
+      label: '碎镜星穹',
+      subtitle: '星穹紫蓝 · Gemini 娘',
+      dots: ['#090A14', '#A78BFA', '#38BDF8'],
+      patch: { theme: 'starvault', accent: 'cobalt', customAccent: '', bubbleStyle: 'prism', mascot: 'gemini', bgMode: 'none', bgShader: 'starvault' },
     },
   ];
 
@@ -137,7 +123,8 @@
       themeName === 'light' ||
       themeName === 'paper' ||
       themeName === 'washi-light' ||
-      themeName === 'eclipse-light'
+      themeName === 'eclipse-light' ||
+      themeName === 'astra-light'
     );
   }
 
@@ -148,6 +135,7 @@
     { id: 'midnight', label: '午夜蓝', hint: 'Midnight' },
     { id: 'forest', label: '苍松墨', hint: 'Forest' },
     { id: 'paper', label: '柔纸白', hint: 'Paper' },
+    { id: 'starvault', label: '碎镜星穹', hint: 'Starvault' },
   ];
 
   const BG_MODES = [
@@ -274,6 +262,7 @@
     { id: 'minis', label: '迷你' },
     { id: 'quad', label: '四宠' },
     { id: 'quad-minis', label: '四宠+迷你' },
+    { id: 'gemini', label: 'Gemini 娘', hint: 'Gemini 娘（Q 版矢量）' },
   ];
 
   const MASCOT_ROLES = [
@@ -310,12 +299,13 @@
 
   const MASCOT_SPECIES = ['c', 'k', 'd', 'w'];
   const MASCOT_PRESETS = {
-    off: { c: false, k: false, d: false, w: false, minis: false },
-    crab: { c: true, k: true, d: false, w: false, minis: false },
-    dual: { c: true, k: true, d: false, w: false, minis: false },
-    minis: { c: true, k: true, d: false, w: false, minis: true },
-    quad: { c: true, k: true, d: true, w: true, minis: false },
-    'quad-minis': { c: true, k: true, d: true, w: true, minis: true },
+    off: { c: false, k: false, d: false, w: false, minis: false, gemini: false },
+    crab: { c: true, k: true, d: false, w: false, minis: false, gemini: false },
+    dual: { c: true, k: true, d: false, w: false, minis: false, gemini: false },
+    minis: { c: true, k: true, d: false, w: false, minis: true, gemini: false },
+    quad: { c: true, k: true, d: true, w: true, minis: false, gemini: false },
+    'quad-minis': { c: true, k: true, d: true, w: true, minis: true, gemini: false },
+    gemini: { c: false, k: false, d: false, w: false, minis: false, gemini: true },
   };
 
   function el(tag, className, text) {
@@ -381,7 +371,7 @@
     if (MASCOT_PRESETS[s]) return { ...MASCOT_PRESETS[s] };
     const m = /^r:(?:([ckdw][0-4](?:,[ckdw][0-4])*)?(\+m)?)$/.exec(s);
     if (!m) return { ...MASCOT_PRESETS['quad-minis'] };
-    const st = { c: false, k: false, d: false, w: false, minis: Boolean(m[2]) };
+    const st = { c: false, k: false, d: false, w: false, minis: Boolean(m[2]), gemini: false };
     if (m[1]) {
       const parts = m[1].split(',');
       const seen = {};
@@ -408,6 +398,7 @@
     const d = Boolean(s.d);
     const w = Boolean(s.w);
     const minis = Boolean(s.minis);
+    if (s.gemini && !c && !k && !d && !w && !minis) return 'gemini';
     if (!c && !k && !d && !w && !minis) return 'off';
     if (c && k && !d && !w) return minis ? 'minis' : 'crab';
     if (c && k && d && w) return minis ? 'quad-minis' : 'quad';
@@ -470,15 +461,83 @@
     });
   }
 
+  const sidecarToken = new URLSearchParams(window.location.search).get('token') || '';
+
   function sidecarFetch(path, options) {
     if (window.sidecar && typeof window.sidecar.fetch === 'function') {
       return window.sidecar.fetch(path, options);
     }
-    return window.fetch(path, options);
+    const opts = options && typeof options === 'object' ? { ...options } : {};
+    const headers = new Headers(opts.headers || undefined);
+    if (sidecarToken && !headers.has('X-Sidecar-Token')) {
+      headers.set('X-Sidecar-Token', sidecarToken);
+    }
+    opts.headers = headers;
+    return window.fetch(path, {
+      ...opts,
+      mode: 'same-origin',
+      credentials: 'same-origin',
+      redirect: 'error',
+    });
   }
 
+  async function bridgeApiFetch(path, options = {}, retried = false) {
+    const opts = options && typeof options === 'object' ? { ...options } : {};
+    const method = String(opts.method || 'GET').toUpperCase();
+    const headers = new Headers(opts.headers || undefined);
+    if (sidecarToken && !headers.has('X-Sidecar-Token')) {
+      headers.set('X-Sidecar-Token', sidecarToken);
+    }
+    if (method !== 'GET' && method !== 'HEAD') {
+      if (!state.csrfToken) {
+        try {
+          await fetchState(false);
+        } catch {
+          // Proceed so the server returns the authoritative status
+        }
+      }
+      if (state.csrfToken && (retried || !headers.has('X-CSRF-Token'))) {
+        headers.set('X-CSRF-Token', state.csrfToken);
+      }
+      if (opts.body === undefined || opts.body === null || opts.body === '') {
+        if (!headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/json');
+        }
+        opts.body = JSON.stringify({ csrfToken: state.csrfToken });
+      } else if (typeof opts.body === 'string') {
+        try {
+          const parsed = JSON.parse(opts.body);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (state.csrfToken && (retried || !parsed.csrfToken)) {
+              parsed.csrfToken = state.csrfToken;
+            }
+            opts.body = JSON.stringify(parsed);
+            if (!headers.has('Content-Type')) {
+              headers.set('Content-Type', 'application/json');
+            }
+          }
+        } catch {
+          // Preserve non-JSON payloads verbatim
+        }
+      }
+    }
+    opts.headers = headers;
+    const res = await sidecarFetch(path, opts);
+    if (res.status === 403 && !retried && method !== 'GET' && method !== 'HEAD') {
+      const probe = await res.clone().json().catch(() => null);
+      if (probe && probe.code === 'INVALID_CSRF') {
+        await fetchState(false);
+        return bridgeApiFetch(path, options, true);
+      }
+    }
+    return res;
+  }
+
+  window.__AGY_SIDECAR_TOKEN__ = sidecarToken;
+  window.__AGY_GUISE_API_FETCH__ = (path, options) => bridgeApiFetch(path, options, false);
+
   const state = {
-    version: '0.2.2',
+    version: '0.6.0',
     preview: false,
     csrfToken: '',
     runtime: { connected: false, port: null, targetCount: 0, targets: [] },
@@ -503,9 +562,23 @@
     updateAttempted: false,
     updateChecking: false,
     restartTimedOut: false,
+    adAstraStatus: {
+      available: false,
+      panelAvailable: null,
+      loaded: false,
+      config: null,
+      runtimeState: null,
+    },
   };
 
   const dom = {
+    header: document.getElementById('app-header'),
+    engineBar: document.getElementById('engine-bar'),
+    engineSeg: document.getElementById('engine-seg'),
+    engineButtons: {
+      guise: document.getElementById('engine-btn-guise'),
+      'ad-astra': document.getElementById('engine-btn-ad-astra'),
+    },
     version: document.getElementById('app-version'),
     updateBar: document.getElementById('update-bar'),
     updateText: document.getElementById('update-text'),
@@ -514,8 +587,15 @@
     connBadge: document.getElementById('conn-badge'),
     connBadgeText: document.getElementById('conn-badge-text'),
     connSubbar: document.getElementById('conn-subbar'),
+    tabBar: document.getElementById('tab-bar'),
     tabList: document.getElementById('tab-list'),
+    adAstraStage: document.getElementById('ad-astra-stage'),
+    adAstraFrame: document.getElementById('ad-astra-studio-frame'),
+    adAstraFallback: document.getElementById('ad-astra-fallback'),
+    adAstraRetryBtn: document.getElementById('ad-astra-retry-btn'),
+    adAstraBackGuiseBtn: document.getElementById('ad-astra-back-guise-btn'),
     panelBody: document.getElementById('panel-body'),
+    footer: document.getElementById('app-footer'),
     tabPanels: {
       appearance: document.getElementById('panel-appearance'),
       atmosphere: document.getElementById('panel-atmosphere'),
@@ -542,11 +622,13 @@
     resetBtn: document.getElementById('reset-btn'),
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
+    checkUpdateBtn: document.getElementById('check-update-btn'),
     metaHint: document.getElementById('meta-hint'),
   };
 
   const controls = {
     buttonsByKey: {
+      engineMode: {},
       theme: {},
       accent: {},
       corners: {},
@@ -670,6 +752,7 @@
     root.setAttribute('data-accent', cfg.accent || 'cobalt');
     root.setAttribute('data-corners', cfg.corners || 'balanced');
     root.setAttribute('data-blur', cfg.surfaceBlur || 'standard');
+    root.setAttribute('data-engine', cfg.engineMode === 'ad-astra' ? 'ad-astra' : 'guise');
 
     const customHex = normalizeHex(cfg.customAccent);
     if (customHex) {
@@ -683,7 +766,7 @@
 
   function syncRuntimeStatus() {
     if (dom.version) {
-      dom.version.textContent = `v${state.version || '0.2.2'}`;
+      dom.version.textContent = `v${state.version || '0.6.0'}`;
     }
     const badge = dom.connBadge;
     const textEl = dom.connBadgeText;
@@ -776,6 +859,12 @@
       dom.version.title = hasUpdate && u.latestVersion
         ? `发现新版本 v${u.latestVersion}，点击检查`
         : '点击检查更新';
+    }
+    if (dom.checkUpdateBtn) {
+      dom.checkUpdateBtn.classList.toggle('has-update', hasUpdate);
+      dom.checkUpdateBtn.title = hasUpdate && u.latestVersion
+        ? `发现新版本 v${u.latestVersion}`
+        : '检查新版本';
     }
 
     if (state.restartTimedOut) return;
@@ -896,10 +985,11 @@
       state.config = data.config;
       syncControls(state.config);
     }
+    void fetchAdAstraStatus();
     return data;
   }
 
-  async function postApi(path, payload, retried) {
+  async function requestApi(method, path, payload, retried) {
     state.pendingRequests += 1;
     try {
       const body = JSON.stringify({
@@ -907,14 +997,14 @@
         csrfToken: state.csrfToken,
       });
       const res = await sidecarFetch(path, {
-        method: 'POST',
+        method,
         headers: { 'Content-Type': 'application/json' },
         body,
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 403 && data?.code === 'INVALID_CSRF' && !retried) {
         await fetchState(false);
-        return postApi(path, payload, true);
+        return requestApi(method, path, payload, true);
       }
       if (!res.ok) {
         const err = new Error(data?.error || `请求失败 (${res.status})`);
@@ -924,6 +1014,66 @@
       return data;
     } finally {
       state.pendingRequests = Math.max(0, state.pendingRequests - 1);
+    }
+  }
+
+  function postApi(path, payload, retried) {
+    return requestApi('POST', path, payload, retried);
+  }
+
+  async function fetchAdAstraStatus() {
+    try {
+      const res = await sidecarFetch('/api/ad-astra/status', { method: 'GET' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) return;
+      state.adAstraStatus = {
+        ...state.adAstraStatus,
+        available: Boolean(data.available),
+        panelAvailable: typeof data.panelAvailable === 'boolean' ? data.panelAvailable : null,
+        loaded: true,
+        config: data.config || null,
+        runtimeState: data.runtimeState || null,
+      };
+      syncAdAstraStage(state.config);
+    } catch {
+      // Ignore transient status fetch error; next poll retries
+    }
+  }
+
+  function syncAdAstraStage(cfg) {
+    const c = cfg || state.config || {};
+    const isAdAstra = c.engineMode === 'ad-astra';
+
+    if (dom.adAstraStage) {
+      dom.adAstraStage.classList.toggle('is-hidden', !isAdAstra);
+      dom.adAstraStage.setAttribute('aria-hidden', isAdAstra ? 'false' : 'true');
+    }
+    if (dom.header) dom.header.classList.toggle('is-hidden', isAdAstra);
+    if (dom.tabBar) dom.tabBar.classList.toggle('is-hidden', isAdAstra);
+    if (dom.panelBody) dom.panelBody.classList.toggle('is-hidden', isAdAstra);
+    if (dom.footer) dom.footer.classList.toggle('is-hidden', isAdAstra);
+
+    if (isAdAstra) {
+      if (state.exportOpen) setExportOpen(false);
+      if (state.importOpen) setImportOpen(false);
+    }
+
+    const panelMissing =
+      state.adAstraStatus.loaded && state.adAstraStatus.panelAvailable === false;
+
+    if (dom.adAstraFallback) {
+      dom.adAstraFallback.classList.toggle('is-hidden', !isAdAstra || !panelMissing);
+    }
+    if (dom.adAstraFrame) {
+      const showFrame = isAdAstra && !panelMissing;
+      dom.adAstraFrame.classList.toggle('is-hidden', !showFrame);
+      if (showFrame) {
+        if (dom.adAstraFrame.getAttribute('src') !== AD_ASTRA_STUDIO_URL) {
+          dom.adAstraFrame.setAttribute('src', AD_ASTRA_STUDIO_URL);
+        }
+      } else if (panelMissing && dom.adAstraFrame.hasAttribute('src')) {
+        dom.adAstraFrame.removeAttribute('src');
+      }
     }
   }
 
@@ -969,10 +1119,12 @@
   }
 
   function isShowcaseActive(item, cfg) {
-    if (!cfg) return false;
-    return cfg.bgMode === 'shader' &&
-      cfg.theme === item.patch.theme &&
-      cfg.bgShader === item.patch.bgShader;
+    if (!cfg || cfg.theme !== item.patch.theme) return false;
+    if (item.patch.bgMode === 'shader') {
+      return cfg.bgMode === 'shader' && cfg.bgShader === item.patch.bgShader;
+    }
+    return cfg.bgMode === item.patch.bgMode ||
+      (cfg.bgMode === 'shader' && cfg.bgShader === item.patch.bgShader);
   }
 
   function syncAccentDisplay(cfg, customHex) {
@@ -1089,7 +1241,9 @@
       const map = controls.buttonsByKey[key];
       const val = key === 'mascot'
         ? encodedMascot
-        : (key === 'accent' && customHex ? '__custom__' : c[key]);
+        : (key === 'engineMode'
+          ? (c.engineMode === 'ad-astra' ? 'ad-astra' : 'guise')
+          : (key === 'accent' && customHex ? '__custom__' : c[key]));
       const itemKeys = Object.keys(map);
       const hasMatch = itemKeys.some((itemId) => itemId === val);
       itemKeys.forEach((itemId, idx) => {
@@ -1188,6 +1342,7 @@
     setCollapseState(controls.bgTintStrengthWrap, controls.bgTintStrengthInner, bgMode === 'wallpaper' && bgAutoPalette);
 
     syncWallpaperPreview(c);
+    syncAdAstraStage(c);
 
     if (state.exportOpen && dom.exportTextarea) {
       dom.exportTextarea.value = JSON.stringify(c, null, 2);
@@ -1378,6 +1533,7 @@
       card.type = 'button';
       card.setAttribute('aria-pressed', 'false');
       card.setAttribute('aria-label', `${item.label} - ${item.subtitle}`);
+      card.title = item.hint || `${item.label} - ${item.subtitle}`;
 
       const strip = el('span', 'showcase-strip');
       strip.setAttribute('aria-hidden', 'true');
@@ -1427,6 +1583,7 @@
       card.setAttribute('aria-checked', 'false');
       card.setAttribute('data-theme-preview', item.id);
       card.setAttribute('aria-label', `主题 ${item.label}`);
+      if (item.hint) card.title = item.hint;
 
       const thumb = el('span', 'theme-thumb');
       thumb.setAttribute('aria-hidden', 'true');
@@ -1757,6 +1914,7 @@
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', 'false');
       btn.setAttribute('aria-label', `编队模式 ${item.label}`);
+      if (item.hint) btn.title = item.hint;
       btn.addEventListener('click', () => selectMascotPreset(item));
       controls.buttonsByKey.mascot[item.id] = btn;
       entries.push({ item, btn });
@@ -1785,6 +1943,7 @@
       btn.addEventListener('click', () => {
         const st = parseMascot(state.config.mascot);
         const prop = role.id === 'm' ? 'minis' : role.id;
+        st.gemini = false;
         st[prop] = !st[prop];
         commitPatch({ mascot: encodeMascot(st) });
       });
@@ -2093,6 +2252,43 @@
     grpBg.card.appendChild(controls.bgCommonWrap);
 
     return grpBg;
+  }
+
+  function bindEngineBar() {
+    if (!dom.engineSeg) return;
+    const entries = [];
+
+    const selectEngine = (item) => {
+      if ((state.config.engineMode || 'guise') === item.id) return;
+      void commitPatch({ engineMode: item.id }, `已切换至 ${item.label}`);
+      if (item.id === 'ad-astra') {
+        void fetchAdAstraStatus();
+      }
+    };
+
+    ENGINE_MODES.forEach((item) => {
+      const btn = dom.engineButtons[item.id];
+      if (!btn) return;
+      btn.title = item.desc;
+      btn.addEventListener('click', () => selectEngine(item));
+      controls.buttonsByKey.engineMode[item.id] = btn;
+      entries.push({ item, btn });
+    });
+
+    if (entries.length > 0) {
+      bindRadiogroupNav(dom.engineSeg, entries, selectEngine);
+    }
+
+    if (dom.adAstraRetryBtn) {
+      dom.adAstraRetryBtn.addEventListener('click', () => {
+        void fetchAdAstraStatus();
+      });
+    }
+    if (dom.adAstraBackGuiseBtn) {
+      dom.adAstraBackGuiseBtn.addEventListener('click', () => {
+        void commitPatch({ engineMode: 'guise' }, '已切换至 AGY Guise');
+      });
+    }
   }
 
   function buildAppearanceTab() {
@@ -2450,39 +2646,52 @@
       });
     }
 
+    async function triggerManualUpdateCheck() {
+      if (state.preview) {
+        showFooterStatus('预览模式不支持检查更新', 'warn', 2600);
+        return;
+      }
+      if (state.updateChecking || state.update?.status === 'updating' || state.update?.status === 'restarting') {
+        return;
+      }
+      state.updateChecking = true;
+      state.updateDismissedTag = '';
+      state.updateAttempted = false;
+      state.restartTimedOut = false;
+      if (dom.checkUpdateBtn) {
+        dom.checkUpdateBtn.disabled = true;
+        dom.checkUpdateBtn.textContent = '检查中...';
+      }
+      showFooterStatus('正在检查更新...', 'ok', 10000);
+      try {
+        const res = await postApi('/api/update/check', {});
+        if (res && res.update) {
+          state.update = res.update;
+        }
+        syncUpdateUI();
+        if (res?.update?.hasUpdate) {
+          showFooterStatus(`发现新版本 v${res.update.latestVersion}`, 'ok', 3500);
+        } else if (res?.update?.status === 'error') {
+          showFooterStatus(`检查更新失败：${res.update.error || '网络异常'}`, 'err', 4000);
+        } else {
+          showFooterStatus(`已是最新版本 v${state.version}`, 'ok', 2800);
+        }
+      } catch (err) {
+        showFooterStatus(`检查更新失败：${err?.message || '网络异常'}`, 'err', 4000);
+      } finally {
+        state.updateChecking = false;
+        if (dom.checkUpdateBtn) {
+          dom.checkUpdateBtn.disabled = false;
+          dom.checkUpdateBtn.textContent = '检查更新';
+        }
+      }
+    }
+
     if (dom.version) {
-      dom.version.addEventListener('click', async () => {
-        if (state.preview) {
-          showFooterStatus('预览模式不支持检查更新', 'warn', 2600);
-          return;
-        }
-        if (state.updateChecking || state.update?.status === 'updating' || state.update?.status === 'restarting') {
-          return;
-        }
-        state.updateChecking = true;
-        state.updateDismissedTag = '';
-        state.updateAttempted = false;
-        state.restartTimedOut = false;
-        showFooterStatus('正在检查更新...', 'ok', 10000);
-        try {
-          const res = await postApi('/api/update/check', {});
-          if (res && res.update) {
-            state.update = res.update;
-          }
-          syncUpdateUI();
-          if (res?.update?.hasUpdate) {
-            showFooterStatus(`发现新版本 v${res.update.latestVersion}`, 'ok', 3500);
-          } else if (res?.update?.status === 'error') {
-            showFooterStatus(`检查更新失败：${res.update.error || '网络异常'}`, 'err', 4000);
-          } else {
-            showFooterStatus(`已是最新版本 v${state.version}`, 'ok', 2800);
-          }
-        } catch (err) {
-          showFooterStatus(`检查更新失败：${err?.message || '网络异常'}`, 'err', 4000);
-        } finally {
-          state.updateChecking = false;
-        }
-      });
+      dom.version.addEventListener('click', triggerManualUpdateCheck);
+    }
+    if (dom.checkUpdateBtn) {
+      dom.checkUpdateBtn.addEventListener('click', triggerManualUpdateCheck);
     }
 
     if (dom.updateApplyBtn) {
@@ -2556,6 +2765,7 @@
   }
 
   async function init() {
+    bindEngineBar();
     buildAppearanceTab();
     buildAtmosphereTab();
     buildMascotTab();

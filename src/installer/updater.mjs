@@ -1,11 +1,12 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { getDefaultConfigDir, stripBom } from '../config/store.mjs';
+import { defaultFetch } from './http-client.mjs';
 import { installPlugin } from './plugin-manager.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -13,11 +14,30 @@ const execFileAsync = promisify(execFile);
 export const DEFAULT_REPO = 'demgkp1/antigravity-guise';
 export const DEFAULT_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
-const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_TIMEOUT_MS = 15000;
+const DEFAULT_CHECKSUM_TIMEOUT_MS = 20000;
 const DEFAULT_DOWNLOAD_TIMEOUT_MS = 60000;
+const DEFAULT_RETRY_DELAY_MS = 500;
 const DEFAULT_STARTUP_DELAY_MS = 4000;
 const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 const MAX_RELEASE_NOTES_LENGTH = 320;
+
+const RETRYABLE_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ECONNREFUSED',
+  'EPIPE',
+  'EAI_AGAIN',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ERR_SOCKET_CLOSED',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_SOCKET',
+]);
+const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -143,6 +163,77 @@ function validateReleaseTag(rawTag) {
   return tag;
 }
 
+export function formatUpdateError(err) {
+  if (!err) return 'Unknown error';
+  const primary = typeof err === 'string' ? err : (err.message || String(err));
+  const details = [];
+  const seen = new Set();
+  if (typeof err === 'object' && err !== null) {
+    seen.add(err);
+  }
+
+  let cur = typeof err === 'object' && err !== null ? err.cause : null;
+  let depth = 0;
+  while (cur && depth < 4 && !seen.has(cur)) {
+    if (typeof cur === 'object') {
+      seen.add(cur);
+    }
+    const code = typeof cur === 'object' && typeof cur.code === 'string' ? cur.code.trim() : '';
+    const msg = typeof cur === 'string'
+      ? cur.trim()
+      : (typeof cur.message === 'string' ? cur.message.trim() : '');
+    const part = code && msg
+      ? (msg.includes(code) ? msg : `${code}: ${msg}`)
+      : (code || msg);
+    if (part && part !== primary && !primary.includes(part) && !details.includes(part)) {
+      details.push(part);
+    }
+    cur = typeof cur === 'object' ? cur.cause : null;
+    depth += 1;
+  }
+
+  if (details.length === 0) {
+    const topCode = typeof err === 'object' && typeof err.code === 'string' ? err.code.trim() : '';
+    if (topCode && !primary.includes(topCode)) {
+      return `${primary} (${topCode})`;
+    }
+    return primary;
+  }
+  return `${primary} (${details.join(' -> ')})`;
+}
+
+function isRetryableNetworkError(err) {
+  if (!err) return false;
+  if (err.name === 'AbortError') return true;
+  const msg = typeof err.message === 'string' ? err.message : '';
+  if (msg === 'fetch failed' || /Request timed out after \d+ms/i.test(msg)) {
+    return true;
+  }
+
+  let cur = err;
+  let depth = 0;
+  const seen = new Set();
+  while (cur && typeof cur === 'object' && depth < 4 && !seen.has(cur)) {
+    seen.add(cur);
+    if (typeof cur.code === 'string' && RETRYABLE_ERROR_CODES.has(cur.code)) {
+      return true;
+    }
+    if (cur.name === 'ConnectTimeoutError' || cur.name === 'HeadersTimeoutError' || cur.name === 'BodyTimeoutError') {
+      return true;
+    }
+    cur = cur.cause;
+    depth += 1;
+  }
+  return false;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+}
+
 async function fetchWithTimeout(fetchFn, url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
   if (typeof fetchFn !== 'function') {
     throw new Error('fetch is not available');
@@ -157,11 +248,33 @@ async function fetchWithTimeout(fetchFn, url, options = {}, timeoutMs = DEFAULT_
   }
 }
 
+async function runWithRetry(fn, { maxAttempts = 3, retryDelayMs = DEFAULT_RETRY_DELAY_MS, logger, label = 'request' } = {}) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await fn(attempt);
+    } catch (err) {
+      lastErr = err;
+      if (attempt >= maxAttempts || !isRetryableNetworkError(err)) {
+        break;
+      }
+      const delay = retryDelayMs * attempt;
+      logger?.warn?.(`Retrying ${label} (attempt ${attempt + 1}/${maxAttempts}) after error: ${formatUpdateError(err)}`);
+      if (delay > 0) {
+        await sleep(delay);
+      }
+    }
+  }
+  throw lastErr;
+}
+
 export async function checkLatestRelease({
   repo = DEFAULT_REPO,
   currentVersion = readPackageVersion(),
-  fetchFn = globalThis.fetch,
+  fetchFn = defaultFetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  retryDelayMs = DEFAULT_RETRY_DELAY_MS,
+  logger,
 } = {}) {
   const safeRepo = assertValidRepo(repo);
   const safeCurrent = typeof currentVersion === 'string' && currentVersion.trim()
@@ -170,16 +283,28 @@ export async function checkLatestRelease({
   const userAgent = `agy-guise/${safeCurrent}`;
 
   const apiUrl = `https://api.github.com/repos/${safeRepo}/releases/latest`;
-  const apiRes = await fetchWithTimeout(
-    fetchFn,
-    apiUrl,
-    {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': userAgent,
-      },
+  const apiRes = await runWithRetry(
+    async () => {
+      const res = await fetchWithTimeout(
+        fetchFn,
+        apiUrl,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': userAgent,
+          },
+        },
+        timeoutMs,
+      );
+      if (RETRYABLE_HTTP_STATUSES.has(res.status)) {
+        res.body?.cancel?.();
+        const err = new Error(`GitHub API returned HTTP ${res.status}`);
+        err.code = 'ETIMEDOUT';
+        throw err;
+      }
+      return res;
     },
-    timeoutMs,
+    { maxAttempts: 2, retryDelayMs, logger, label: 'release check' },
   );
 
   let tag = '';
@@ -196,22 +321,27 @@ export async function checkLatestRelease({
     releaseNotes = formatReleaseNotes(data?.body || '');
     publishedAt = typeof data?.published_at === 'string' ? data.published_at : '';
   } else {
+    apiRes.body?.cancel?.();
     const fallbackUrl = `https://github.com/${safeRepo}/releases/latest`;
-    const htmlRes = await fetchWithTimeout(
-      fetchFn,
-      fallbackUrl,
-      {
-        redirect: 'manual',
-        headers: {
-          'User-Agent': userAgent,
+    const htmlRes = await runWithRetry(
+      async () => fetchWithTimeout(
+        fetchFn,
+        fallbackUrl,
+        {
+          redirect: 'manual',
+          headers: {
+            'User-Agent': userAgent,
+          },
         },
-      },
-      timeoutMs,
+        timeoutMs,
+      ),
+      { maxAttempts: 2, retryDelayMs, logger, label: 'release redirect check' },
     );
 
     const locationHeader = typeof htmlRes.headers?.get === 'function'
       ? htmlRes.headers.get('location')
       : '';
+    htmlRes.body?.cancel?.();
     const candidateUrl = locationHeader
       ? new URL(locationHeader, fallbackUrl).href
       : (typeof htmlRes.url === 'string' ? htmlRes.url : '');
@@ -247,54 +377,88 @@ export async function checkLatestRelease({
   };
 }
 
-async function fetchBufferWithLimit(fetchFn, url, userAgent, maxBytes, timeoutMs) {
-  const res = await fetchWithTimeout(
-    fetchFn,
-    url,
-    {
-      headers: {
-        'User-Agent': userAgent,
-      },
+async function fetchBufferWithLimit(
+  fetchFn,
+  url,
+  userAgent,
+  maxBytes,
+  timeoutMs,
+  { maxAttempts = 3, retryDelayMs = DEFAULT_RETRY_DELAY_MS, logger } = {},
+) {
+  return runWithRetry(
+    async () => {
+      const res = await fetchWithTimeout(
+        fetchFn,
+        url,
+        {
+          headers: {
+            'User-Agent': userAgent,
+          },
+        },
+        timeoutMs,
+      );
+      if (!res.ok) {
+        res.body?.cancel?.();
+        const err = new Error(`Failed to download ${url}: HTTP ${res.status}`);
+        if (RETRYABLE_HTTP_STATUSES.has(res.status)) {
+          err.code = 'ETIMEDOUT';
+        }
+        throw err;
+      }
+
+      const lenHeader = typeof res.headers?.get === 'function' ? res.headers.get('content-length') : null;
+      if (lenHeader !== null && lenHeader !== '') {
+        const declaredSize = Number(lenHeader);
+        if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
+          res.body?.cancel?.();
+          throw new Error(`Download exceeds maximum size of ${maxBytes} bytes`);
+        }
+      }
+
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.byteLength > maxBytes) {
+        throw new Error(`Download exceeds maximum size of ${maxBytes} bytes`);
+      }
+      return buf;
     },
-    timeoutMs,
+    { maxAttempts, retryDelayMs, logger, label: path.basename(url) || 'archive' },
   );
-  if (!res.ok) {
-    throw new Error(`Failed to download ${url}: HTTP ${res.status}`);
-  }
-
-  const lenHeader = typeof res.headers?.get === 'function' ? res.headers.get('content-length') : null;
-  if (lenHeader !== null && lenHeader !== '') {
-    const declaredSize = Number(lenHeader);
-    if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
-      throw new Error(`Download exceeds maximum size of ${maxBytes} bytes`);
-    }
-  }
-
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.byteLength > maxBytes) {
-    throw new Error(`Download exceeds maximum size of ${maxBytes} bytes`);
-  }
-  return buf;
 }
 
-async function fetchText(fetchFn, url, userAgent, timeoutMs) {
-  const res = await fetchWithTimeout(
-    fetchFn,
-    url,
-    {
-      headers: {
-        'User-Agent': userAgent,
-      },
+async function fetchText(
+  fetchFn,
+  url,
+  userAgent,
+  timeoutMs,
+  { maxAttempts = 3, retryDelayMs = DEFAULT_RETRY_DELAY_MS, logger } = {},
+) {
+  return runWithRetry(
+    async () => {
+      const res = await fetchWithTimeout(
+        fetchFn,
+        url,
+        {
+          headers: {
+            'User-Agent': userAgent,
+          },
+        },
+        timeoutMs,
+      );
+      if (!res.ok) {
+        res.body?.cancel?.();
+        const err = new Error(`Failed to download ${url}: HTTP ${res.status}`);
+        if (RETRYABLE_HTTP_STATUSES.has(res.status)) {
+          err.code = 'ETIMEDOUT';
+        }
+        throw err;
+      }
+      if (typeof res.text === 'function') {
+        return await res.text();
+      }
+      return Buffer.from(await res.arrayBuffer()).toString('utf8');
     },
-    timeoutMs,
+    { maxAttempts, retryDelayMs, logger, label: path.basename(url) || 'text' },
   );
-  if (!res.ok) {
-    throw new Error(`Failed to download ${url}: HTTP ${res.status}`);
-  }
-  if (typeof res.text === 'function') {
-    return await res.text();
-  }
-  return Buffer.from(await res.arrayBuffer()).toString('utf8');
 }
 
 async function defaultExtractArchive({ archivePath, extractDir }) {
@@ -344,6 +508,59 @@ function locateExtractedPackageRoot(extractDir) {
   return { pkgDir, extractedVersion: extractedVersion.replace(/^v/i, '') };
 }
 
+function validateExtractedPackageFiles(pkgDir) {
+  for (const rel of ['plugin.json', path.join('bin', 'agy-guise.mjs')]) {
+    const filePath = path.join(pkgDir, rel);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Extracted release is missing ${rel} in ${pkgDir}`);
+    }
+    const stat = fs.lstatSync(filePath);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error(`Invalid extracted ${rel}: ${filePath}`);
+    }
+  }
+}
+
+function writeDetachedUpdateHelper({ tempRoot, pkgDir, geminiDir, dataDir }) {
+  const helperPath = path.join(tempRoot, 'apply-update.mjs');
+  const installOptions = { sourceDir: pkgDir };
+  if (geminiDir) installOptions.geminiDir = geminiDir;
+  if (dataDir) installOptions.dataDir = dataDir;
+
+  const runOnceConfigDir = dataDir
+    || (geminiDir ? path.join(geminiDir, 'antigravity', 'sidecar_data', 'agy-guise') : '');
+  const runOnceOptions = runOnceConfigDir ? { configDir: runOnceConfigDir } : {};
+
+  const script = [
+    "import fs from 'node:fs';",
+    "import path from 'node:path';",
+    "import { pathToFileURL } from 'node:url';",
+    '',
+    `const tempRoot = ${JSON.stringify(tempRoot)};`,
+    `const pkgDir = ${JSON.stringify(pkgDir)};`,
+    `const installOptions = ${JSON.stringify(installOptions)};`,
+    `const runOnceOptions = ${JSON.stringify(runOnceOptions)};`,
+    '',
+    'await new Promise((r) => setTimeout(r, 350));',
+    'try {',
+    "  const { installPlugin } = await import(pathToFileURL(path.join(pkgDir, 'src', 'installer', 'plugin-manager.mjs')).href);",
+    '  await installPlugin(installOptions);',
+    '  try {',
+    "    const { runOnce } = await import(pathToFileURL(path.join(pkgDir, 'src', 'daemon', 'index.mjs')).href);",
+    '    await runOnce(runOnceOptions);',
+    '  } catch {}',
+    '} finally {',
+    '  try {',
+    '    fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });',
+    '  } catch {}',
+    '}',
+    '',
+  ].join('\n');
+
+  fs.writeFileSync(helperPath, script, 'utf8');
+  return helperPath;
+}
+
 export async function applyReleaseUpdate({
   repo = DEFAULT_REPO,
   targetVersion,
@@ -351,9 +568,12 @@ export async function applyReleaseUpdate({
   currentVersion = readPackageVersion(),
   geminiDir,
   dataDir,
-  fetchFn = globalThis.fetch,
+  fetchFn = defaultFetch,
   extractFn = defaultExtractArchive,
-  installFn = installPlugin,
+  installFn,
+  detachedInstall = false,
+  spawnFn = spawn,
+  retryDelayMs = DEFAULT_RETRY_DELAY_MS,
   logger,
 } = {}) {
   const safeRepo = assertValidRepo(repo);
@@ -370,6 +590,8 @@ export async function applyReleaseUpdate({
       repo: safeRepo,
       currentVersion: safeCurrent,
       fetchFn,
+      retryDelayMs,
+      logger,
     });
     resolvedTag = latest.tag;
     resolvedVersion = latest.latestVersion;
@@ -391,8 +613,16 @@ export async function applyReleaseUpdate({
 
   logger?.info?.(`Downloading ${archiveName} for ${normalizedTag}...`);
   const [archiveBytes, sumsText] = await Promise.all([
-    fetchBufferWithLimit(fetchFn, archiveUrl, userAgent, MAX_ARCHIVE_BYTES, DEFAULT_DOWNLOAD_TIMEOUT_MS),
-    fetchText(fetchFn, sumsUrl, userAgent, DEFAULT_TIMEOUT_MS),
+    fetchBufferWithLimit(fetchFn, archiveUrl, userAgent, MAX_ARCHIVE_BYTES, DEFAULT_DOWNLOAD_TIMEOUT_MS, {
+      maxAttempts: 2,
+      retryDelayMs,
+      logger,
+    }),
+    fetchText(fetchFn, sumsUrl, userAgent, DEFAULT_CHECKSUM_TIMEOUT_MS, {
+      maxAttempts: 3,
+      retryDelayMs,
+      logger,
+    }),
   ]);
 
   const expectedHash = parseSha256Sums(sumsText, archiveName);
@@ -407,9 +637,14 @@ export async function applyReleaseUpdate({
     );
   }
 
+  const hasCustomInstallFn = typeof installFn === 'function' && installFn !== installPlugin;
+  const useDetached = Boolean(detachedInstall) && !hasCustomInstallFn;
+  const effectiveInstallFn = hasCustomInstallFn ? installFn : installPlugin;
+
   const tempRoot = path.join(os.tmpdir(), `agy-guise-update-${crypto.randomUUID()}`);
   const extractDir = path.join(tempRoot, 'extract');
   const archivePath = path.join(tempRoot, archiveName);
+  let keepTempDir = false;
 
   try {
     fs.mkdirSync(extractDir, { recursive: true });
@@ -418,7 +653,35 @@ export async function applyReleaseUpdate({
     await extractFn({ archivePath, extractDir, archiveName, tag: normalizedTag, version });
 
     const { pkgDir } = locateExtractedPackageRoot(extractDir);
-    const installResult = await installFn({
+    if (useDetached) {
+      validateExtractedPackageFiles(pkgDir);
+      const helperPath = writeDetachedUpdateHelper({
+        tempRoot,
+        pkgDir,
+        geminiDir,
+        dataDir,
+      });
+      const child = spawnFn(process.execPath, [helperPath], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        cwd: os.homedir(),
+      });
+      if (typeof child?.unref === 'function') {
+        child.unref();
+      }
+      keepTempDir = true;
+      return {
+        ok: true,
+        previousVersion: safeCurrent,
+        version,
+        tag: normalizedTag,
+        targetDir: '',
+        detached: true,
+      };
+    }
+
+    const installResult = await effectiveInstallFn({
       sourceDir: pkgDir,
       geminiDir,
       dataDir,
@@ -432,9 +695,11 @@ export async function applyReleaseUpdate({
       targetDir: installResult?.targetDir || '',
     };
   } finally {
-    try {
-      fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
-    } catch {}
+    if (!keepTempDir) {
+      try {
+        fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+      } catch {}
+    }
   }
 }
 
@@ -477,9 +742,12 @@ export function createUpdateManager({
   repo = DEFAULT_REPO,
   checkIntervalMs = DEFAULT_CHECK_INTERVAL_MS,
   startupDelayMs = DEFAULT_STARTUP_DELAY_MS,
-  fetchFn = globalThis.fetch,
+  fetchFn = defaultFetch,
   extractFn = defaultExtractArchive,
-  installFn = installPlugin,
+  installFn,
+  detachedInstall = false,
+  spawnFn = spawn,
+  retryDelayMs = DEFAULT_RETRY_DELAY_MS,
   geminiDir,
   dataDir,
   logger,
@@ -616,6 +884,8 @@ export function createUpdateManager({
           repo: safeRepo,
           currentVersion: safeCurrent,
           fetchFn,
+          retryDelayMs,
+          logger,
         });
 
         const nextPatch = {
@@ -632,8 +902,9 @@ export function createUpdateManager({
         saveCache(nextState);
         return nextState;
       } catch (err) {
-        const message = err?.message || String(err);
+        const message = formatUpdateError(err);
         if (!force) {
+          logger?.warn?.('Background update check failed', { error: message });
           const quietStatus = prevState.status === 'checking' || prevState.status === 'error'
             ? 'idle'
             : prevState.status;
@@ -643,6 +914,7 @@ export function createUpdateManager({
             error: '',
           });
         }
+        logger?.error?.('Manual update check failed', { error: message });
         return setState({
           status: 'error',
           error: message,
@@ -673,6 +945,9 @@ export function createUpdateManager({
           fetchFn,
           extractFn,
           installFn,
+          detachedInstall,
+          spawnFn,
+          retryDelayMs,
           logger,
         });
 
@@ -701,7 +976,8 @@ export function createUpdateManager({
           result,
         };
       } catch (err) {
-        const message = err?.message || String(err);
+        const message = formatUpdateError(err);
+        logger?.error?.('Update apply failed', { error: message });
         const errorState = setState({
           status: 'error',
           error: message,
